@@ -22,6 +22,7 @@ import {
   ScreenSharePresets,
   Track,
   VideoEncoding,
+  VideoPreset,
   VideoPresets,
 } from "livekit-client";
 
@@ -40,6 +41,12 @@ import { Device, useDevice } from "@revolt/common";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
 import { VoiceProcessor } from "./VoiceProcessor";
+
+/**
+ * 1080p at 60fps for game streaming; LiveKit only ships 1080p up to 30fps.
+ * 6 Mbps keeps fast motion readable with H.264 without flooding viewers.
+ */
+const SCREEN_SHARE_1080P60 = new VideoPreset(1920, 1080, 6_000_000, 60);
 
 type State =
   | "READY"
@@ -233,7 +240,15 @@ export class Voice {
       publishDefaults: {
         videoEncoding: VideoPresets.h720.encoding,
         screenShareEncoding: ScreenSharePresets.h720fps30.encoding,
+        // H.264 is hardware-encoded by Chromium on most Windows GPUs
+        // (NVENC/AMF/QSV via Media Foundation), VP8 (the default) always
+        // costs CPU, which competes with the game being played.
+        videoCodec: "h264",
       },
+      // Only receive the video layer that fits the tile it is shown in,
+      // and stop encoding layers nobody is watching.
+      adaptiveStream: true,
+      dynacast: true,
     });
 
     this.vidTracks = useTracks(
@@ -468,6 +483,13 @@ export class Voice {
         contentHint: "motion",
         encoding: ScreenSharePresets.h1080fps30.encoding,
       };
+      qualities.high60 = {
+        name: "high60",
+        resolution: SCREEN_SHARE_1080P60.resolution,
+        fullName: `1080p 60FPS`,
+        contentHint: "motion",
+        encoding: SCREEN_SHARE_1080P60.encoding,
+      };
       const originalResolution = ScreenSharePresets.original.resolution;
       originalResolution.frameRate = 5;
       originalResolution.aspectRatio = 0;
@@ -553,7 +575,14 @@ export class Voice {
               restrictOwnAudio: true,
             },
           },
-          { screenShareEncoding: chosenQuality?.encoding },
+          {
+            screenShareEncoding: chosenQuality?.encoding,
+            // games: keep motion smooth; text/source: keep it sharp
+            degradationPreference:
+              chosenQuality?.contentHint === "text"
+                ? "maintain-resolution"
+                : "maintain-framerate",
+          },
         );
 
         const screenAudioTrack = room.localParticipant.getTrackPublication(

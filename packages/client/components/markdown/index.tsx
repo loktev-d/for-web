@@ -1,7 +1,7 @@
 import { ComponentProps, JSX, createEffect, createSignal, on } from "solid-js";
 
 import "katex/dist/katex.min.css";
-import { all } from "lowlight";
+import { common } from "lowlight";
 import { html } from "property-information";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
@@ -268,7 +268,9 @@ const htmlPipeline = HTML_UNIFIED_PLUGINS.reduce(
     errorColor: "var(--md-sys-color-error)",
   })
   .use(rehypeHighlight, {
-    languages: all,
+    // ~35 popular languages instead of all ~190: smaller bundle and less
+    // memory spent registering grammars nobody posts
+    languages: common,
   });
 
 const replyPipeline = unified()
