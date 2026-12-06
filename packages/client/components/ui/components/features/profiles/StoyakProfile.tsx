@@ -103,20 +103,22 @@ export function ProfileHero(props: {
             onClick={() => props.onClickAvatar?.()}
           />
         </span>
-        <Show when={props.full}>
-          <NameBlock
-            name={name()}
-            full
-            username={props.user.username}
-            discriminator={props.user.discriminator}
-            pronouns={pronouns()}
-            status={props.user.status?.text ?? undefined}
-            copied={copied()}
-            onCopy={copyUsername}
-            copyHint={copied() ? t`Copied!` : t`Click to copy username`}
-          />
-        </Show>
-        <div class={heroActions}>{props.actions}</div>
+        <div class={heroMain} data-full={props.full}>
+          <Show when={props.full}>
+            <NameBlock
+              name={name()}
+              full
+              username={props.user.username}
+              discriminator={props.user.discriminator}
+              pronouns={pronouns()}
+              status={props.user.status?.text ?? undefined}
+              copied={copied()}
+              onCopy={copyUsername}
+              copyHint={copied() ? t`Copied!` : t`Click to copy username`}
+            />
+          </Show>
+          <div class={heroActions}>{props.actions}</div>
+        </div>
       </div>
       <Show when={!props.full}>
         <NameBlock
@@ -492,11 +494,22 @@ const ring = css({
   "& > svg": { display: "block" },
 });
 
+// name and buttons share one top line (full profile), sitting low next to
+// the avatar
+const heroMain = css({
+  flexGrow: 1,
+  minWidth: 0,
+  display: "flex",
+  alignItems: "flex-start",
+  gap: "16px",
+  paddingBottom: "4px",
+  "&[data-full=true]": { paddingBottom: "8px" },
+});
+
 const heroActions = css({
   marginLeft: "auto",
   display: "flex",
   gap: "6px",
-  paddingBottom: "4px",
   "& > *": { flexShrink: 0 },
 });
 
@@ -506,7 +519,7 @@ const nameBlock = css({
   gap: "2px",
   minWidth: 0,
   padding: "10px 16px 0",
-  "&[data-full=true]": { padding: "0 0 4px", flexGrow: 1 },
+  "&[data-full=true]": { padding: 0, flexGrow: 1 },
 });
 
 const displayName = css({
@@ -516,7 +529,8 @@ const displayName = css({
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
-  "&[data-full=true]": { fontSize: "24px" },
+  // tight line so the letters line up with the top of the buttons
+  "&[data-full=true]": { fontSize: "24px", lineHeight: 1, marginTop: "-3px" },
 });
 
 const subLine = css({
