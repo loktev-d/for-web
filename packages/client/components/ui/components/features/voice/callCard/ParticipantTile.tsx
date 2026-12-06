@@ -125,13 +125,22 @@ export function ParticipantTile(props: TileProps) {
         <Show
           when={isVideo() || isScreenShare()}
           fallback={
+            // zz: Call mockup tile: 52px avatar, name 8px below, centred
             <AvatarOnly>
               <Avatar
                 src={user().avatar}
                 fallback={user().username}
-                size={48}
+                size={52}
                 interactive={false}
               />
+              <TileName>
+                <OverflowingText>{user().username}</OverflowingText>
+                <VoiceStatefulUserIcons
+                  userId={participant.identity}
+                  muted={isMuted()}
+                  camera={isVideo()}
+                />
+              </TileName>
             </AvatarOnly>
           }
         >
@@ -157,33 +166,35 @@ export function ParticipantTile(props: TileProps) {
         <Show when={isScreenShare()}>
           <LiveBadge>LIVE</LiveBadge>
         </Show>
-        <Overlay showOnHover={isScreenShare()}>
-          <OverlayInner>
-            <OverflowingText>{user().username}</OverflowingText>
-            <Row gap="md">
-              {isScreenShare() ? (
-                <Show when={isScreenShareAudioUserMuted()}>
-                  <Symbol
-                    size={18}
-                    color={
-                      isScreenShareAudioUserMuted() === "by-user"
-                        ? "var(--md-sys-color-error)"
-                        : undefined
-                    }
-                  >
-                    no_sound
-                  </Symbol>
-                </Show>
-              ) : (
-                <VoiceStatefulUserIcons
-                  userId={participant.identity}
-                  muted={isMuted()}
-                  camera={isVideo()}
-                />
-              )}
-            </Row>
-          </OverlayInner>
-        </Overlay>
+        <Show when={isVideo() || isScreenShare()}>
+          <Overlay showOnHover={isScreenShare()}>
+            <OverlayInner>
+              <OverflowingText>{user().username}</OverflowingText>
+              <Row gap="md">
+                {isScreenShare() ? (
+                  <Show when={isScreenShareAudioUserMuted()}>
+                    <Symbol
+                      size={18}
+                      color={
+                        isScreenShareAudioUserMuted() === "by-user"
+                          ? "var(--md-sys-color-error)"
+                          : undefined
+                      }
+                    >
+                      no_sound
+                    </Symbol>
+                  </Show>
+                ) : (
+                  <VoiceStatefulUserIcons
+                    userId={participant.identity}
+                    muted={isMuted()}
+                    camera={isVideo()}
+                  />
+                )}
+              </Row>
+            </OverlayInner>
+          </Overlay>
+        </Show>
       </div>
     </Show>
   );
@@ -251,16 +262,25 @@ export const tile = cva({
 const AvatarOnly = styled("div", {
   base: {
     gridArea: "1/1",
-    display: "grid",
-    placeItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
+    minWidth: 0,
+    padding: "0 10px",
     overflow: "hidden",
+  },
+});
 
-    // TODO: Refactor the avatar component to be reactive later.
-    "& > *": {
-      width: "auto !important",
-      height: "30% !important",
-      minHeight: "48px",
-    },
+const TileName = styled("div", {
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "5px",
+    maxWidth: "100%",
+    fontSize: "13px",
+    fontWeight: 600,
   },
 });
 
@@ -303,10 +323,11 @@ const LiveBadge = styled("span", {
     gridArea: "1/1",
     alignSelf: "start",
     justifySelf: "start",
-    margin: "10px",
-    padding: "3px 6px",
-    borderRadius: "4px",
-    fontSize: "10px",
+    // Call mockup: 14px in, 3px 7px, radius 5, 11px
+    margin: "14px",
+    padding: "3px 7px",
+    borderRadius: "5px",
+    fontSize: "11px",
     fontWeight: 700,
     letterSpacing: "0.04em",
     color: "#fff",

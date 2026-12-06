@@ -98,7 +98,7 @@ function LayoutButtons() {
 }
 
 const TILE_MIN_WIDTH = "250px",
-  TILE_MIN_FOCUS_HEIGHT = "100px";
+  TILE_MIN_FOCUS_HEIGHT = "128px";
 
 /**
  * Show a grid of participants
@@ -213,8 +213,9 @@ const View = styled("div", {
     display: "flex",
     flexDirection: "column",
     justifyContent: "center",
-    gap: "var(--gap-md)",
-    padding: "var(--gap-md)",
+    // zz: Call mockup: 14px between stage, tiles and toolbar, 20px edges
+    gap: "14px",
+    padding: "14px 20px 20px",
     transition: "padding var(--transitions-medium)",
   },
   variants: {
@@ -291,14 +292,15 @@ const Grid = styled("div", {
     justifyContent: "safe center",
     alignContent: "safe center",
     minHeight: "100%",
-    gap: "var(--gap-md)",
+    gap: "12px",
   },
 
   variants: {
     focus: {
       true: {
         flexDirection: "column",
-        height: `max(20%, ${TILE_MIN_FOCUS_HEIGHT})`,
+        // Call mockup: a 128px strip under the stream
+        height: TILE_MIN_FOCUS_HEIGHT,
         minHeight: 0,
         transition: "height .3s ease",
 
