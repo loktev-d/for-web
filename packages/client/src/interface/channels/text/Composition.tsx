@@ -32,6 +32,8 @@ import {
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { useSearchSpace } from "@revolt/ui/components/utils/autoComplete";
 
+import { css } from "styled-system/css";
+
 interface Props {
   /**
    * Channel to compose for
@@ -380,11 +382,14 @@ export function MessageComposition(props: Props) {
             when={props.channel.havePermission("UploadFiles")}
             fallback={<MessageBox.InlineIcon size="short" />}
           >
-            <MessageBox.InlineIcon>
-              <IconButton onPress={addFile}>
-                <Symbol>add</Symbol>
-              </IconButton>
-            </MessageBox.InlineIcon>
+            <button
+              type="button"
+              class={composerButton}
+              aria-label={t`Upload Files`}
+              onClick={addFile}
+            >
+              <Symbol size={20}>add</Symbol>
+            </button>
           </Show>
         }
         actionsEnd={
@@ -414,17 +419,23 @@ export function MessageComposition(props: Props) {
                         props.channel.havePermission("SendEmbeds")
                       }
                     >
-                      <MessageBox.InlineIcon>
-                        <IconButton onPress={triggerProps.onClickGif}>
-                          <Symbol>gif</Symbol>
-                        </IconButton>
-                      </MessageBox.InlineIcon>
+                      <button
+                        type="button"
+                        class={gifButton}
+                        aria-label="GIF"
+                        onClick={triggerProps.onClickGif}
+                      >
+                        GIF
+                      </button>
                     </Show>
-                    <MessageBox.InlineIcon>
-                      <IconButton onPress={triggerProps.onClickEmoji}>
-                        <Symbol>mood</Symbol>
-                      </IconButton>
-                    </MessageBox.InlineIcon>
+                    <button
+                      type="button"
+                      class={composerButton}
+                      aria-label={t`Emoji`}
+                      onClick={triggerProps.onClickEmoji}
+                    >
+                      <Symbol size={20}>mood</Symbol>
+                    </button>
                     <div ref={triggerProps.ref} />
                   </>
                 )}
@@ -473,3 +484,37 @@ export function MessageComposition(props: Props) {
     </>
   );
 }
+
+/**
+ * zz: composer buttons as in the mockup: 36px square, no fill
+ */
+const composerButton = css({
+  flexShrink: 0,
+  width: "36px",
+  height: "36px",
+  display: "grid",
+  placeItems: "center",
+  borderRadius: "8px",
+  border: 0,
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface-variant)",
+  cursor: "pointer",
+  "&:hover": {
+    background: "var(--md-sys-color-surface-container-highest)",
+    color: "var(--md-sys-color-on-surface)",
+  },
+});
+
+const gifButton = css({
+  flexShrink: 0,
+  height: "28px",
+  padding: "0 8px",
+  borderRadius: "6px",
+  border: "1px solid var(--md-sys-color-outline)",
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface-variant)",
+  fontSize: "11px",
+  fontWeight: 700,
+  cursor: "pointer",
+  "&:hover": { color: "var(--md-sys-color-on-surface)" },
+});

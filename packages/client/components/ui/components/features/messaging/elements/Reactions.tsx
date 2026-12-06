@@ -243,10 +243,11 @@ const ReactionBase = styled("div", {
     active: {
       true: {
         color: "var(--md-sys-color-on-primary-container)",
+        // Main mockup: border #5a4520, fill #2a2214
         borderColor:
-          "color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent)",
+          "color-mix(in srgb, var(--md-sys-color-primary) 30%, var(--md-sys-color-surface-container-high))",
         background:
-          "color-mix(in srgb, var(--md-sys-color-primary) 12%, var(--md-sys-color-surface-container-high))",
+          "color-mix(in srgb, var(--md-sys-color-primary) 8%, var(--md-sys-color-surface-container-high))",
       },
       false: {
         color: "var(--md-sys-color-on-surface-variant)",
@@ -299,7 +300,9 @@ const List = styled("div", {
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: "var(--gap-sm)",
+    // mockup: gap 6px, 2px under the text
+    gap: "6px",
+    marginTop: "2px",
     "&:hover .add": {
       opacity: 1,
     },

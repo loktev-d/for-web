@@ -5,7 +5,6 @@ import { styled } from "styled-system/jsx";
 
 import { MessageContextMenu, useMessage } from "@revolt/app";
 import { useUser } from "@revolt/client";
-import { useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
 import { Ripple } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils";
@@ -13,38 +12,15 @@ import { Symbol } from "@revolt/ui/components/utils";
 export function MessageToolbar() {
   const user = useUser();
   const state = useState();
-  const { openModal } = useModals();
   const { message, reactPicker } = useMessage();
 
   let reactRef;
 
   // todo: a11y for buttons; tabindex
 
-  /**
-   * Delete the message
-   */
-  function deleteMessage(ev: MouseEvent) {
-    if (ev.shiftKey) {
-      message?.delete();
-    } else if (message) {
-      openModal({
-        type: "delete_message",
-        message: message,
-      });
-    }
-  }
-
   return (
     <Base class="Toolbar">
-      <Show when={message?.channel?.havePermission("SendMessage")}>
-        <div
-          class={tool()}
-          onClick={() => state.draft.addReply(message!, user()!.id)}
-        >
-          <Ripple />
-          <Symbol size={20}>reply</Symbol>
-        </div>
-      </Show>
+      {/* zz: Main mockup: react, reply, more (edit / delete live in "more") */}
       <Show when={message?.channel?.havePermission("React")}>
         <div
           ref={reactRef}
@@ -52,27 +28,16 @@ export function MessageToolbar() {
           onClick={(e) => reactPicker!()?.onClickEmoji(e, reactRef)}
         >
           <Ripple />
-          <Symbol size={20}>mood</Symbol>
+          <Symbol size={17}>add_reaction</Symbol>
         </div>
       </Show>
-      <Show when={message?.author?.self}>
+      <Show when={message?.channel?.havePermission("SendMessage")}>
         <div
           class={tool()}
-          onClick={() => state.draft.setEditingMessage(message)}
+          onClick={() => state.draft.addReply(message!, user()!.id)}
         >
           <Ripple />
-          <Symbol size={20}>edit</Symbol>
-        </div>
-      </Show>
-      <Show
-        when={
-          message?.author?.self ||
-          message?.channel?.havePermission("ManageMessages")
-        }
-      >
-        <div class={tool()} onClick={deleteMessage}>
-          <Ripple />
-          <Symbol size={20}>delete</Symbol>
+          <Symbol size={17}>reply</Symbol>
         </div>
       </Show>
       <div
@@ -85,7 +50,7 @@ export function MessageToolbar() {
         }}
       >
         <Ripple />
-        <Symbol size={20}>more_vert</Symbol>
+        <Symbol size={17}>more_horiz</Symbol>
       </div>
     </Base>
   );
@@ -94,8 +59,8 @@ export function MessageToolbar() {
 const Base = styled("div", {
   base: {
     // zz: floating pill with soft shadow, like the mockup
-    top: "-16px",
-    right: "16px",
+    top: "-14px",
+    right: "20px",
     position: "absolute",
     zIndex: 2,
 

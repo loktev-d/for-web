@@ -8,11 +8,12 @@ import {
   onCleanup,
 } from "solid-js";
 
-import { cva } from "styled-system/css";
+import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 import { decodeTime, ulid } from "ulid";
 
 import { DraftMessages, Messages } from "@revolt/app";
+import { CompositionInfo } from "@revolt/app/interface/channels/text/CompositionInfo";
 import { useClient } from "@revolt/client";
 import { Keybind, KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useNavigate, useSmartParams } from "@revolt/routing";
@@ -193,15 +194,17 @@ export function TextChannel(props: ChannelPageProps) {
   );
 
   return (
-    <>
-      <Header placement="primary">
-        <ChannelHeader
-          channel={props.channel}
-          sidebarState={sidebarState}
-          setSidebarState={setSidebarState}
-        />
-      </Header>
-      <Content>
+    <Content>
+      {/* zz: Main mockup: the header sits over the chat only, the members
+          column runs from the top */}
+      <div class={chatColumn}>
+        <Header placement="primary">
+          <ChannelHeader
+            channel={props.channel}
+            sidebarState={sidebarState}
+            setSidebarState={setSidebarState}
+          />
+        </Header>
         <main class={main()}>
           <Show
             when={canConnect()}
@@ -240,79 +243,85 @@ export function TextChannel(props: ChannelPageProps) {
             channel={props.channel}
             onMessageSend={() => jumpToBottomRef?.()}
           />
+          <CompositionInfo channel={props.channel} />
         </main>
-        <Show
-          when={
-            (state.layout.getSectionState(
-              LAYOUT_SECTIONS.MEMBER_SIDEBAR,
-              true,
-            ) &&
-              canIHasSidebar(props.channel)) ||
-            sidebarState().state !== "default"
-          }
+      </div>
+      <Show
+        when={
+          (state.layout.getSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, true) &&
+            canIHasSidebar(props.channel)) ||
+          sidebarState().state !== "default"
+        }
+      >
+        <div
+          ref={sidebarScrollTargetElement}
+          use:scrollable={{
+            direction: "y",
+            showOnHover: true,
+            class: sidebar(),
+          }}
+          style={{
+            width: sidebarState().state !== "default" ? "360px" : "",
+          }}
         >
-          <div
-            ref={sidebarScrollTargetElement}
-            use:scrollable={{
-              direction: "y",
-              showOnHover: true,
-              class: sidebar(),
-            }}
-            style={{
-              width: sidebarState().state !== "default" ? "360px" : "",
-            }}
-          >
-            <Switch
-              fallback={
-                <MemberSidebar
-                  channel={props.channel}
-                  scrollTargetElement={sidebarScrollTargetElement}
-                  isLargeServer={isLargeServer(props.channel.server)}
-                />
-              }
-            >
-              <Match when={sidebarState().state === "search"}>
-                <WideSidebarContainer>
-                  <SidebarTitle>
-                    <Text class="label" size="large">
-                      Search Results
-                    </Text>
-                  </SidebarTitle>
-                  <TextSearchSidebar
-                    channel={props.channel}
-                    query={{
-                      query: (sidebarState() as { query: string }).query,
-                    }}
-                  />
-                </WideSidebarContainer>
-              </Match>
-              <Match when={sidebarState().state === "pins"}>
-                <WideSidebarContainer>
-                  <SidebarTitle>
-                    <Text class="label" size="large">
-                      Pinned Messages
-                    </Text>
-                  </SidebarTitle>
-                  <TextSearchSidebar
-                    channel={props.channel}
-                    query={{ pinned: true, sort: "Latest" }}
-                  />
-                </WideSidebarContainer>
-              </Match>
-            </Switch>
-
-            <Show when={sidebarState().state !== "default"}>
-              <Keybind
-                keybind={KeybindAction.CLOSE_SIDEBAR}
-                onPressed={() => setSidebarState({ state: "default" })}
+          <Switch
+            fallback={
+              <MemberSidebar
+                channel={props.channel}
+                scrollTargetElement={sidebarScrollTargetElement}
+                isLargeServer={isLargeServer(props.channel.server)}
               />
-            </Show>
-          </div>
-        </Show>
-      </Content>
-    </>
+            }
+          >
+            <Match when={sidebarState().state === "search"}>
+              <WideSidebarContainer>
+                <SidebarTitle>
+                  <Text class="label" size="large">
+                    Search Results
+                  </Text>
+                </SidebarTitle>
+                <TextSearchSidebar
+                  channel={props.channel}
+                  query={{
+                    query: (sidebarState() as { query: string }).query,
+                  }}
+                />
+              </WideSidebarContainer>
+            </Match>
+            <Match when={sidebarState().state === "pins"}>
+              <WideSidebarContainer>
+                <SidebarTitle>
+                  <Text class="label" size="large">
+                    Pinned Messages
+                  </Text>
+                </SidebarTitle>
+                <TextSearchSidebar
+                  channel={props.channel}
+                  query={{ pinned: true, sort: "Latest" }}
+                />
+              </WideSidebarContainer>
+            </Match>
+          </Switch>
+
+          <Show when={sidebarState().state !== "default"}>
+            <Keybind
+              keybind={KeybindAction.CLOSE_SIDEBAR}
+              onPressed={() => setSidebarState({ state: "default" })}
+            />
+          </Show>
+        </div>
+      </Show>
+    </Content>
   );
 }
+
+const chatColumn = css({
+  flexGrow: 1,
+  minWidth: 0,
+  minHeight: 0,
+  display: "flex",
+  flexDirection: "column",
+});
 
 /**
  * Main content row layout

@@ -1,4 +1,4 @@
-import { Accessor, Match, Setter, Show, Switch } from "solid-js";
+import { Accessor, Match, onCleanup, Setter, Show, Switch } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { Channel } from "@stoat/lib";
@@ -19,7 +19,6 @@ import {
   OverflowingText,
   Spacer,
   Symbol,
-  typography,
   UserStatus,
 } from "@revolt/ui";
 
@@ -55,6 +54,19 @@ export function ChannelHeader(props: Props) {
   const voice = useVoice();
   const { layout } = useDevice();
 
+  // zz: Ctrl / Cmd + F focuses the channel search (hint shown in the field)
+  let searchInput: HTMLInputElement | undefined;
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === "KeyF") {
+      if (!searchInput) return;
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    }
+  };
+  document.addEventListener("keydown", onKey);
+  onCleanup(() => document.removeEventListener("keydown", onKey));
+
   const searchValue = () => {
     if (!props.sidebarState) return null;
 
@@ -73,14 +85,20 @@ export function ChannelHeader(props: Props) {
           }
         >
           <HeaderIcon>
-            <Symbol>{getChannelIcon(props.channel)}</Symbol>
+            {/* zz: Main mockup: a grey 20px "#" */}
+            <Show
+              when={props.channel.type === "TextChannel"}
+              fallback={
+                <Symbol size={20} color="var(--md-sys-color-outline)">
+                  {getChannelIcon(props.channel)}
+                </Symbol>
+              }
+            >
+              <span class={glyph}>#</span>
+            </Show>
           </HeaderIcon>
           <NonBreakingText
-            class={
-              typography({ class: "title", size: "medium" }) +
-              " " +
-              mobileOverflow
-            }
+            class={channelName + " " + mobileOverflow}
             onClick={() =>
               openModal({
                 type: "channel_info",
@@ -107,9 +125,7 @@ export function ChannelHeader(props: Props) {
                 },
               }}
             >
-              <OverflowingText
-                class={typography({ class: "title", size: "small" })}
-              >
+              <OverflowingText class={topic}>
                 <TextWithEmoji
                   content={props.channel.description?.split("\n").shift()}
                 />
@@ -119,9 +135,9 @@ export function ChannelHeader(props: Props) {
         </Match>
         <Match when={props.channel.type === "DirectMessage"}>
           <HeaderIcon>
-            <Symbol>alternate_email</Symbol>
+            <span class={glyph}>@</span>
           </HeaderIcon>
-          <OverflowingText>
+          <OverflowingText class={channelName}>
             <TextWithEmoji content={props.channel.recipient?.username} />
           </OverflowingText>
           <UserStatus status={props.channel.recipient?.presence} size="8px" />
@@ -135,182 +151,245 @@ export function ChannelHeader(props: Props) {
       </Switch>
 
       <Spacer />
+      {/* zz: Main mockup: search, then 36px buttons 4px apart */}
+      <div class={tools}>
+        <Show when={searchValue() !== null}>
+          <Show
+            when={
+              layout() === "desktop" ||
+              props.sidebarState!().state !== "default"
+            }
+            fallback={
+              <IconButton
+                onPress={() =>
+                  props.setSidebarState!({ state: "search", query: "" })
+                }
+                use:floating={{
+                  tooltip: {
+                    placement: "bottom",
+                    content: t`Search`,
+                  },
+                }}
+              >
+                <Symbol>search</Symbol>
+              </IconButton>
+            }
+          >
+            <label class={searchField}>
+              <Symbol size={16}>search</Symbol>
+              <SearchBox
+                ref={searchInput}
+                placeholder={t`Search`}
+                value={searchValue()!}
+                onChange={(e) =>
+                  e.currentTarget.value
+                    ? props.setSidebarState!({
+                        state: "search",
+                        query: e.currentTarget.value,
+                      })
+                    : props.setSidebarState!({
+                        state: "default",
+                      })
+                }
+              />
+              <kbd class={kbd}>Ctrl F</kbd>
+            </label>
+          </Show>
+        </Show>
 
-      <Show when={searchValue() !== null}>
-        <Show
-          when={
-            layout() === "desktop" || props.sidebarState!().state !== "default"
-          }
-          fallback={
-            <IconButton
-              onPress={() =>
-                props.setSidebarState!({ state: "search", query: "" })
-              }
-              use:floating={{
-                tooltip: {
-                  placement: "bottom",
-                  content: t`Search`,
-                },
-              }}
-            >
-              <Symbol>search</Symbol>
-            </IconButton>
-          }
-        >
-          <SearchBox
-            placeholder={t`Search`}
-            value={searchValue()!}
-            onChange={(e) =>
-              e.currentTarget.value
+        <Show when={props.channel.isVoice && !voice.showCard(props.channel)}>
+          <IconButton
+            onPress={() => voice.connect(props.channel)}
+            use:floating={{
+              tooltip: {
+                placement: "bottom",
+                content: t`Join the voice channel`,
+              },
+            }}
+          >
+            <Symbol>call</Symbol>
+          </IconButton>
+        </Show>
+
+        <Show when={props.channel.type === "Group"}>
+          <Button
+            variant="text"
+            size="icon"
+            onPress={() =>
+              openModal({
+                type: "add_members_to_group",
+                group: props.channel,
+                client: client(),
+              })
+            }
+            use:floating={{
+              tooltip: {
+                placement: "bottom",
+                content: t`Add friends to group`,
+              },
+            }}
+          >
+            <Symbol>person_add</Symbol>
+          </Button>
+        </Show>
+
+        <Show when={props.sidebarState}>
+          <button
+            type="button"
+            class={toolButton}
+            aria-label={t`View pinned messages`}
+            aria-pressed={props.sidebarState!().state === "pins"}
+            use:floating={{
+              tooltip: {
+                placement: "bottom",
+                content: t`View pinned messages`,
+              },
+            }}
+            onClick={() =>
+              props.sidebarState!().state === "pins"
                 ? props.setSidebarState!({
-                    state: "search",
-                    query: e.currentTarget.value,
-                  })
-                : props.setSidebarState!({
                     state: "default",
                   })
+                : props.setSidebarState!({
+                    state: "pins",
+                  })
             }
-          />
+          >
+            <Symbol size={20}>keep</Symbol>
+          </button>
         </Show>
-      </Show>
 
-      <Show when={props.channel.isVoice && !voice.showCard(props.channel)}>
-        <IconButton
-          onPress={() => voice.connect(props.channel)}
-          use:floating={{
-            tooltip: {
-              placement: "bottom",
-              content: t`Join the voice channel`,
-            },
-          }}
-        >
-          <Symbol>call</Symbol>
-        </IconButton>
-      </Show>
-
-      <Show
-        when={
-          (props.channel.type === "Group" || props.channel.serverId) &&
-          props.channel.orPermission("ManageChannel", "ManagePermissions")
-        }
-      >
-        <IconButton
-          onPress={() =>
-            openModal({
-              type: "settings",
-              config: "channel",
-              context: props.channel,
-            })
-          }
-          use:floating={{
-            tooltip: {
-              placement: "bottom",
-              content: t`Channel Settings`,
-            },
-          }}
-        >
-          <Symbol>settings</Symbol>
-        </IconButton>
-      </Show>
-
-      <Show when={props.channel.type === "Group"}>
-        <Button
-          variant="text"
-          size="icon"
-          onPress={() =>
-            openModal({
-              type: "add_members_to_group",
-              group: props.channel,
-              client: client(),
-            })
-          }
-          use:floating={{
-            tooltip: {
-              placement: "bottom",
-              content: t`Add friends to group`,
-            },
-          }}
-        >
-          <Symbol>person_add</Symbol>
-        </Button>
-      </Show>
-
-      <Show when={props.sidebarState}>
-        <IconButton
-          use:floating={{
-            tooltip: {
-              placement: "bottom",
-              content: t`View pinned messages`,
-            },
-          }}
-          onPress={() =>
-            props.sidebarState!().state === "pins"
-              ? props.setSidebarState!({
-                  state: "default",
-                })
-              : props.setSidebarState!({
-                  state: "pins",
-                })
-          }
-        >
-          <Symbol>keep</Symbol>
-        </IconButton>
-      </Show>
-
-      <Show when={props.sidebarState && canIHasSidebar(props.channel)}>
-        <IconButton
-          onPress={() => {
-            if (props.sidebarState!().state === "default") {
-              state.layout.toggleSectionState(
-                LAYOUT_SECTIONS.MEMBER_SIDEBAR,
-                true,
-              );
-            } else {
-              state.layout.setSectionState(
-                LAYOUT_SECTIONS.MEMBER_SIDEBAR,
-                true,
-                true,
-              );
-
-              props.setSidebarState!({
-                state: "default",
-              });
+        <Show when={props.sidebarState && canIHasSidebar(props.channel)}>
+          <button
+            type="button"
+            class={toolButton}
+            aria-label={t`View members`}
+            aria-pressed={
+              props.sidebarState!().state === "default" &&
+              state.layout.getSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, true)
             }
-          }}
-          use:floating={{
-            tooltip: {
-              placement: "bottom",
-              content: t`View members`,
-            },
-          }}
-        >
-          <Symbol>group</Symbol>
-        </IconButton>
-      </Show>
+            onClick={() => {
+              if (props.sidebarState!().state === "default") {
+                state.layout.toggleSectionState(
+                  LAYOUT_SECTIONS.MEMBER_SIDEBAR,
+                  true,
+                );
+              } else {
+                state.layout.setSectionState(
+                  LAYOUT_SECTIONS.MEMBER_SIDEBAR,
+                  true,
+                  true,
+                );
+
+                props.setSidebarState!({
+                  state: "default",
+                });
+              }
+            }}
+            use:floating={{
+              tooltip: {
+                placement: "bottom",
+                content: t`View members`,
+              },
+            }}
+          >
+            <Symbol size={20}>group</Symbol>
+          </button>
+        </Show>
+      </div>
     </>
   );
 }
 
 const SearchBox = styled("input", {
   base: {
-    // zz: compact search field, as in the mockup
-    height: "32px",
-    width: "220px",
-    paddingInline: "10px",
+    flexGrow: 1,
+    minWidth: 0,
+    padding: 0,
     border: 0,
     outline: 0,
     fontFamily: "inherit",
     fontSize: "13px",
-    borderRadius: "var(--borderRadius-sm)",
     color: "var(--md-sys-color-on-surface)",
-    background: "var(--md-sys-color-surface-container-lowest)",
+    background: "transparent",
     "&::placeholder": {
       color: "var(--md-sys-color-outline)",
     },
-    "&:focus-visible": {
-      outline: "2px solid var(--md-sys-color-primary)",
-    },
   },
+});
+
+/**
+ * zz: Main mockup search: 220x32, icon, field, keyboard hint
+ */
+const searchField = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  width: "220px",
+  height: "32px",
+  paddingInline: "10px",
+  boxSizing: "border-box",
+  borderRadius: "8px",
+  cursor: "text",
+  color: "var(--md-sys-color-outline)",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  "&:focus-within": {
+    outline: "2px solid var(--md-sys-color-primary)",
+  },
+});
+
+const kbd = css({
+  flexShrink: 0,
+  padding: "0 4px",
+  borderRadius: "4px",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+  fontFamily: "var(--fonts-monospace)",
+  fontSize: "11px",
+  color: "var(--md-sys-color-outline)",
+});
+
+const tools = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "4px",
+});
+
+const toolButton = css({
+  width: "36px",
+  height: "36px",
+  display: "grid",
+  placeItems: "center",
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  color: "var(--md-sys-color-on-surface-variant)",
+  background: "transparent",
+  "&:hover": {
+    color: "var(--md-sys-color-on-surface)",
+    background: "var(--md-sys-color-surface-container)",
+  },
+  "&[aria-pressed=true]": {
+    color: "var(--md-sys-color-on-surface)",
+    background: "var(--md-sys-color-surface-container-highest)",
+  },
+});
+
+const glyph = css({
+  fontSize: "20px",
+  lineHeight: 1,
+  color: "var(--md-sys-color-outline)",
+});
+
+const channelName = css({
+  fontSize: "15px",
+  fontWeight: 600,
+  color: "var(--md-sys-color-on-surface)",
+  cursor: "pointer",
+});
+
+const topic = css({
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
 });
 
 /**
@@ -318,9 +397,9 @@ const SearchBox = styled("input", {
  */
 const Divider = styled("div", {
   base: {
+    flexShrink: 0,
+    width: "1px",
     height: "18px",
-    margin: "0px 4px",
-    paddingLeft: "1px",
     backgroundColor: "var(--md-sys-color-outline-variant)",
   },
 });

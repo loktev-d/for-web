@@ -13,7 +13,8 @@ const Base = styled("div", {
     userSelect: "none",
     alignItems: "center",
     gap: "12px",
-    margin: "12px 12px 8px 8px",
+    // mockup: padding 12px 20px from the column edge; main already has 8px
+    margin: "12px",
 
     fontSize: "12px",
     fontWeight: 600,
@@ -33,13 +34,18 @@ const Base = styled("div", {
   variants: {
     unread: {
       true: {
+        // mockup: padding 10px 20px 4px, one amber line, label on the right
+        margin: "10px 12px 4px",
         color: "var(--md-sys-color-primary)",
         "&::before, &::after": {
           background:
-            "color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent)",
+            "color-mix(in srgb, var(--md-sys-color-primary) 38%, var(--md-sys-color-surface-container-high))",
         },
         "&::after": {
           order: 1,
+        },
+        "&:not(:has(time))::after": {
+          display: "none",
         },
       },
       false: {},

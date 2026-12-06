@@ -103,7 +103,10 @@ const Base = styled("div", {
     minWidth: 0,
 
     // zz: one calm rounded box with a hairline, amber edge while typing
-    padding: "var(--gap-sm) var(--gap-sm)",
+    padding: "0 6px",
+    gap: "6px",
+    // mockup input is 15px
+    "--message-size": "15px",
     minHeight: "48px",
     alignItems: "center",
     borderRadius: "12px",
@@ -137,7 +140,9 @@ const Parent = styled("div", {
 
     display: "flex",
     gap: "var(--gap-md)",
-    margin: "0 0 var(--gap-md) 0",
+    // zz: 16px from the column edges with main's 8px; the typing row sits
+    // right under the box
+    margin: "0 8px",
     maxHeight: "var(--layout-height-message-box)",
   },
 });
@@ -210,6 +215,8 @@ const ActionContainer = styled("div", {
   base: {
     flexShrink: 0,
     display: "flex",
+    alignItems: "center",
+    gap: "6px",
     flexGrow: 1,
   },
   variants: {

@@ -36,7 +36,6 @@ import {
   ListView2Update,
 } from "@revolt/ui/components/utils/ListView2";
 
-import { CompositionInfo } from "./CompositionInfo";
 import { Message } from "./Message";
 import { useMessageCache } from "./MessageCache";
 
@@ -1067,13 +1066,6 @@ export function Messages(props: Props) {
           <Show when={!isAtEnd()}>
             <JumpToBottom onClick={jumpToBottom} />
           </Show>
-          <CompositionInfo
-            channel={props.channel}
-            scrollRef={
-              listRef()?.parentElement?.parentElement?.parentElement
-                ?.parentElement
-            }
-          />
         </div>
       </AnchorToEnd>
     </>

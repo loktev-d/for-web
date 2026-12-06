@@ -1,7 +1,7 @@
 import { JSX, Match, Show, Switch } from "solid-js";
 
 import { useLingui } from "@lingui/solid/macro";
-import { cva } from "styled-system/css";
+import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useMessage } from "@revolt/app";
@@ -154,9 +154,9 @@ const base = cva({
     mentioned: {
       // zz: mentions get a quiet amber wash and a bar on the left
       true: {
+        // Main mockup: a flat amber wash, no bar
         background:
           "color-mix(in srgb, var(--md-sys-color-primary) 9%, transparent) !important",
-        boxShadow: "inset 2px 0 0 var(--md-sys-color-primary)",
 
         "& :is(.msginfo, .msgreply)": {
           "&.msgreply::before": {
@@ -199,10 +199,14 @@ const base = cva({
         },
       },
       false: {
-        marginTop: "var(--message-group-spacing) !important",
+        // zz: Main mockup: 12px between the last line of a group and the
+        // next avatar (2px paddings on both messages + this)
+        marginTop: "calc(var(--message-group-spacing) - 4px) !important",
 
         "&:hover": {
-          background: "var(--md-sys-color-surface-container)",
+          // Main mockup: #1d1f24
+          background:
+            "color-mix(in srgb, var(--md-sys-color-on-surface) 3%, var(--md-sys-color-surface-container-high))",
           color: "var(--md-sys-color-on-surface)",
           "& .msginfo": {
             color: "var(--md-sys-color-outline)",
@@ -236,7 +240,9 @@ const Info = styled("div", {
     display: "flex",
     flexShrink: 0,
     justifyContent: "end",
-    padding: "2px var(--gap-sm)",
+    // zz: Main mockup: avatar 20px from the chat edge (list adds 8),
+    // text 14px after the 40px avatar
+    padding: "0 14px 0 12px",
   },
   variants: {
     tail: {
@@ -247,7 +253,7 @@ const Info = styled("div", {
     compact: {
       true: {},
       false: {
-        width: "54px",
+        width: "66px",
       },
     },
   },
@@ -496,7 +502,7 @@ export function MessageContainer(props: Props) {
           <Show when={!props.tail && !props.compact}>
             <Row gap="md" align>
               {/* zz: names read as headers */}
-              <OverflowingText style={{ "font-weight": 600 }}>
+              <OverflowingText class={nameText}>
                 {props.username}
               </OverflowingText>
               <NonBreakingText class={"msginfo " + infoText()}>
@@ -571,3 +577,9 @@ export function MessageContainer(props: Props) {
     </div>
   );
 }
+
+// zz: names read as headers (Username sets its own 500)
+const nameText = css({
+  fontWeight: 600,
+  "& *": { fontWeight: "inherit" },
+});

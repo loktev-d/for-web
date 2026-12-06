@@ -1,8 +1,7 @@
 import { createCountdownFromNow } from "@solid-primitives/date";
-import { For, Match, Show, Switch, createMemo, onMount } from "solid-js";
+import { Match, Show, Switch, createMemo } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { Channel, User } from "@stoat/lib";
 import { cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
@@ -10,11 +9,10 @@ import { styled } from "styled-system/jsx";
 import { useClient } from "@revolt/client";
 import { useDurationFormat } from "@revolt/i18n/durations";
 import { useUsers } from "@revolt/markdown/users";
-import { Avatar, OverflowingText, Symbol, typography } from "@revolt/ui";
+import { OverflowingText, Symbol } from "@revolt/ui";
 
 interface Props {
   channel: Channel;
-  scrollRef?: HTMLElement | null;
 }
 
 /**
@@ -96,91 +94,78 @@ export function CompositionInfo(props: Props) {
     true,
   );
 
-  let barRef: HTMLDivElement | undefined;
-
-  onMount(() => createResizeObserver(() => props.scrollRef, setBarWidth));
-
-  function setBarRef(r?: HTMLDivElement) {
-    barRef = r;
-    setBarWidth();
-  }
-
-  function setBarWidth() {
-    if (barRef && props.scrollRef)
-      barRef.style.width = `calc(100% - ${
-        props.scrollRef.offsetWidth - props.scrollRef.clientWidth
-      }px)`;
-  }
-
+  // zz: a fixed 22px row under the composer, as in the mockup, so the box
+  // does not jump when someone starts typing
   return (
-    <Show when={props.channel.slowmode || users().length || setBarRef()}>
-      <Bar ref={setBarRef}>
-        <Show when={users().length} fallback={<Dummy />}>
-          <Avatars>
-            <For each={users()}>
-              {(user, index) => (
-                <Avatar
-                  src={user!.avatar}
-                  size={15}
-                  holepunch={
-                    index() + 1 < users().length ? "overlap-subtle" : "none"
-                  }
-                />
-              )}
-            </For>
-          </Avatars>
-          <OverflowingText class={typography({ class: "body", size: "small" })}>
-            <Switch fallback={<Trans>Several people are typing…</Trans>}>
-              <Match when={users().length === 1}>
-                <Trans>{users()[0]!.username} is typing…</Trans>
-              </Match>
-              <Match when={users().length < 5}>
-                <Trans>
+    <Bar>
+      <Show when={users().length}>
+        <span class={dots()} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+        <OverflowingText>
+          <Switch fallback={<Trans>Several people are typing…</Trans>}>
+            <Match when={users().length === 1}>
+              <Trans>
+                <b>{users()[0]!.username}</b> is typing…
+              </Trans>
+            </Match>
+            <Match when={users().length < 5}>
+              <Trans>
+                <b>
                   {users()
                     .slice(0, -1)
                     .map((user) => user!.username)
-                    .join(", ")}{" "}
-                  and {users().slice(-1)[0]!.username} are typing…
-                </Trans>
-              </Match>
+                    .join(", ")}
+                </b>{" "}
+                and <b>{users().slice(-1)[0]!.username}</b> are typing…
+              </Trans>
+            </Match>
+          </Switch>
+        </OverflowingText>
+      </Show>
+      <Show when={props.channel.slowmode}>
+        <div
+          class={SlowmodeHolder()}
+          use:floating={{
+            tooltip: {
+              placement: "top",
+              content: t`Members can send one message every ${slowmodeWaitTime()}.`,
+            },
+          }}
+        >
+          <Symbol style={{ "font-size": "1rem" }}>schedule</Symbol>
+          <SlowmodeText>
+            <Switch fallback={t`Slowmode is enabled.`}>
+              <Match when={isSlowmodeExempt()}>{t`Slowmode Immune`}</Match>
+              <Match when={cooldownRemaining() > 0}>{slowmodeText()}</Match>
             </Switch>
-          </OverflowingText>
-        </Show>
-        <Show when={props.channel.slowmode}>
-          <div
-            class={SlowmodeHolder()}
-            use:floating={{
-              tooltip: {
-                placement: "top",
-                content: t`Members can send one message every ${slowmodeWaitTime()}.`,
-              },
-            }}
-          >
-            <Symbol style={{ "font-size": "1rem" }}>schedule</Symbol>
-            <SlowmodeText>
-              <Switch fallback={t`Slowmode is enabled.`}>
-                <Match when={isSlowmodeExempt()}>{t`Slowmode Immune`}</Match>
-                <Match when={cooldownRemaining() > 0}>{slowmodeText()}</Match>
-              </Switch>
-            </SlowmodeText>
-          </div>
-        </Show>
-      </Bar>
-    </Show>
+          </SlowmodeText>
+        </div>
+      </Show>
+    </Bar>
   );
 }
 
 /**
- * Avatar alignment
+ * Three fading dots in front of the names
  */
-const Avatars = styled("div", {
+const dots = cva({
   base: {
     display: "flex",
+    gap: "3px",
     flexShrink: 0,
-    height: "fit-content",
-
-    "& :not(:first-child)": {
-      marginInlineStart: "-6px",
+    "& span": {
+      width: "5px",
+      height: "5px",
+      borderRadius: "50%",
+      background: "var(--md-sys-color-on-surface-variant)",
+    },
+    "& span:nth-child(2)": { background: "var(--md-sys-color-outline)" },
+    "& span:nth-child(3)": {
+      background:
+        "color-mix(in srgb, var(--md-sys-color-outline) 55%, var(--md-sys-color-surface-container-high))",
     },
   },
 });
@@ -190,26 +175,25 @@ const Avatars = styled("div", {
  */
 const Bar = styled("div", {
   base: {
-    minHeight: "26px",
-    paddingLeft: "var(--gap-lg)",
-    paddingRight: "var(--gap-md)",
+    height: "22px",
+    flexShrink: 0,
+    margin: "0 8px 6px",
+    paddingLeft: "6px",
 
     display: "flex",
-    gap: "var(--gap-md)",
+    gap: "6px",
 
     userSelect: "none",
     alignItems: "center",
     flexDirection: "row",
 
-    color: "var(--md-sys-color-on-surface)",
-    background: "var(--md-sys-color-surface-container-lowest)",
-  },
-});
+    fontSize: "12px",
+    color: "var(--md-sys-color-on-surface-variant)",
 
-const Dummy = styled("div", {
-  base: {
-    display: "flex",
-    width: 0,
+    "& b": {
+      fontWeight: 600,
+      color: "var(--md-sys-color-on-surface)",
+    },
   },
 });
 

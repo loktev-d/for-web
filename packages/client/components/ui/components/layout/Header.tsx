@@ -40,7 +40,8 @@ export const Header = styled("div", {
         height: "52px",
         borderRadius: 0,
         paddingInline: "16px",
-        gap: "8px",
+        // zz: Main mockup: 12px between header parts
+        gap: "12px",
         borderBottom: "1px solid var(--md-sys-color-surface-container-highest)",
         _phone: { paddingInline: "8px" },
       },

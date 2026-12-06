@@ -147,7 +147,11 @@ export class Settings extends AbstractStore<"settings", TypeSettings> {
       "notifications:desktop": "default",
       "notifications:push": "default",
       "appearance:unicode_emoji": "twemoji",
-      "appearance:show_send_button": true,
+      // zz: the mockup has no send button (Enter sends); keep it on touch
+      // screens, where Enter on the on-screen keyboard adds a new line
+      "appearance:show_send_button":
+        typeof matchMedia !== "undefined" &&
+        matchMedia("(pointer: coarse)").matches,
       "appearance:compact_mode": false,
       "advanced:copy_id": false,
       "advanced:admin_panel": false,

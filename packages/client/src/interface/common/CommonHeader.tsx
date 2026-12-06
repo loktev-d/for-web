@@ -1,5 +1,3 @@
-import { BiRegularChevronLeft, BiRegularChevronRight } from "solid-icons/bi";
-
 import { JSX, Match, Switch } from "solid-js";
 
 import { useLingui } from "@lingui/solid/macro";
@@ -37,25 +35,10 @@ export function HeaderIcon(props: { children: JSX.Element }) {
         },
       }}
     >
-      <Switch
-        fallback={
-          <>
-            <BiRegularChevronRight size={20} />
-            {props.children}
-          </>
-        }
-      >
+      {/* zz: Main mockup has no sidebar chevron; the icon still toggles it */}
+      <Switch fallback={props.children}>
         <Match when={state.appDrawer()}>
           <Symbol>arrow_back</Symbol>
-        </Match>
-        <Match
-          when={state.layout.getSectionState(
-            LAYOUT_SECTIONS.PRIMARY_SIDEBAR,
-            true,
-          )}
-        >
-          <BiRegularChevronLeft size={20} />
-          {props.children}
         </Match>
       </Switch>
     </div>

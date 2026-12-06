@@ -188,8 +188,9 @@ export function Message(props: Props) {
             class={avatarContainer()}
             use:floating={floatingUserMenusFromMessage(props.message)}
           >
+            {/* zz: Main mockup: 40px */}
             <Avatar
-              size={36}
+              size={40}
               src={
                 isHovering()
                   ? props.message.animatedAvatarURL

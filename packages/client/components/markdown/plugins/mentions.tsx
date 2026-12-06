@@ -9,7 +9,7 @@ import { visit } from "unist-util-visit";
 import { UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { useSmartParams } from "@revolt/routing";
-import { Avatar, ColouredText, Symbol } from "@revolt/ui";
+import { ColouredText } from "@revolt/ui";
 
 import { useUser } from "../users";
 
@@ -26,20 +26,10 @@ export function RenderMention(props: {
         />
       </Match>
       <Match when={props.mentions === "everyone"}>
-        <span class={mention()}>
-          <Symbol size={16} position="relative" top="1px">
-            alternate_email
-          </Symbol>
-          everyone
-        </span>
+        <span class={mention()}>@everyone</span>
       </Match>
       <Match when={props.mentions === "online"}>
-        <span class={mention()}>
-          <Symbol size={16} position="relative" top="1px">
-            alternate_email
-          </Symbol>
-          online
-        </span>
+        <span class={mention()}>@online</span>
       </Match>
       <Match when={props.mentions?.startsWith("role:")}>
         <RoleMention roleId={props.mentions!.substring(5)} />
@@ -77,13 +67,10 @@ export function UserMention(props: { userId: string; disabled?: boolean }) {
                 }
           }
         >
-          <Avatar
-            shape="circle"
-            size={16}
-            src={user().avatar}
-            fallback={user().username}
-          />
-          <ColouredText colour={user().colour!}>{user().username}</ColouredText>
+          {/* zz: "@name" text pill, as in the mockup */}
+          <ColouredText colour={user().colour!}>
+            @{user().username}
+          </ColouredText>
         </div>
       </Match>
     </Switch>
@@ -189,14 +176,14 @@ export const mention = cva({
   base: {
     verticalAlign: "bottom",
 
+    // zz: mockup pill: padding 0 4px, radius 4px
     gap: "4px",
-    paddingLeft: "2px",
-    paddingRight: "6px",
+    padding: "0 4px",
     alignItems: "center",
     display: "inline-flex",
 
     fontWeight: 500,
-    borderRadius: "6px", // zz
+    borderRadius: "4px",
 
     color: "var(--md-sys-color-on-primary-container)",
     background: "var(--md-sys-color-primary-container)",
@@ -209,7 +196,6 @@ export const mention = cva({
     },
     valid: {
       false: {
-        paddingLeft: "6px",
         cursor: "not-allowed",
       },
     },
