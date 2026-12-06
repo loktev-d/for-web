@@ -6,6 +6,8 @@ import { Dialog, DialogProps } from "@revolt/ui";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+
 /**
  * Modal to delete a role
  */
@@ -30,11 +32,14 @@ export function DeleteRoleModal(
         {
           text: <Trans>Delete</Trans>,
           onClick: () => deleteRole.mutateAsync(),
+          danger: true,
         },
       ]}
       isDisabled={deleteRole.isPending}
     >
-      <Trans>Once it's deleted, there's no going back.</Trans>
+      <DialogText>
+        <Trans>Once it's deleted, there's no going back.</Trans>
+      </DialogText>
     </Dialog>
   );
 }

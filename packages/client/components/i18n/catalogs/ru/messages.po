@@ -212,9 +212,7 @@ msgstr "{0} ролей"
 msgid ""
 "{0}'s timeout will be removed and they will be able to interact with the "
 "server again."
-msgstr ""
-"{0} больше не имеет ограничений по тайм-ауту и снова сможет "
-"взаимодействовать с сервером."
+msgstr "С {0} снимут тайм-аут, и он снова сможет общаться на сервере."
 
 #: components/ui/components/features/messaging/elements/Reactions.tsx
 msgid "{unknown} reacted"
@@ -461,7 +459,7 @@ msgstr "Внешний вид"
 
 #: components/modal/modals/SignOutSessions.tsx
 msgid "Are you sure you want to clear your sessions?"
-msgstr "Вы уверены что хотите завершить вашу сессию?"
+msgstr "Завершить все сеансы?"
 
 #: components/modal/modals/DeleteMessage.tsx
 msgid "Are you sure you want to delete this?"
@@ -484,7 +482,7 @@ msgstr "Вы уверены, что хотите удалить {0} из {1}?"
 #. placeholder {0}: props.user?.username
 #: components/modal/modals/TransferGroup.tsx
 msgid "Are you sure you want to transfer ownership to <0>{0}</0>?"
-msgstr "Вы уверены что хотите передать права владельца <0>{0}</0>?"
+msgstr "Точно передать права владельца пользователю <0>{0}</0>?"
 
 #: components/modal/modals/PinMessage.tsx
 msgid "Are you sure you want to unpin this message?"
@@ -545,7 +543,7 @@ msgstr "Забанить участника"
 
 #: components/modal/modals/BanMember.tsx
 msgid "Ban Member"
-msgstr "Забанить Участника"
+msgstr "Забанить участника"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Ban Members"
@@ -557,7 +555,7 @@ msgstr "Забанить пользователя"
 
 #: components/modal/modals/BanNonMember.tsx
 msgid "Ban User"
-msgstr "Забанить Пользователя"
+msgstr "Забанить пользователя"
 
 #: components/app/interface/settings/server/Overview.tsx
 #: components/app/interface/settings/user/profile/UserProfileEditor.tsx
@@ -1260,7 +1258,7 @@ msgstr "Удалить"
 #. placeholder {0}: props.emoji.name
 #: components/modal/modals/DeleteEmoji.tsx
 msgid "Delete :{0}:?"
-msgstr "Снести :{0}:?"
+msgstr "Удалить :{0}:?"
 
 #. placeholder {0}: props.bot.user?.displayName ?? props.bot.id
 #. placeholder {0}: props.channel.name
@@ -1773,7 +1771,7 @@ msgstr "Оставить отзыв о Stoat"
 
 #: components/modal/modals/ReportContent.tsx
 msgid "Give us some detail"
-msgstr "Дайте нам пару деталей"
+msgstr "Подробности"
 
 #: components/modal/modals/ScreenSharePicker.tsx
 #: components/modal/modals/ScreenShareSettings.tsx
@@ -2020,7 +2018,7 @@ msgstr "Выгнать участника"
 
 #: components/modal/modals/KickMember.tsx
 msgid "Kick Member"
-msgstr "Выгнать Участника"
+msgstr "Выгнать участника"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Kick Members"
@@ -2485,7 +2483,7 @@ msgstr "Вкл"
 #: components/modal/modals/DeleteRole.tsx
 #: components/modal/modals/DeleteServer.tsx
 msgid "Once it's deleted, there's no going back."
-msgstr "После удаления, пути назад не будет."
+msgstr "Отменить это будет нельзя."
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx
 msgid "One of the first 1000 users!"
@@ -2760,7 +2758,7 @@ msgstr "Приглушенный"
 
 #: components/modal/modals/AddBot.tsx
 msgid "Registered since <0/>"
-msgstr "Зарегестрирован с <0/>"
+msgstr "Зарегистрирован <0/>"
 
 #: components/app/menus/UserContextMenu.tsx
 msgid "Reject friend request"
@@ -2818,7 +2816,7 @@ msgstr "Убрать реакцию"
 #: components/app/menus/UserContextMenu.tsx
 #: components/modal/modals/RemoveTimeout.tsx
 msgid "Remove Timeout"
-msgstr "Снять ограничение"
+msgstr "Снять тайм-аут"
 
 #: components/app/interface/settings/user/Sessions.tsx
 #: components/modal/modals/EditCategory.tsx
@@ -3600,9 +3598,7 @@ msgstr "Это имя пользователя запрещено."
 msgid ""
 "This will invalidate the current token and stop any existing instances of "
 "the bot from running."
-msgstr ""
-"Это сделает текущий токен недействительным и прекратит работу всех "
-"запущенных ботов."
+msgstr "Текущий токен перестанет работать, а все запущенные экземпляры бота остановятся."
 
 #: components/app/interface/settings/user/Language.tsx
 msgid "Time format"
@@ -3650,7 +3646,7 @@ msgstr "Традиционный (DD/MM/YYYY)"
 #: components/app/menus/UserContextMenu.tsx
 #: components/modal/modals/TransferGroup.tsx
 msgid "Transfer Ownership"
-msgstr "Передать права Владельца"
+msgstr "Передать права владельца"
 
 #: components/ui/components/features/messaging/composition/picker/GifPicker.tsx
 msgid "Trending GIFs"
@@ -5349,3 +5345,9 @@ msgstr "Текстовые и голосовые каналы, роли, при�
 
 msgid "You can change the name, icon and banner later."
 msgstr "Название, иконку и баннер можно поменять потом."
+
+msgid "Bots are not verified by Stoat."
+msgstr "Stoat не проверяет ботов."
+
+msgid "The bot will not be granted any permissions."
+msgstr "Бот не получит никаких прав."

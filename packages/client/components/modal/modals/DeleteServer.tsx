@@ -7,6 +7,8 @@ import { Dialog, DialogProps } from "@revolt/ui";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+
 /**
  * Modal to delete a server
  */
@@ -38,11 +40,14 @@ export function DeleteServerModal(
         {
           text: <Trans>Delete</Trans>,
           onClick: () => deleteServer.mutateAsync(),
+          danger: true,
         },
       ]}
       isDisabled={deleteServer.isPending}
     >
-      <Trans>Once it's deleted, there's no going back.</Trans>
+      <DialogText>
+        <Trans>Once it's deleted, there's no going back.</Trans>
+      </DialogText>
     </Dialog>
   );
 }

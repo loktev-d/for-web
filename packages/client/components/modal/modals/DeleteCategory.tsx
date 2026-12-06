@@ -5,6 +5,8 @@ import { Dialog, DialogProps } from "@revolt/ui";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+
 /**
  * Modal to delete a category
  */
@@ -33,11 +35,14 @@ export function DeleteCategoryModal(
         {
           text: <Trans>Delete</Trans>,
           onClick: deleteCategory.mutateAsync,
+          danger: true,
         },
       ]}
       isDisabled={deleteCategory.isPending}
     >
-      <Trans>Once it's deleted, there's no going back.</Trans>
+      <DialogText>
+        <Trans>Once it's deleted, there's no going back.</Trans>
+      </DialogText>
     </Dialog>
   );
 }

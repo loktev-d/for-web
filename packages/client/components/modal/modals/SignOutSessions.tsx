@@ -7,6 +7,8 @@ import { useClient } from "@revolt/client";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+
 /**
  * Modal to sign out of all sessions
  */
@@ -35,11 +37,14 @@ export function SignOutSessionsModal(
         {
           text: <Trans>Accept</Trans>,
           onClick: () => signOutSessions.mutateAsync(),
+          danger: true,
         },
       ]}
       isDisabled={signOutSessions.isPending}
     >
-      <Trans>You cannot undo this action.</Trans>
+      <DialogText>
+        <Trans>You cannot undo this action.</Trans>
+      </DialogText>
     </Dialog>
   );
 }

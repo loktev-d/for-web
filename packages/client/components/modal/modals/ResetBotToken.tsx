@@ -6,6 +6,8 @@ import { useMutation } from "@tanstack/solid-query";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+
 /**
  * Modal to ask the user if they really want to reset this bot's token
  */
@@ -28,13 +30,16 @@ export function ResetBotTokenModal(
         {
           text: <Trans>Reset</Trans>,
           onClick: () => resetToken.mutateAsync(),
+          danger: true,
         },
       ]}
     >
-      <Trans>
-        This will invalidate the current token and stop any existing instances
-        of the bot from running.
-      </Trans>
+      <DialogText>
+        <Trans>
+          This will invalidate the current token and stop any existing instances
+          of the bot from running.
+        </Trans>
+      </DialogText>
     </Dialog>
   );
 }

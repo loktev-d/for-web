@@ -8,6 +8,8 @@ import { Dialog, DialogProps } from "@revolt/ui";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+
 /**
  * Modal to delete a channel
  */
@@ -51,22 +53,27 @@ export function DeleteChannelModal(
             </Switch>
           ),
           onClick: () => deleteChannel.mutateAsync(),
+          danger: true,
         },
       ]}
       isDisabled={deleteChannel.isPending}
     >
-      <Switch
-        fallback={<Trans>Once it's deleted, there's no going back.</Trans>}
-      >
-        <Match when={props.channel.type === "Group"}>
-          <Trans>You won't be able to rejoin unless you are re-invited.</Trans>
-        </Match>
-        <Match when={props.channel.type === "DirectMessage"}>
-          <Trans>
-            You can re-open it later, but it will disappear on both sides.
-          </Trans>
-        </Match>
-      </Switch>
+      <DialogText>
+        <Switch
+          fallback={<Trans>Once it's deleted, there's no going back.</Trans>}
+        >
+          <Match when={props.channel.type === "Group"}>
+            <Trans>
+              You won't be able to rejoin unless you are re-invited.
+            </Trans>
+          </Match>
+          <Match when={props.channel.type === "DirectMessage"}>
+            <Trans>
+              You can re-open it later, but it will disappear on both sides.
+            </Trans>
+          </Match>
+        </Switch>
+      </DialogText>
     </Dialog>
   );
 }

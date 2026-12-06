@@ -1,23 +1,16 @@
-import { createFormControl, createFormGroup } from "solid-forms";
-import { For, Match, Switch } from "solid-js";
+import { Match, Switch, createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { API, Message as MessageI, Server, User } from "@stoat/lib";
-import { cva } from "styled-system/css";
 
-import { Message } from "@revolt/app";
-import {
-  Avatar,
-  Column,
-  Dialog,
-  DialogProps,
-  Form2,
-  Initials,
-  MenuItem,
-} from "@revolt/ui";
+import { SelectField } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
+
+import { DialogField, DialogForm } from "./_form";
+import { DialogTarget, MessageQuote, TextArea } from "./_target";
 
 const CONTENT_REPORT_REASONS: API.ContentReportReason[] = [
   "Illegal",
@@ -48,6 +41,9 @@ const USER_REPORT_REASONS: API.UserReportReason[] = [
 
 /**
  * Modal to report content
+ *
+ * zz: redesigned: target in a quote block (message preview per the
+ * Overlays mockup), native select for the reason, textarea for details
  */
 export function ReportContentModal(
   props: DialogProps & Modals & { type: "report_content" },
@@ -80,21 +76,20 @@ export function ReportContentModal(
     Underage: t`Not of minimum age to use the platform`,
   };
 
-  const group = createFormGroup({
-    category: createFormControl("", { required: true }),
-    detail: createFormControl(""),
-  });
+  const [category, setCategory] = createSignal("");
+  const [detail, setDetail] = createSignal("");
+  const [pending, setPending] = createSignal(false);
 
   const reasons =
     // eslint-disable-next-line solid/reactivity
     props.target instanceof User ? USER_REPORT_REASONS : CONTENT_REPORT_REASONS;
 
   async function onSubmit() {
+    // category is required (was a required form control)
+    if (!category() || pending()) return;
+    setPending(true);
     try {
-      const category = group.controls.category.value;
-      const detail = group.controls.detail.value;
-
-      if (!category || (category === "NoneSpecified" && !detail)) {
+      if (category() === "NoneSpecified" && !detail()) {
         throw new Error("NoReasonProvided");
       }
 
@@ -104,34 +99,35 @@ export function ReportContentModal(
             ? {
                 type: "User",
                 id: props.target.id,
-                report_reason: category as API.UserReportReason,
+                report_reason: category() as API.UserReportReason,
                 message_id: props.contextMessage?.id,
               }
             : props.target instanceof Server
               ? {
                   type: "Server",
                   id: props.target.id,
-                  report_reason: category as API.ContentReportReason,
+                  report_reason: category() as API.ContentReportReason,
                 }
               : {
                   type: "Message",
                   id: props.target.id,
-                  report_reason: category as API.ContentReportReason,
+                  report_reason: category() as API.ContentReportReason,
                 },
-        additional_context: detail,
+        additional_context: detail(),
       });
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
+      minWidth={440}
       title={
         <Switch>
           <Match when={props.target instanceof User}>
@@ -153,66 +149,53 @@ export function ReportContentModal(
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: !category() || pending(),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <div class={contentContainer()}>
-            {props.target instanceof User ? (
-              <Column align>
-                <Avatar src={props.target.animatedAvatarURL} size={64} />
-                {props.target.displayName}
-              </Column>
-            ) : props.target instanceof Server ? (
-              <Column align>
-                <Avatar
-                  src={props.target.animatedIconURL}
-                  fallback={<Initials input={props.target.name} />}
-                  size={64}
-                />
-                {props.target.name}
-              </Column>
-            ) : (
-              <Message message={props.target as never} />
+      <DialogForm onSubmit={onSubmit}>
+        <Switch>
+          <Match when={props.target instanceof User && props.target}>
+            {(user) => (
+              <DialogTarget
+                src={user().animatedAvatarURL}
+                name={user().displayName}
+              />
             )}
-          </div>
+          </Match>
+          <Match when={props.target instanceof Server && props.target}>
+            {(server) => (
+              <DialogTarget
+                src={server().animatedIconURL}
+                name={server().name}
+              />
+            )}
+          </Match>
+          <Match when={props.target instanceof MessageI && props.target}>
+            {(message) => <MessageQuote message={message()} />}
+          </Match>
+        </Switch>
 
-          <Form2.Select
-            label={t`Reason for report`}
-            control={group.controls.category}
-          >
-            <MenuItem>
-              <Trans>Please select a reason</Trans>
-            </MenuItem>
-            <For each={reasons}>
-              {(value) => <MenuItem value={value}>{strings[value]}</MenuItem>}
-            </For>
-          </Form2.Select>
-
-          {/* TODO: use TextEditor? */}
-          <Form2.TextField
-            name="detail"
-            control={group.controls.detail}
-            label={t`Give us some detail`}
+        <DialogField label={<Trans>Reason for report</Trans>}>
+          <SelectField
+            value={category()}
+            onChange={setCategory}
+            options={[
+              { value: "", title: t`Please select a reason` },
+              ...reasons.map((value) => ({ value, title: strings[value] })),
+            ]}
           />
-        </Column>
-      </form>
+        </DialogField>
+
+        <DialogField label={<Trans>Give us some detail</Trans>}>
+          <TextArea
+            name="detail"
+            value={detail()}
+            onInput={(e) => setDetail(e.currentTarget.value)}
+          />
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }
-
-const contentContainer = cva({
-  base: {
-    maxWidth: "100%",
-    maxHeight: "80vh",
-    overflowY: "hidden",
-    "& > div": {
-      marginTop: "0 !important",
-      pointerEvents: "none",
-      userSelect: "none",
-    },
-  },
-});

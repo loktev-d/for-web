@@ -6,6 +6,8 @@ import { Dialog, DialogProps } from "@revolt/ui";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+
 export function DeleteEmojiModal(
   props: DialogProps & Modals & { type: "delete_emoji" },
 ) {
@@ -28,13 +30,17 @@ export function DeleteEmojiModal(
         {
           text: <Trans>Delete</Trans>,
           onClick: () => deleteEmoji.mutateAsync(),
+          danger: true,
         },
       ]}
       isDisabled={deleteEmoji.isPending}
     >
-      <Trans>
-        Deleting this emoji will disallow future use. All past uses will remain.
-      </Trans>
+      <DialogText>
+        <Trans>
+          Deleting this emoji will disallow future use. All past uses will
+          remain.
+        </Trans>
+      </DialogText>
     </Dialog>
   );
 }

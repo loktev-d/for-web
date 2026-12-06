@@ -1,14 +1,20 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
-import { Avatar, Column, Dialog, DialogProps, Form2, Text } from "@revolt/ui";
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm, DialogText } from "./_form";
+import { DialogTarget } from "./_target";
+
 /**
  * Ban a server non-member with reason
+ *
+ * zz: redesigned like BanMember (no message history option)
  */
 export function BanNonMemberModal(
   props: DialogProps & Modals & { type: "ban_non_member" },
@@ -16,29 +22,31 @@ export function BanNonMemberModal(
   const { t } = useLingui();
   const { showError } = useModals();
 
-  const group = createFormGroup({
-    reason: createFormControl(""),
-  });
+  const [reason, setReason] = createSignal("");
+  const [pending, setPending] = createSignal(false);
 
   async function onSubmit() {
+    if (pending()) return;
+    setPending(true);
     try {
       await props.server.banUser(props.user.id, {
-        reason: group.controls.reason.value,
+        reason: reason(),
       });
 
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Ban User</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Cancel</Trans> },
         {
@@ -47,32 +55,35 @@ export function BanNonMemberModal(
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: pending(),
+          danger: true,
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column align>
-          <Avatar src={props.user?.animatedAvatarURL} size={64} />
-          <Text>
-            <Trans>You are about to ban {props.user?.username}</Trans>
-          </Text>
-          <Text>
-            <Trans>
-              This user is not part of the server and may already be banned
-            </Trans>
-          </Text>
-          <Form2.TextField
-            maxlength={1024}
-            counter
+      <DialogForm onSubmit={onSubmit}>
+        <DialogTarget
+          src={props.user?.animatedAvatarURL}
+          name={props.user?.username}
+        />
+        <DialogText>
+          <Trans>You are about to ban {props.user?.username}</Trans>
+          <br />
+          <Trans>
+            This user is not part of the server and may already be banned
+          </Trans>
+        </DialogText>
+        <DialogField label={<Trans>Reason</Trans>}>
+          <TextInput
             name="reason"
-            control={group.controls.reason}
-            label={t`Reason`}
+            autofocus
+            maxlength={1024}
             placeholder={t`User broke a certain rule…`}
+            value={reason()}
+            onInput={(e) => setReason(e.currentTarget.value)}
           />
-        </Column>
-      </form>
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }

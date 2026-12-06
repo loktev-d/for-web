@@ -1,13 +1,17 @@
-import { Trans } from "@lingui/solid/macro";
+import { createSignal } from "solid-js";
+
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { useMutation } from "@tanstack/solid-query";
-import { createFormControl, createFormGroup } from "solid-forms";
 
-import { Avatar, Column, Dialog, DialogProps, Form2, Text } from "@revolt/ui";
-
+import { ChoiceGroup } from "@revolt/app/interface/settings/user/voice/controls";
 import { useDurationFormat } from "@revolt/i18n/durations";
-import { css } from "styled-system/css";
+import { Dialog, DialogProps } from "@revolt/ui";
+
 import { useModals } from "..";
 import { Modals } from "../types";
+
+import { DialogText } from "./_form";
+import { DialogBody, DialogGroup, DialogTarget } from "./_target";
 
 const DURATION_SECONDS = [
   "60",
@@ -20,14 +24,19 @@ const DURATION_SECONDS = [
 
 type DurationKey = (typeof DURATION_SECONDS)[number];
 
+/**
+ * Timeout a server member
+ *
+ * zz: redesigned: member in a quote block, durations as a compact
+ * 3-column ChoiceGroup (40px tiles)
+ */
 export function TimeoutMemberModal(
   props: DialogProps & Modals & { type: "timeout_member" },
 ) {
+  const { t } = useLingui();
   const { showError } = useModals();
 
-  const form = createFormGroup({
-    duration: createFormControl<string>("60"),
-  });
+  const [seconds, setSeconds] = createSignal<DurationKey>("60");
 
   const duration = useDurationFormat();
 
@@ -43,57 +52,51 @@ export function TimeoutMemberModal(
   const timeout = useMutation(() => ({
     mutationFn: () =>
       props.member.setTimeout(
-        new Date(
-          Date.now() + Number(form.controls.duration.value) * 1000,
-        ).toISOString(),
+        new Date(Date.now() + Number(seconds()) * 1000).toISOString(),
       ),
     onError: showError,
   }));
 
-  // TODO: Make it pretty on mobile
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Timeout Member</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Cancel</Trans> },
         {
           text: <Trans>Timeout</Trans>,
           onClick: timeout.mutateAsync,
+          danger: true,
         },
       ]}
       isDisabled={timeout.isPending}
     >
-      <Column gap="lg">
-        <Column align gap="md">
-          <Avatar src={props.member.user?.animatedAvatarURL} size={64} />
-          <Text>
-            <Trans>
-              {props.member.user?.username} will not be able to interact with
-              the server until the timeout expires.
-            </Trans>
-          </Text>
-        </Column>
-
-        <Column gap="s">
-          <Text class="label">
-            <Trans>Duration</Trans>
-          </Text>
-
-          <Form2.ButtonGroup
-            control={form.controls.duration}
-            buttonDefinitions={DURATION_SECONDS.map((key) => ({
+      <DialogBody>
+        <DialogTarget
+          src={props.member.user?.animatedAvatarURL}
+          name={props.member.user?.username}
+        />
+        <DialogText>
+          <Trans>
+            {props.member.user?.username} will not be able to interact with the
+            server until the timeout expires.
+          </Trans>
+        </DialogText>
+        <DialogGroup label={<Trans>Duration</Trans>}>
+          <ChoiceGroup
+            label={t`Duration`}
+            columns={3}
+            value={seconds()}
+            onChange={setSeconds}
+            options={DURATION_SECONDS.map((key) => ({
               value: key,
-              children: (
-                <span class={css({ whiteSpace: "nowrap", fontSize: "0.9em" })}>
-                  {labels[key as DurationKey]}
-                </span>
-              ),
+              title: labels[key],
             }))}
           />
-        </Column>
-      </Column>
+        </DialogGroup>
+      </DialogBody>
     </Dialog>
   );
 }
