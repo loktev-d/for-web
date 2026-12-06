@@ -11,9 +11,10 @@ import {
 
 import { useLingui } from "@lingui/solid/macro";
 import type { Channel, Server, ServerFlags } from "@stoat/lib";
+import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
-import { getChannelIcon, useDevice } from "@revolt/common";
+import { useDevice } from "@revolt/common";
 import { KeybindAction, createKeybind } from "@revolt/keybinds";
 import { TextWithEmoji } from "@revolt/markdown";
 import { useModals } from "@revolt/modal";
@@ -28,7 +29,6 @@ import {
   Column,
   Draggable,
   Header,
-  IconButton,
   MenuButton,
   OverflowingText,
   Row,
@@ -311,8 +311,8 @@ const ChannelList = styled("div", {
     position: "relative",
     flexGrow: 1,
     minHeight: 0,
-    // zz: breathing room under the header, the panel follows directly
-    paddingTop: "8px",
+    // zz: Main mockup: 12px under the header
+    paddingTop: "12px",
   },
 });
 
@@ -331,18 +331,6 @@ function ServerInfo(
         <TextWithEmoji content={props.server.name} />
         <Symbol size={18}>expand_more</Symbol>
       </ServerName>
-      <Show when={props.canManageServer}>
-        <IconButton
-          size="xs"
-          width="narrow"
-          variant={props.server.banner ? "_header" : "standard"}
-          onPress={props.openServerSettings}
-        >
-          <Symbol size={24} fill>
-            settings
-          </Symbol>
-        </IconButton>
-      </Show>
     </Row>
   );
 }
@@ -474,7 +462,8 @@ function Category(
 const CategorySection = styled("div", {
   base: {
     display: "flex",
-    gap: "var(--gap-sm)",
+    // zz: Main mockup: 2px between rows
+    gap: "2px",
     flexDirection: "column",
     paddingBlock: "var(--gap-sm)",
     borderRadius: "var(--borderRadius-sm)",
@@ -589,7 +578,7 @@ function Entry(
   );
 
   return (
-    <Column gap="sm">
+    <Column gap="xs" style={{ "margin-bottom": "2px" }}>
       <MenuButton
         href={`/server/${props.channel.serverId}/channel/${props.channel.id}`}
         use:floating={props.menuGenerator(props.channel)}
@@ -601,11 +590,22 @@ function Entry(
         attention={attentionState()}
         icon={
           <>
-            <Symbol
-              color={inCall() ? "var(--brand-presence-online)" : undefined}
+            {/* zz: Main mockup: a grey "#" for text, a speaker for voice */}
+            <Show
+              when={props.channel.isVoice}
+              fallback={<span class={hashIcon}>#</span>}
             >
-              {getChannelIcon(props.channel)}
-            </Symbol>
+              <Symbol
+                size={18}
+                color={
+                  inCall()
+                    ? "var(--brand-presence-online)"
+                    : "var(--md-sys-color-outline)"
+                }
+              >
+                volume_up
+              </Symbol>
+            </Show>
             <Show when={props.channel.icon}>
               <ChannelIcon
                 src={props.channel.iconURL}
@@ -675,4 +675,12 @@ const ChannelIcon = styled("img", {
     height: "16px",
     objectFit: "contain",
   },
+});
+
+const hashIcon = css({
+  width: "18px",
+  textAlign: "center",
+  fontSize: "17px",
+  lineHeight: 1,
+  color: "var(--md-sys-color-outline)",
 });

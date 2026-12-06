@@ -9,11 +9,12 @@ export const SidebarBase = styled("div", {
     flexShrink: 0,
     flexDirection: "column",
     overflow: "hidden",
-    borderTopLeftRadius: "var(--borderRadius-lg)",
-    borderBottomLeftRadius: "var(--borderRadius-lg)",
-    // borderRadius: "var(--borderRadius-lg)",
+    // zz: Main mockup: 8px below the top, only the top-left corner rounded
+    marginTop: "8px",
+    borderTopLeftRadius: "12px",
     // margin: "var(--gap-md) var(--gap-md) var(--gap-md) 0",
-    width: "var(--layout-width-channel-sidebar)",
+    // zz: Main / Home mockups: 256px
+    width: "256px",
 
     fill: "var(--md-sys-color-on-surface)",
     color: "var(--md-sys-color-on-surface)",
@@ -25,6 +26,9 @@ export const SidebarBase = styled("div", {
 
     _phone: {
       flexGrow: 1,
+      width: "auto",
+      marginTop: 0,
+      borderTopLeftRadius: 0,
     },
   },
 });

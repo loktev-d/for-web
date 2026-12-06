@@ -216,9 +216,12 @@ const Layout = styled("div", {
         boxShadow:
           "0 var(--inset-bottom) 0 0 var(--md-sys-color-primary-container)",
       },
+      // zz: Main mockup: the app sits on #0b0c0e (a step below "lowest"),
+      // sidebar and content start 8px lower
       false: {
         color: "var(--md-sys-color-outline)",
-        background: "var(--md-sys-color-surface-container-high)",
+        background:
+          "color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 78%, black)",
         boxShadow:
           "0 var(--inset-bottom) 0 0 var(--md-sys-color-surface-container-high)",
       },
@@ -231,7 +234,9 @@ const Layout = styled("div", {
  */
 const Content = styled("div", {
   base: {
-    background: "var(--md-sys-color-surface-container-low)",
+    marginTop: "8px",
+    _phone: { marginTop: 0 },
+    background: "var(--md-sys-color-surface-container-high)",
     boxShadow:
       "0 var(--inset-bottom) 0 0 var(--md-sys-color-surface-container-lowest)",
     display: "flex",

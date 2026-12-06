@@ -250,8 +250,17 @@ export const ServerList = (props: Props) => {
       <div use:invisibleScrollable={{ direction: "y", class: listBase() }}>
         <a
           class={entryContainer({
-            indicator: !props.selectedServer() ? "selected" : undefined,
+            indicator: !props.selectedServer() ? "home" : undefined,
           })}
+          // zz: Main mockup: #1f2126 tile away from home
+          style={
+            props.selectedServer()
+              ? {
+                  "--avatar-fallback-bg":
+                    "var(--md-sys-color-surface-container)",
+                }
+              : undefined
+          }
           href="/app"
           use:floating={{
             tooltip: {
@@ -819,6 +828,12 @@ const ServerListBase = styled("div", {
 const listBase = cva({
   base: {
     flexGrow: 1,
+    // zz: Main mockup: 12px above the first icon (52px rows centre 44px)
+    paddingTop: "8px",
+    // fallback tiles: #23252b, 15px bold letters (svg units: 44/32 scale)
+    "--avatar-fallback-bg": "var(--md-sys-color-surface-container-highest)",
+    "--avatar-fallback-weight": "700",
+    "--avatar-fallback-size": "11px",
   },
 });
 
@@ -838,6 +853,7 @@ const entryContainer = cva({
     "&:before": {
       content: "' '",
       position: "absolute",
+      // zz: Main mockup: 4px wide pill on the left edge
       width: "12px",
       height: "0px",
       transition: "var(--transitions-fast) all",
@@ -854,13 +870,27 @@ const entryContainer = cva({
     indicator: {
       selected: {
         "&:before": {
-          height: "32px !important",
+          height: "28px !important",
+        },
+        // zz: Main mockup: active server gets an amber ring
+        "& svg": {
+          borderRadius: "12px",
+          boxShadow:
+            "0 0 0 2px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 78%, black), 0 0 0 4px var(--md-sys-color-primary)",
         },
       },
       alert: {
         "&:before": {
           height: "8px",
         },
+      },
+      // zz: Home mockup: on the home screen the button is filled amber
+      home: {
+        "&:before": {
+          height: "28px !important",
+        },
+        "--avatar-fallback-bg": "var(--md-sys-color-primary)",
+        "--avatar-fallback-fg": "var(--md-sys-color-on-primary)",
       },
     },
   },
@@ -895,11 +925,13 @@ const FolderGroup = styled("div", {
  */
 const LineDivider = styled("div", {
   base: {
-    height: "1px",
+    // zz: Main mockup: 28x2 bar
+    height: "2px",
+    borderRadius: "1px",
     flexShrink: 0,
     margin: "6px auto",
-    width: "calc(100% - 24px)",
-    background: "var(--md-sys-color-outline-variant)",
+    width: "28px",
+    background: "var(--md-sys-color-surface-container-highest)",
   },
 });
 

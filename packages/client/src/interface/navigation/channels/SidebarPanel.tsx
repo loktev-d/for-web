@@ -10,7 +10,8 @@ import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
 import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
-import { Avatar, Symbol, UserStatus } from "@revolt/ui";
+import { Symbol } from "@revolt/ui";
+import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
 
 import { UserMenu } from "../servers/UserMenu";
 
@@ -157,12 +158,15 @@ export function SidebarPanel() {
         {(me) => (
           <div class={userRow}>
             <div ref={setAnchor} class={userButton} role="button" tabindex="0">
-              <Avatar
+              {/* Main mockup: 34px, dot 10 + 3 at -2 */}
+              <PresenceAvatar
                 size={34}
                 src={me().avatarURL}
                 fallback={me().username}
-                holepunch="bottom-right"
-                overlay={<UserStatus.Graphic status={me().presence} />}
+                presence={me().presence}
+                dot={10}
+                dotBorder={3}
+                dotOffset={-2}
                 interactive
               />
               <span class={userText}>
@@ -318,7 +322,10 @@ const pill = css({
 const userRow = css({
   display: "flex",
   alignItems: "center",
-  gap: "2px",
+  // Main mockup: 8px between the parts, 4px on the right
+  gap: "8px",
+  paddingRight: "4px",
+  "--avatar-ring": "var(--md-sys-color-surface-container-lowest)",
   color: "var(--md-sys-color-on-surface)",
 });
 
@@ -333,6 +340,7 @@ const userButton = css({
   cursor: "pointer",
   "&:hover": {
     background: "var(--md-sys-color-surface-container)",
+    "--avatar-ring": "var(--md-sys-color-surface-container)",
   },
 });
 

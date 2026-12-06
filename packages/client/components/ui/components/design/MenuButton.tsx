@@ -168,7 +168,7 @@ const base = cva({
     flexShrink: 0,
 
     // zz: Stoyak rows: 14px, compact, 8px corners
-    fontWeight: 500,
+    fontWeight: 400,
     fontSize: "14px",
     userSelect: "none",
     cursor: "pointer",
@@ -202,7 +202,8 @@ const base = cva({
   variants: {
     size: {
       normal: {
-        height: "36px",
+        // zz: Main mockup channel rows: 34px
+        height: "34px",
         gap: "var(--gap-md)",
         _phone: { height: "44px" },
       },

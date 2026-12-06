@@ -1,10 +1,16 @@
-import { Match, Show, Switch, createMemo, splitProps } from "solid-js";
+import {
+  For,
+  JSX,
+  Match,
+  Show,
+  Switch,
+  createMemo,
+  splitProps,
+} from "solid-js";
 
-import { Trans, useLingui } from "@lingui/solid/macro";
-import { VirtualContainer } from "@minht11/solid-virtual-container";
+import { Plural, Trans, useLingui } from "@lingui/solid/macro";
 import { Channel } from "@stoat/lib";
 import { css } from "styled-system/css";
-import { styled } from "styled-system/jsx";
 
 import { ChannelContextMenu, UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
@@ -13,15 +19,8 @@ import Instance from "@revolt/instance/Instance";
 import { TextWithEmoji } from "@revolt/markdown";
 import { useModals } from "@revolt/modal";
 import { useLocation, useNavigate } from "@revolt/routing";
-import {
-  Avatar,
-  Deferred,
-  MenuButton,
-  OverflowingText,
-  Tooltip,
-  UserStatus,
-  typography,
-} from "@revolt/ui";
+import { Avatar } from "@revolt/ui";
+import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { SidebarPanel } from "./SidebarPanel";
@@ -59,215 +58,192 @@ export const HomeSidebar = (props: Props) => {
 
   const savedNotesChannelId = createMemo(() => props.openSavedNotes());
 
-  let scrollTargetElement!: HTMLDivElement;
-
   const pendingRequests = createMemo(() => {
     return client().users.filter((user) => user.relationship === "Incoming")
       .length;
   });
 
+  const NavRow = (p: {
+    href?: string;
+    onClick?: () => void;
+    selected: boolean;
+    icon: string;
+    children: JSX.Element;
+  }) => (
+    <a
+      class={navRow}
+      href={p.href}
+      aria-current={p.selected ? "page" : undefined}
+      onClick={() => p.onClick?.()}
+    >
+      <Symbol size={20}>{p.icon}</Symbol>
+      {p.children}
+    </a>
+  );
+
   return (
     <SidebarBase class="channel_bar home">
-      {/* zz: grow so the user panel sits at the bottom */}
-      <div
-        ref={scrollTargetElement}
-        use:invisibleScrollable
-        style={{ "flex-grow": 1, "min-height": 0 }}
-      >
-        <List>
-          <Header>
-            <Trans>Conversations</Trans>
-          </Header>
+      {/* zz: Home mockup: search, friends, notes, then the conversations */}
+      <div use:invisibleScrollable={{ class: list }}>
+        <button
+          type="button"
+          class={searchButton}
+          onClick={() => openModal({ type: "quick_switch" })}
+        >
+          <Trans>Find or start a conversation</Trans>
+        </button>
 
-          <MenuButton
-            href="/app"
-            size="normal"
-            icon={<Symbol>home</Symbol>}
-            attention={
-              Instance.relPath(location.pathname) === "/app"
-                ? "selected"
-                : "normal"
+        <NavRow
+          href="/friends"
+          icon="group"
+          selected={Instance.relPath(location.pathname) === "/friends"}
+        >
+          <Trans>Friends</Trans>
+          <Show when={pendingRequests()}>
+            <span class={badge}>{pendingRequests()}</span>
+          </Show>
+        </NavRow>
+
+        <NavRow
+          href={
+            savedNotesChannelId()
+              ? `/channel/${savedNotesChannelId()}`
+              : undefined
+          }
+          onClick={
+            savedNotesChannelId()
+              ? undefined
+              : () => props.openSavedNotes(navigate)
+          }
+          icon="note_stack"
+          selected={
+            !!props.channelId && savedNotesChannelId() === props.channelId
+          }
+        >
+          <Trans>Saved Notes</Trans>
+        </NavRow>
+
+        <div class={category}>
+          <Trans>Direct Messages</Trans>
+          <button
+            type="button"
+            class={addButton}
+            aria-label={t`Create a new group`}
+            onClick={() =>
+              openModal({
+                type: "create_group",
+                client: client(),
+              })
             }
+            use:floating={{
+              tooltip: {
+                placement: "right",
+                content: t`Create a new group`,
+              },
+            }}
           >
-            <ButtonTitle>
-              <Trans>Home</Trans>
-            </ButtonTitle>
-          </MenuButton>
+            <Symbol size={18}>add</Symbol>
+          </button>
+        </div>
 
-          <div style={{ height: "5px" }} />
-
-          <MenuButton
-            href="/friends"
-            size="normal"
-            icon={<Symbol>group</Symbol>}
-            attention={
-              Instance.relPath(location.pathname) === "/friends"
-                ? "selected"
-                : "normal"
-            }
-          >
-            <ButtonTitle>
-              <Trans>Friends</Trans>
-              <div style={{ flex: "1 1 auto" }} />
-              <Show when={pendingRequests()}>
-                <PendingBadge>{pendingRequests()} requests</PendingBadge>
-              </Show>
-            </ButtonTitle>
-          </MenuButton>
-
-          <div style={{ height: "5px" }} />
-
-          <Switch
-            fallback={
-              <MenuButton
-                size="normal"
-                attention={"normal"}
-                icon={<Symbol>note_stack</Symbol>}
-                onClick={() => props.openSavedNotes(navigate)}
-              >
-                <ButtonTitle>
-                  <Trans>Saved Notes</Trans>
-                </ButtonTitle>
-              </MenuButton>
-            }
-          >
-            <Match when={savedNotesChannelId()}>
-              <MenuButton
-                href={`/channel/${savedNotesChannelId()}`}
-                size="normal"
-                icon={<Symbol>note_stack</Symbol>}
-                attention={
-                  props.channelId && savedNotesChannelId() === props.channelId
-                    ? "selected"
-                    : "normal"
-                }
-              >
-                <ButtonTitle>
-                  <Trans>Saved Notes</Trans>
-                </ButtonTitle>
-              </MenuButton>
-            </Match>
-          </Switch>
-
-          <Category>
-            Direct Messages
-            <a
-              class={css({ cursor: "pointer" })}
-              onClick={() =>
-                openModal({
-                  type: "create_group",
-                  client: client(),
-                })
-              }
-              use:floating={{
-                tooltip: {
-                  placement: "right",
-                  content: t`Create a new group`,
-                },
-              }}
-            >
-              <Symbol size={20} marginTop="2px">
-                add
-              </Symbol>
-            </a>
-          </Category>
-
-          <Deferred>
-            <VirtualContainer
-              items={props.conversations()}
-              scrollTarget={scrollTargetElement}
-              itemSize={{ height: 48 }}
-            >
-              {(item) => (
-                <div
-                  style={{
-                    ...item.style,
-                    width: "100%",
-                    "padding-block": "3px",
-                  }}
-                >
-                  <Entry
-                    // @ts-expect-error missing type on Entry
-                    role="listitem"
-                    tabIndex={item.tabIndex}
-                    channel={item.item}
-                    active={item.item.id === props.channelId}
-                    isMobile={isMobile}
-                  />
-                </div>
-              )}
-            </VirtualContainer>
-          </Deferred>
-        </List>
+        <For each={props.conversations()}>
+          {(channel) => (
+            <Entry
+              channel={channel}
+              active={channel.id === props.channelId}
+              isMobile={isMobile}
+            />
+          )}
+        </For>
       </div>
       <SidebarPanel />
     </SidebarBase>
   );
 };
 
-export const Header = styled("div", {
-  base: {
-    alignItems: "center",
+const list = css({
+  flexGrow: 1,
+  minHeight: 0,
+  display: "flex",
+  flexDirection: "column",
+  gap: "2px",
+  padding: "10px 8px",
+});
+
+const searchButton = css({
+  flexShrink: 0,
+  height: "36px",
+  marginBottom: "8px",
+  paddingInline: "10px",
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  textAlign: "left",
+  fontFamily: "inherit",
+  fontSize: "13px",
+  color: "var(--md-sys-color-outline)",
+  background: "var(--md-sys-color-surface-container-lowest)",
+});
+
+const navRow = css({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  height: "40px",
+  paddingInline: "10px",
+  borderRadius: "8px",
+  cursor: "pointer",
+  textDecoration: "none",
+  fontSize: "14px",
+  color: "var(--md-sys-color-on-surface-variant)",
+  "&:hover": { background: "var(--md-sys-color-surface-container)" },
+  "&[aria-current=page]": {
     fontWeight: 600,
-    userSelect: "none",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    height: "48px",
-    lineHeight: "48px",
-    verticalAlign: "middle",
-    margin: "var(--gap-md)",
-    marginLeft: "var(--gap-lg)",
     color: "var(--md-sys-color-on-surface)",
-    backgroundColor: "var(--md-sys-color-surface-variant)",
+    background: "var(--md-sys-color-surface-container-highest)",
   },
 });
 
-/**
- * Button title
- */
-const ButtonTitle = styled("div", {
-  base: {
-    gap: "var(--gap-md)",
-    height: "100%",
-    display: "flex",
-    alignItems: "center",
-  },
+const badge = css({
+  marginLeft: "auto",
+  flexShrink: 0,
+  minWidth: "18px",
+  height: "18px",
+  paddingInline: "5px",
+  borderRadius: "9px",
+  display: "grid",
+  placeItems: "center",
+  fontSize: "11px",
+  fontWeight: 700,
+  color: "white",
+  background: "var(--md-sys-color-error)",
 });
 
-const PendingBadge = styled("div", {
-  base: {
-    ...typography.raw({ class: "label", size: "small" }),
-    padding: "var(--gap-sm) var(--gap-md)",
-    color: "var(--md-sys-color-on-error)",
-    background: "var(--md-sys-color-error)",
-    borderRadius: "var(--borderRadius-md)",
-  },
+const category = css({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  padding: "16px 10px 6px",
+  fontSize: "11px",
+  fontWeight: 700,
+  letterSpacing: "0.06em",
+  textTransform: "uppercase",
+  color: "var(--md-sys-color-outline)",
 });
 
-const Category = styled("div", {
-  base: {
-    display: "flex",
-    paddingInline: "var(--gap-lg)",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: "calc(var(--gap-xl) - 5px)",
-    paddingBottom: "var(--gap-md)",
-
-    ...typography.raw({ class: "label", size: "small" }),
-    fontSize: "13px",
-  },
-});
-
-/**
- * Styles required to correctly display name and status
- */
-const NameStatusStack = styled("div", {
-  base: {
-    height: "100%",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-  },
+const addButton = css({
+  width: "22px",
+  height: "22px",
+  display: "grid",
+  placeItems: "center",
+  padding: 0,
+  border: 0,
+  cursor: "pointer",
+  color: "var(--md-sys-color-on-surface-variant)",
+  background: "transparent",
+  "&:hover": { color: "var(--md-sys-color-on-surface)" },
 });
 
 /**
@@ -282,7 +258,6 @@ function Entry(
   const [local, remote] = splitProps(props, ["channel", "active", "isMobile"]);
 
   const { t } = useLingui();
-  const { openModal } = useModals();
 
   /**
    * Determine user status if present
@@ -298,108 +273,128 @@ function Entry(
             : s === "Idle"
               ? t`Idle`
               : t`Offline`,
-    );
+    ) ??
+    // Home mockup: offline people read "не в сети"
+    (local.channel.recipient && !local.channel.recipient.online
+      ? t`Offline`
+      : undefined);
+
+  const recipient = () => local.channel.recipient;
+  const mentions = () => local.channel.mentions?.size ?? 0;
 
   return (
-    <MenuButton
+    <a
       {...remote}
       href={`/channel/${local.channel.id}`}
-      size="normal"
-      alert={
-        !local.active &&
-        local.channel.unread &&
-        (local.channel.mentions?.size || true)
-      }
-      attention={
-        local.active
-          ? "selected"
-          : local.channel.muted
-            ? "muted"
-            : local.channel.unread
-              ? "active"
-              : "normal"
-      }
-      icon={
-        <Switch>
-          <Match when={local.channel.type === "Group"}>
-            <Avatar
-              size={32}
-              shape="rounded-square"
-              fallback={local.channel.name}
-              src={local.channel.iconURL}
-              primaryContrast
-            />
-          </Match>
-          <Match when={local.channel.type === "DirectMessage"}>
-            <Avatar
-              size={32}
-              src={local.channel.iconURL}
-              holepunch="bottom-right"
-              overlay={
-                <UserStatus.Graphic
-                  status={local.channel?.recipient?.presence}
-                />
-              }
-            />
-          </Match>
-        </Switch>
-      }
+      class={dmRow}
+      aria-current={local.active ? "page" : undefined}
+      data-unread={!local.active && local.channel.unread}
+      data-muted={local.channel.muted}
       use:floating={{
         contextMenu: () =>
           local.channel.type === "DirectMessage" ? (
-            <UserContextMenu
-              user={local.channel.recipient!}
-              channel={local.channel}
-            />
+            <UserContextMenu user={recipient()!} channel={local.channel} />
           ) : (
             <ChannelContextMenu channel={local.channel} />
           ),
       }}
     >
-      <NameStatusStack>
-        <Switch>
-          <Match when={local.channel.type === "Group"}>
-            <OverflowingText>
+      {/* Home mockup: 34px avatar (groups: rounded square), dot 10 + 3 at -2 */}
+      <Switch>
+        <Match when={local.channel.type === "Group"}>
+          <Avatar
+            size={34}
+            shape="rounded-square"
+            fallback={local.channel.name}
+            src={local.channel.iconURL}
+          />
+        </Match>
+        <Match when={local.channel.type === "DirectMessage"}>
+          <PresenceAvatar
+            size={34}
+            src={local.channel.iconURL}
+            fallback={recipient()?.displayName}
+            presence={recipient()?.online ? recipient()?.presence : undefined}
+            dot={10}
+            dotBorder={3}
+            dotOffset={-2}
+          />
+        </Match>
+      </Switch>
+      <span class={dmText}>
+        <span class={dmName}>
+          <Switch>
+            <Match when={local.channel.type === "Group"}>
               <TextWithEmoji content={local.channel.name!} />
-            </OverflowingText>
-            <span class={typography({ class: "_status" })}>
-              {/* <Plural
-                  value={local.channel.recipientIds.size}
-                  one="# Member"
-                  other="# Members"
-                /> */}
-              {local.channel.recipientIds.size}{" "}
-              {local.channel.recipientIds.size > 1 ? `Members` : "Member"}
-            </span>
-          </Match>
-          <Match when={local.channel.type === "DirectMessage"}>
-            <OverflowingText>
-              {local.channel?.recipient?.displayName}
-            </OverflowingText>
-            <Show when={status()}>
-              <Tooltip
-                content={() => <TextWithEmoji content={status()!} />}
-                placement="top-start"
-                aria={status()!}
-              >
-                <OverflowingText class={typography({ class: "_status" })}>
-                  <TextWithEmoji content={status()!} />
-                </OverflowingText>
-              </Tooltip>
-            </Show>
-          </Match>
-        </Switch>
-      </NameStatusStack>
-    </MenuButton>
+            </Match>
+            <Match when={local.channel.type === "DirectMessage"}>
+              {recipient()?.displayName}
+            </Match>
+          </Switch>
+        </span>
+        <span class={dmSub}>
+          <Switch>
+            <Match when={local.channel.type === "Group"}>
+              <Plural
+                value={local.channel.recipientIds.size}
+                one="# member"
+                other="# members"
+              />
+            </Match>
+            <Match when={status()}>
+              <TextWithEmoji content={status()!} />
+            </Match>
+          </Switch>
+        </span>
+      </span>
+      <Show when={!local.active && mentions()}>
+        <span class={badge}>{mentions()}</span>
+      </Show>
+    </a>
   );
 }
 
-/**
- * Inner scrollable list
- * We fix the width in order to prevent scrollbar from moving stuff around
- */
-const List = styled("div", {
-  base: {
-    width: "var(--layout-width-channel-sidebar)",
+const dmRow = css({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  padding: "6px 10px",
+  borderRadius: "8px",
+  textDecoration: "none",
+  color: "var(--md-sys-color-on-surface)",
+  "--avatar-ring": "var(--md-sys-color-surface-container-low)",
+  "&:hover": {
+    background: "var(--md-sys-color-surface-container)",
+    "--avatar-ring": "var(--md-sys-color-surface-container)",
   },
+  "&[aria-current=page]": {
+    background: "var(--md-sys-color-surface-container-highest)",
+    "--avatar-ring": "var(--md-sys-color-surface-container-highest)",
+  },
+  "&[data-muted=true]": { opacity: 0.6 },
+});
+
+const dmText = css({
+  flexGrow: 1,
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+});
+
+const dmName = css({
+  fontWeight: 500,
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  "[data-unread=true] > span > &": { fontWeight: 600 },
+});
+
+const dmSub = css({
+  fontSize: "12px",
+  color: "var(--md-sys-color-on-surface-variant)",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  "&:empty": { display: "none" },
 });

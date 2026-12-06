@@ -95,8 +95,9 @@ const FallbackBase = styled("div", {
     alignItems: "center",
     justifyContent: "center",
 
-    fontWeight: 600,
-    fontSize: "0.75rem",
+    // zz: overridable so the server rail can match the mockup
+    fontWeight: "var(--avatar-fallback-weight, 600)",
+    fontSize: "var(--avatar-fallback-size, 0.75rem)",
   },
   variants: {
     contrast: {
@@ -105,9 +106,10 @@ const FallbackBase = styled("div", {
         background: "var(--md-sys-color-primary)",
       },
       false: {
-        fill: "var(--md-sys-color-on-surface)",
-        color: "var(--md-sys-color-on-surface)",
-        background: "var(--md-sys-color-surface-container-low)",
+        fill: "var(--avatar-fallback-fg, var(--md-sys-color-on-surface))",
+        color: "var(--avatar-fallback-fg, var(--md-sys-color-on-surface))",
+        background:
+          "var(--avatar-fallback-bg, var(--md-sys-color-surface-container-low))",
       },
       bare: {
         fill: "var(--md-sys-color-on-surface)",
