@@ -2,6 +2,7 @@ import { For, Show, createMemo } from "solid-js";
 
 import { useLingui } from "@lingui/solid/macro";
 import { API } from "@stoat/lib";
+import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useMessage } from "@revolt/app";
@@ -198,7 +199,11 @@ function Reaction(props: {
       )}
       aria={peopleList()}
     >
-      <ReactionBase active={props.active} onClick={onClick}>
+      <ReactionBase
+        active={props.active}
+        class={phoneReaction}
+        onClick={onClick}
+      >
         <Ripple />
         <Emoji emoji={props.reaction} /> {props.users?.size || 0}
       </ReactionBase>
@@ -264,6 +269,18 @@ const ReactionBase = styled("div", {
 });
 
 /**
+ * zz: MobileChat mockup: bigger pills for fingers, 30px, 0 10px, 14px
+ */
+const phoneReaction = css({
+  _phone: {
+    height: "30px",
+    paddingInline: "10px",
+    borderRadius: "15px",
+    fontSize: "14px",
+  },
+});
+
+/**
  * Add reaction button styling
  */
 const AddReaction = styled(ReactionBase, {
@@ -306,6 +323,8 @@ const List = styled("div", {
     "&:hover .add": {
       opacity: 1,
     },
+    // MobileChat mockup: 7px under the text with the list's 6px gap
+    _phone: { marginTop: "1px" },
   },
 });
 

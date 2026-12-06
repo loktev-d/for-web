@@ -15,8 +15,10 @@ import { decodeTime, ulid } from "ulid";
 import { DraftMessages, Messages } from "@revolt/app";
 import { CompositionInfo } from "@revolt/app/interface/channels/text/CompositionInfo";
 import { useClient } from "@revolt/client";
+import { useDevice } from "@revolt/common";
 import { Keybind, KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useNavigate, useSmartParams } from "@revolt/routing";
+import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 import {
@@ -75,6 +77,17 @@ export function TextChannel(props: ChannelPageProps) {
    * @returns Message Id
    */
   const highlightMessageId = () => params().messageId;
+
+  const { layout } = useDevice();
+  const voice = useVoice();
+  const phone = () => layout() === "phone";
+
+  // zz: in this channel's call on a phone the call card is the whole screen
+  // (MobileCall mockup) until it is collapsed to show the chat
+  const phoneCallScreen = () =>
+    phone() &&
+    voice.channel()?.id === props.channel.id &&
+    voice.layout() !== "collapsed";
 
   const canConnect = () =>
     props.channel.isVoice && props.channel.havePermission("Connect");
@@ -198,13 +211,22 @@ export function TextChannel(props: ChannelPageProps) {
       {/* zz: Main mockup: the header sits over the chat only, the members
           column runs from the top */}
       <div class={chatColumn}>
-        <Header placement="primary">
-          <ChannelHeader
-            channel={props.channel}
-            sidebarState={sidebarState}
-            setSidebarState={setSidebarState}
-          />
-        </Header>
+        {/* zz: on a phone the call screen brings its own header */}
+        <Show when={!phoneCallScreen()}>
+          <Header
+            placement="primary"
+            // zz: MobileChat mockup: 56px, 0 6px, 4px apart
+            css={{
+              _phone: { height: "56px", paddingInline: "6px", gap: "4px" },
+            }}
+          >
+            <ChannelHeader
+              channel={props.channel}
+              sidebarState={sidebarState}
+              setSidebarState={setSidebarState}
+            />
+          </Header>
+        </Show>
         <main class={main()}>
           <Show
             when={canConnect()}
@@ -239,11 +261,17 @@ export function TextChannel(props: ChannelPageProps) {
             atEndFor={[atEndFor, setAtEndFor]}
           />
 
+          {/* zz: on a phone the typing row sits above the composer */}
+          <Show when={phone()}>
+            <CompositionInfo channel={props.channel} />
+          </Show>
           <MessageComposition
             channel={props.channel}
             onMessageSend={() => jumpToBottomRef?.()}
           />
-          <CompositionInfo channel={props.channel} />
+          <Show when={!phone()}>
+            <CompositionInfo channel={props.channel} />
+          </Show>
         </main>
       </div>
       <Show

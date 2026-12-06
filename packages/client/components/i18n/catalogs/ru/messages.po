@@ -5104,3 +5104,47 @@ msgstr "Дата и время"
 
 msgid "Material You"
 msgstr "Material You"
+msgid "Back to channels"
+msgstr "Назад к каналам"
+
+msgid "{0} online"
+msgstr "{0} в сети"
+
+msgid "Send message"
+msgstr "Отправить"
+
+msgid "(you)"
+msgstr "(вы)"
+
+msgid "Full screen"
+msgstr "На весь экран"
+
+msgid "connected · {0} ms"
+msgstr "подключено · {0} мс"
+
+msgid "connected"
+msgstr "подключено"
+
+msgid "connecting…"
+msgstr "подключение…"
+
+msgid "reconnecting…"
+msgstr "переподключение…"
+
+msgid "disconnected"
+msgstr "отключено"
+
+msgid "Minimise call"
+msgstr "Свернуть звонок"
+
+msgid "Channel chat"
+msgstr "Чат канала"
+
+msgid "Speaker"
+msgstr "Динамик"
+
+msgid "Leave call"
+msgstr "Выйти"
+
+msgid "Open call"
+msgstr "Развернуть звонок"

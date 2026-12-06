@@ -12,7 +12,7 @@ import { useLingui } from "@lingui/solid/macro";
 import { Channel } from "@stoat/lib";
 
 import { useClient } from "@revolt/client";
-import { debounce } from "@revolt/common";
+import { debounce, useDevice } from "@revolt/common";
 import { createIsTimedOut } from "@revolt/common/lib/createIsTimedOut";
 import { useInstance } from "@revolt/instance";
 import { createKeybind, Keybind, KeybindAction } from "@revolt/keybinds";
@@ -32,7 +32,7 @@ import {
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { useSearchSpace } from "@revolt/ui/components/utils/autoComplete";
 
-import { css } from "styled-system/css";
+import { css, cva } from "styled-system/css";
 
 interface Props {
   /**
@@ -55,6 +55,8 @@ export function MessageComposition(props: Props) {
   const client = useClient();
   const { limits } = useInstance();
   const { showError } = useModals();
+  const { layout } = useDevice();
+  const phone = () => layout() === "phone";
 
   const isTimedOut = createIsTimedOut(
     () => props.channel.server?.member?.timeout,
@@ -380,16 +382,35 @@ export function MessageComposition(props: Props) {
         actionsStart={
           <Show
             when={props.channel.havePermission("UploadFiles")}
-            fallback={<MessageBox.InlineIcon size="short" />}
+            fallback={
+              <Show when={!phone()}>
+                <MessageBox.InlineIcon size="short" />
+              </Show>
+            }
           >
-            <button
-              type="button"
-              class={composerButton}
-              aria-label={t`Upload Files`}
-              onClick={addFile}
+            <Show
+              when={phone()}
+              fallback={
+                <button
+                  type="button"
+                  class={composerButton}
+                  aria-label={t`Upload Files`}
+                  onClick={addFile}
+                >
+                  <Symbol size={20}>add</Symbol>
+                </button>
+              }
             >
-              <Symbol size={20}>add</Symbol>
-            </button>
+              {/* zz: MobileChat mockup: a round 44px "+" outside the field */}
+              <button
+                type="button"
+                class={phoneRoundButton({ attach: true })}
+                aria-label={t`Upload Files`}
+                onClick={addFile}
+              >
+                +
+              </button>
+            </Show>
           </Show>
         }
         actionsEnd={
@@ -463,17 +484,35 @@ export function MessageComposition(props: Props) {
         }
         actionsAppend={
           <Show when={state.settings.getValue("appearance:show_send_button")}>
-            <IconButton
-              _compositionSendMessage
-              size="sm"
-              variant="filled"
-              selected={canSend()}
-              shape="square"
-              isDisabled={!canSend()}
-              onPress={sendMessage}
+            <Show
+              when={phone()}
+              fallback={
+                <IconButton
+                  _compositionSendMessage
+                  size="sm"
+                  variant="filled"
+                  selected={canSend()}
+                  shape="square"
+                  isDisabled={!canSend()}
+                  onPress={sendMessage}
+                >
+                  <Symbol fill={true}>send</Symbol>
+                </IconButton>
+              }
             >
-              <Symbol fill={true}>send</Symbol>
-            </IconButton>
+              {/* zz: MobileChat mockup: a round 44px amber send button */}
+              <button
+                type="button"
+                class={phoneRoundButton({ send: true })}
+                aria-label={t`Send message`}
+                disabled={!canSend()}
+                // keep the on-screen keyboard open
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={sendMessage}
+              >
+                <Symbol size={20}>arrow_upward</Symbol>
+              </button>
+            </Show>
           </Show>
         }
       />
@@ -502,6 +541,46 @@ const composerButton = css({
   "&:hover": {
     background: "var(--md-sys-color-surface-container-highest)",
     color: "var(--md-sys-color-on-surface)",
+  },
+  _phone: { borderRadius: "18px" },
+});
+
+/**
+ * zz: MobileChat mockup: 44px round attach (#23252b, 22px "+") and send
+ * (amber, #1a1206 arrow) buttons; the emoji button is 36px round
+ */
+const phoneRoundButton = cva({
+  base: {
+    flexShrink: 0,
+    width: "44px",
+    height: "44px",
+    display: "grid",
+    placeItems: "center",
+    borderRadius: "22px",
+    border: 0,
+    cursor: "pointer",
+  },
+  variants: {
+    attach: {
+      true: {
+        fontSize: "22px",
+        fontWeight: 400,
+        lineHeight: 1,
+        color: "var(--md-sys-color-on-surface)",
+        background: "var(--md-sys-color-surface-container-highest)",
+      },
+    },
+    send: {
+      true: {
+        color: "var(--md-sys-color-on-primary)",
+        background: "var(--md-sys-color-primary)",
+        "&:disabled": {
+          cursor: "default",
+          color: "var(--md-sys-color-outline)",
+          background: "var(--md-sys-color-surface-container-highest)",
+        },
+      },
+    },
   },
 });
 

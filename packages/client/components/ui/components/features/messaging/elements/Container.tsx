@@ -144,6 +144,9 @@ const base = cva({
     "&:hover .Toolbar": {
       display: "flex",
     },
+
+    // zz: MobileChat mockup: 1.45 line height
+    _phone: { lineHeight: 1.45 },
   },
   variants: {
     tail: {
@@ -249,15 +252,22 @@ const Info = styled("div", {
       true: {
         padding: 0,
       },
+      // zz: MobileChat mockup: 36px avatar 14px from the screen edge (list
+      // adds 8), text 12px after it
+      false: {
+        _phone: { padding: "0 12px 0 6px" },
+      },
     },
     compact: {
       true: {},
       false: {
         width: "66px",
+        _phone: { width: "54px" },
       },
     },
   },
   defaultVariants: {
+    tail: false,
     compact: false,
   },
 });
@@ -274,6 +284,9 @@ const Body = styled("div", {
     minWidth: 0,
     overflow: "hidden",
     paddingInlineEnd: "var(--gap-lg)",
+
+    // zz: MobileChat mockup: 14px from the right edge, 3px under the name
+    _phone: { paddingInlineEnd: "6px", gap: "3px" },
   },
   variants: {
     editing: {
@@ -293,6 +306,9 @@ const Content = styled("div", {
     flexDirection: "column",
 
     ...typography.raw({ class: "_messages" }),
+
+    // zz: MobileChat mockup: 6px between text and attachments
+    _phone: { gap: "6px" },
   },
 });
 
