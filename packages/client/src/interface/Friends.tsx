@@ -7,8 +7,10 @@ import { css } from "styled-system/css";
 
 import { UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
+import { useDevice } from "@revolt/common";
 import { useModals } from "@revolt/modal";
 import { useVoice } from "@revolt/rtc";
+import { useState } from "@revolt/state";
 import { Avatar, Header } from "@revolt/ui";
 import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
@@ -21,6 +23,8 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 export function Friends() {
   const { t } = useLingui();
   const client = useClient();
+  const state = useState();
+  const { layout } = useDevice();
   const { openModal } = useModals();
 
   const lists = createMemo(() => {
@@ -68,6 +72,17 @@ export function Friends() {
   return (
     <div class={base}>
       <Header placement="primary">
+        {/* zz: phones: back to the Messages tab */}
+        <Show when={layout() === "phone"}>
+          <button
+            type="button"
+            class={backButton}
+            aria-label={t`Back`}
+            onClick={() => state.appDrawer()?.setShown(false)}
+          >
+            <Symbol size={22}>arrow_back</Symbol>
+          </button>
+        </Show>
         <div class={headerRow}>
           <span class={headerTitle}>
             <Trans>Friends</Trans>
@@ -432,6 +447,26 @@ const headerRow = css({
   display: "flex",
   alignItems: "center",
   gap: "8px",
+  // zz: phones: the tabs scroll sideways
+  _phone: {
+    overflowX: "auto",
+    scrollbarWidth: "none",
+    "& > *": { flexShrink: 0 },
+  },
+});
+
+const backButton = css({
+  flexShrink: 0,
+  width: "44px",
+  height: "44px",
+  display: "grid",
+  placeItems: "center",
+  padding: 0,
+  border: 0,
+  borderRadius: "10px",
+  cursor: "pointer",
+  color: "var(--md-sys-color-on-surface)",
+  background: "transparent",
 });
 
 const headerTitle = css({
@@ -525,6 +560,7 @@ const list = css({
   flexDirection: "column",
   gap: "4px",
   padding: "16px 24px",
+  _phone: { padding: "12px 8px" },
 });
 
 const requestCard = css({

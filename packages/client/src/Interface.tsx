@@ -6,6 +6,7 @@ import {
   on,
   onCleanup,
   Switch,
+  untrack,
 } from "solid-js";
 
 import { Server } from "@stoat/lib";
@@ -45,7 +46,8 @@ const Interface = (props: { children: JSX.Element }) => {
   const { t } = useLingui();
   const { openModal, modals, remove } = useModals();
   const { isLoggedIn, isSwapping, lifecycle } = useClientLifecycle();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
 
   useBeforeLeave((e) => {
     if (!e.defaultPrevented) {
@@ -106,7 +108,12 @@ const Interface = (props: { children: JSX.Element }) => {
     const cont = contRef();
     if (cont && cont !== sDrawerEl) {
       sDrawer?.delete();
-      sDrawer = new SlideDrawer(cont, rootRef!);
+      // zz: on phones, open on the tab bar lists unless a channel is open
+      sDrawer = new SlideDrawer(
+        cont,
+        rootRef!,
+        !!untrack(() => paramsFromPathname(location.pathname).channelId),
+      );
       sDrawerEl = cont;
     }
     //Update on layout change

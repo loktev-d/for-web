@@ -9,7 +9,7 @@ import {
   createSignal,
 } from "solid-js";
 
-import { useLingui } from "@lingui/solid/macro";
+import { Plural, useLingui } from "@lingui/solid/macro";
 import type { Channel, Server, ServerFlags } from "@stoat/lib";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
@@ -39,6 +39,8 @@ import {
 import { UnreadCallout } from "@revolt/ui/components/features/navigation/UnreadCallout";
 import { VoiceChannelPreview } from "@revolt/ui/components/features/voice/VoiceChannelPreview";
 import { createDragHandle } from "@revolt/ui/components/utils/Draggable";
+
+import { ICON, LineIcon } from "../mobile/icons";
 
 import { SidebarPanel } from "./SidebarPanel";
 import { SidebarBase } from "./common";
@@ -98,7 +100,7 @@ type OrderingEvent =
  */
 export const ServerSidebar = (props: Props) => {
   const navigate = useNavigate();
-  const { isMobile, hasCoarsePointer } = useDevice();
+  const { isMobile, hasCoarsePointer, layout } = useDevice();
 
   // Users can manage certain parts of the server individually, regardless of their ManageServer Permission
   const canManageServer = () =>
@@ -235,6 +237,27 @@ export const ServerSidebar = (props: Props) => {
           </Header>
         }
       >
+        {/* zz: MobileChannels mockup: plain name and member count */}
+        <Match when={layout() === "phone"}>
+          <button
+            type="button"
+            class={phoneHeader}
+            onClick={() => props.openServerInfo()}
+          >
+            <span class={phoneHeaderName}>
+              <TextWithEmoji content={props.server.name} />
+            </span>
+            <Show when={props.server.approximateMemberCount}>
+              <span class={phoneHeaderSub}>
+                <Plural
+                  value={props.server.approximateMemberCount}
+                  one="# member"
+                  other="# members"
+                />
+              </span>
+            </Show>
+          </button>
+        </Match>
         <Match when={props.server.banner}>
           <Header
             image
@@ -313,7 +336,52 @@ const ChannelList = styled("div", {
     minHeight: 0,
     // zz: Main mockup: 12px under the header
     paddingTop: "12px",
+
+    // zz: MobileChannels mockup: list 10px 8px, 44px rows 2px apart with
+    // 10px corners and padding, 15px text
+    _phone: {
+      paddingTop: "4px",
+      paddingInline: "8px",
+      "& [data-channel-entry]": { marginBottom: "0 !important" },
+      "& [data-channel-row]": {
+        margin: 0,
+        padding: "0 10px",
+        gap: "10px",
+        borderRadius: "10px",
+        fontSize: "15px",
+      },
+    },
   },
+});
+
+const phoneHeader = css({
+  flexShrink: 0,
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+  gap: "4px",
+  padding: "18px 16px 12px",
+  border: 0,
+  borderBottom: "1px solid var(--md-sys-color-surface-container)",
+  cursor: "pointer",
+  textAlign: "left",
+  fontFamily: "inherit",
+  color: "var(--md-sys-color-on-surface)",
+  background: "transparent",
+});
+
+const phoneHeaderName = css({
+  maxWidth: "100%",
+  fontSize: "18px",
+  fontWeight: 700,
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+});
+
+const phoneHeaderSub = css({
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
 });
 
 /**
@@ -472,6 +540,12 @@ const CategorySection = styled("div", {
     "&:first-child": {
       paddingTop: 0,
     },
+
+    // zz: MobileChannels mockup: rows 2px apart, labels carry the spacing
+    _phone: {
+      paddingBlock: 0,
+      "&:first-child": { paddingTop: "6px" },
+    },
   },
 });
 
@@ -486,6 +560,8 @@ const CategoryBase = styled("div", {
 
     // zz: quiet uppercase section labels
     padding: "14px 8px 6px 16px",
+    // MobileChannels mockup: 14px 10px 6px (18px under the header first)
+    _phone: { padding: "14px 10px 6px" },
 
     cursor: "pointer",
     userSelect: "none",
@@ -529,7 +605,8 @@ function Entry(
   const state = useState();
   const voice = useVoice();
   const { openModal } = useModals();
-  const { isMobile, hasCoarsePointer } = useDevice();
+  const { isMobile, hasCoarsePointer, layout } = useDevice();
+  const phone = () => layout() === "phone";
 
   const canEditChannel = createMemo(() =>
     (["ManageChannel", "ManagePermissions", "ManageWebhooks"] as const).some(
@@ -549,6 +626,7 @@ function Entry(
   );
 
   const inCall = () => props.channel.id === voice.channel()?.id;
+  const occupied = () => inCall() || props.channel.voiceParticipants.size > 0;
 
   /**
    * Join the voice channel on double click, if enabled in voice settings
@@ -578,15 +656,16 @@ function Entry(
   );
 
   return (
-    <Column gap="xs" style={{ "margin-bottom": "2px" }}>
+    <Column gap="xs" style={{ "margin-bottom": "2px" }} data-channel-entry>
       <MenuButton
+        data-channel-row
         href={`/server/${props.channel.serverId}/channel/${props.channel.id}`}
         use:floating={props.menuGenerator(props.channel)}
         onDblClick={joinOnDoubleClick}
         size="normal"
         data-unread={props.channel.unread ? "" : undefined}
         data-mentions={props.channel.mentions?.size || undefined}
-        alert={alertState()}
+        alert={phone() ? undefined : alertState()}
         attention={attentionState()}
         icon={
           <>
@@ -595,16 +674,37 @@ function Entry(
               when={props.channel.isVoice}
               fallback={<span class={hashIcon}>#</span>}
             >
-              <Symbol
-                size={18}
-                color={
-                  inCall()
-                    ? "var(--brand-presence-online)"
-                    : "var(--md-sys-color-outline)"
+              <Show
+                when={!phone()}
+                fallback={
+                  // MobileChannels mockup: green speaker with waves while
+                  // people are in the channel, grey without them
+                  <LineIcon
+                    size={18}
+                    stroke={
+                      occupied()
+                        ? "var(--brand-presence-online)"
+                        : "var(--md-sys-color-outline)"
+                    }
+                  >
+                    <path d={ICON.speaker} />
+                    <Show when={occupied()}>
+                      <path d={ICON.speakerWaves} />
+                    </Show>
+                  </LineIcon>
                 }
               >
-                volume_up
-              </Symbol>
+                <Symbol
+                  size={18}
+                  color={
+                    inCall()
+                      ? "var(--brand-presence-online)"
+                      : "var(--md-sys-color-outline)"
+                  }
+                >
+                  volume_up
+                </Symbol>
+              </Show>
             </Show>
             <Show when={props.channel.icon}>
               <ChannelIcon
@@ -656,9 +756,15 @@ function Entry(
           </Show>
         }
       >
-        <OverflowingText>
-          <TextWithEmoji content={props.channel.name!} />
-        </OverflowingText>
+        <span class={rowContent}>
+          <OverflowingText>
+            <TextWithEmoji content={props.channel.name!} />
+          </OverflowingText>
+          {/* MobileChannels mockup: red mention count on the right */}
+          <Show when={phone() && !props.active && props.channel.mentions?.size}>
+            <span class={phoneBadge}>{props.channel.mentions!.size}</span>
+          </Show>
+        </span>
       </MenuButton>
 
       <VoiceChannelPreview channel={props.channel} />
@@ -683,4 +789,34 @@ const hashIcon = css({
   fontSize: "17px",
   lineHeight: 1,
   color: "var(--md-sys-color-outline)",
+  // MobileChannels mockup: a bare 19px "#"
+  _phone: { width: "auto", fontSize: "19px" },
+});
+
+// desktop: as if the name sat right in the button
+const rowContent = css({
+  display: "contents",
+  _phone: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    minWidth: 0,
+    "& > :first-child": { flexGrow: 1, minWidth: 0 },
+  },
+});
+
+const phoneBadge = css({
+  flexShrink: 0,
+  minWidth: "20px",
+  height: "20px",
+  padding: "0 6px",
+  boxSizing: "border-box",
+  borderRadius: "10px",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  fontSize: "12px",
+  fontWeight: 700,
+  color: "#fff",
+  background: "var(--md-sys-color-error)",
 });

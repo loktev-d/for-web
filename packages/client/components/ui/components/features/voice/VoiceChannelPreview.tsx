@@ -13,6 +13,7 @@ import { cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
+import { useDevice } from "@revolt/common";
 import { useUser } from "@revolt/markdown/users";
 import { InRoom } from "@revolt/rtc";
 
@@ -137,6 +138,7 @@ function CommonUser(props: {
   ]);
 
   const user = useUser(() => rest.userId);
+  const { layout } = useDevice();
 
   return (
     <div
@@ -156,7 +158,12 @@ function CommonUser(props: {
       }}
     >
       <Ripple />
-      <Avatar size={22} src={user().avatar} fallback={user().username} />{" "}
+      {/* zz: MobileChannels mockup: 24px avatars on phones */}
+      <Avatar
+        size={layout() === "phone" ? 24 : 22}
+        src={user().avatar}
+        fallback={user().username}
+      />{" "}
       <PreviewUsername>{user().username}</PreviewUsername>
       <Row gap="sm">
         <VoiceStatefulUserIcons {...iconProps} userId={rest.userId} />
@@ -179,6 +186,13 @@ const Base = styled("div", {
     color: "var(--md-sys-color-on-surface-variant)",
 
     borderRadius: "var(--borderRadius-md)",
+
+    // zz: MobileChannels mockup: 28px indent, rows 2px apart
+    _phone: {
+      marginBlock: "2px 0",
+      marginInlineStart: "28px",
+      marginInlineEnd: 0,
+    },
   },
 });
 
@@ -196,6 +210,14 @@ const previewUser = cva({
     "&:hover": {
       background: "var(--md-sys-color-surface-container)",
       color: "var(--md-sys-color-on-surface)",
+    },
+
+    // zz: MobileChannels mockup: 36px rows, 10px padding and gap, 15px
+    _phone: {
+      height: "36px",
+      paddingInline: "10px",
+      gap: "10px",
+      fontSize: "15px",
     },
 
     "& > svg:first-of-type": {

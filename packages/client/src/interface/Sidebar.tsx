@@ -9,12 +9,14 @@ import {
   ServerSidebarContextMenu,
 } from "@revolt/app";
 import { useClient, useUser } from "@revolt/client";
+import { useDevice } from "@revolt/common";
 import { useModals } from "@revolt/modal";
 import { useLocation, useParams, useSmartParams } from "@revolt/routing";
 import { useState } from "@revolt/state";
 import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 
 import { HomeSidebar, ServerList, ServerSidebar } from "./navigation";
+import { MobileShell } from "./navigation/mobile/MobileShell";
 
 const MainBar = styled("div", {
   base: {
@@ -46,40 +48,53 @@ export const Sidebar = (props: {
 
   const params = useParams<{ server: string }>();
   const location = useLocation();
+  const { layout } = useDevice();
+
+  const serverList = () => (
+    <ServerList
+      orderedServers={state.ordering.orderedServers(client())}
+      orderedEntries={state.ordering.orderedEntries(client())}
+      setServerOrder={state.ordering.setServerOrder}
+      unreadConversations={state.ordering.orderedConversations(client()).filter(
+        // TODO: muting channels
+        (channel) => channel.unread,
+      )}
+      user={user()!}
+      selectedServer={() => params.server}
+      onCreateOrJoinServer={() =>
+        openModal({
+          type: "create_or_join_server",
+          client: client(),
+        })
+      }
+      menuGenerator={props.menuGenerator}
+    />
+  );
 
   return (
     <MainBar class="main_bar">
-      <ServerList
-        orderedServers={state.ordering.orderedServers(client())}
-        orderedEntries={state.ordering.orderedEntries(client())}
-        setServerOrder={state.ordering.setServerOrder}
-        unreadConversations={state.ordering
-          .orderedConversations(client())
-          .filter(
-            // TODO: muting channels
-            (channel) => channel.unread,
-          )}
-        user={user()!}
-        selectedServer={() => params.server}
-        onCreateOrJoinServer={() =>
-          openModal({
-            type: "create_or_join_server",
-            client: client(),
-          })
-        }
-        menuGenerator={props.menuGenerator}
-      />
+      {/* zz: phones get the tab bar layout of the Mobile* mockups */}
       <Show
-        when={
-          state.layout.getSectionState(LAYOUT_SECTIONS.PRIMARY_SIDEBAR, true) &&
-          !location.pathname.startsWith("/discover")
+        when={layout() !== "phone"}
+        fallback={
+          <MobileShell serverList={serverList()} serverSidebar={<Server />} />
         }
       >
-        <Switch fallback={<Home />}>
-          <Match when={params.server}>
-            <Server />
-          </Match>
-        </Switch>
+        {serverList()}
+        <Show
+          when={
+            state.layout.getSectionState(
+              LAYOUT_SECTIONS.PRIMARY_SIDEBAR,
+              true,
+            ) && !location.pathname.startsWith("/discover")
+          }
+        >
+          <Switch fallback={<Home />}>
+            <Match when={params.server}>
+              <Server />
+            </Match>
+          </Switch>
+        </Show>
       </Show>
     </MainBar>
   );

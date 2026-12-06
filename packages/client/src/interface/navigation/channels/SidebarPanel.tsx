@@ -5,6 +5,7 @@ import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useUser } from "@revolt/client";
+import { useDevice } from "@revolt/common";
 import { useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
@@ -27,6 +28,7 @@ export function SidebarPanel() {
   const navigate = useNavigate();
   const { openModal } = useModals();
   const { limits } = useInstance();
+  const { layout } = useDevice();
 
   const [anchor, setAnchor] = createSignal<HTMLDivElement>();
 
@@ -77,152 +79,163 @@ export function SidebarPanel() {
   const statusLine = () =>
     user()?.status?.text || (inCall() ? t`In a call` : presenceLabel());
 
+  // zz: phones show the call strip above the tab bar and "You" holds
+  // the own profile, so the panel is desktop-only
   return (
-    <Panel>
-      <Show when={voice.channel()}>
-        {(channel) => (
-          <Call>
-            <div class={callRow}>
-              <Symbol
-                size={18}
-                color={
-                  connected()
-                    ? "var(--brand-presence-online)"
-                    : "var(--brand-presence-idle)"
-                }
-              >
-                signal_cellular_alt
-              </Symbol>
-              <a
-                class={callText}
-                onClick={() => {
-                  navigate(channel().path);
-                  state.appDrawer()?.setShown(true);
-                }}
-              >
-                <span
-                  class={callTitle}
-                  style={{
-                    color: connected()
+    <Show when={layout() !== "phone"}>
+      <Panel>
+        <Show when={voice.channel()}>
+          {(channel) => (
+            <Call>
+              <div class={callRow}>
+                <Symbol
+                  size={18}
+                  color={
+                    connected()
                       ? "var(--brand-presence-online)"
-                      : "var(--brand-presence-idle)",
+                      : "var(--brand-presence-idle)"
+                  }
+                >
+                  signal_cellular_alt
+                </Symbol>
+                <a
+                  class={callText}
+                  onClick={() => {
+                    navigate(channel().path);
+                    state.appDrawer()?.setShown(true);
                   }}
                 >
-                  {connected() ? t`Voice connected` : t`Connecting…`}
-                </span>
-                <span class={sub}>
-                  {/* zz: the other person's name in a private call */}
-                  {channel().displayName}
-                  <Show when={ping()}>
-                    {channel().displayName ? " · " : ""}
-                    {ping()} ms
-                  </Show>
-                </span>
-              </a>
-              <button
-                class={hangup}
-                aria-label={t`Disconnect`}
-                use:floating={{
-                  tooltip: { placement: "top", content: t`Disconnect` },
-                }}
-                onClick={() => voice.disconnect()}
-              >
-                <Symbol size={20}>call_end</Symbol>
-              </button>
-            </div>
-            <Show when={limits().video}>
-              <div class={callButtons}>
+                  <span
+                    class={callTitle}
+                    style={{
+                      color: connected()
+                        ? "var(--brand-presence-online)"
+                        : "var(--brand-presence-idle)",
+                    }}
+                  >
+                    {connected() ? t`Voice connected` : t`Connecting…`}
+                  </span>
+                  <span class={sub}>
+                    {/* zz: the other person's name in a private call */}
+                    {channel().displayName}
+                    <Show when={ping()}>
+                      {channel().displayName ? " · " : ""}
+                      {ping()} ms
+                    </Show>
+                  </span>
+                </a>
                 <button
-                  class={pill}
-                  aria-pressed={voice.screenshare()}
-                  onClick={() => voice.toggleScreenshare()}
+                  class={hangup}
+                  aria-label={t`Disconnect`}
+                  use:floating={{
+                    tooltip: { placement: "top", content: t`Disconnect` },
+                  }}
+                  onClick={() => voice.disconnect()}
                 >
-                  <Symbol size={16}>
-                    {voice.screenshare() ? "stop_screen_share" : "screen_share"}
-                  </Symbol>
-                  {voice.screenshare() ? t`Stop` : t`Screen`}
-                </button>
-                <button
-                  class={pill}
-                  aria-pressed={voice.video()}
-                  onClick={() => voice.toggleCamera()}
-                >
-                  <Symbol size={16}>
-                    {voice.video() ? "videocam_off" : "videocam"}
-                  </Symbol>
-                  {t`Camera`}
+                  <Symbol size={20}>call_end</Symbol>
                 </button>
               </div>
-            </Show>
-          </Call>
-        )}
-      </Show>
+              <Show when={limits().video}>
+                <div class={callButtons}>
+                  <button
+                    class={pill}
+                    aria-pressed={voice.screenshare()}
+                    onClick={() => voice.toggleScreenshare()}
+                  >
+                    <Symbol size={16}>
+                      {voice.screenshare()
+                        ? "stop_screen_share"
+                        : "screen_share"}
+                    </Symbol>
+                    {voice.screenshare() ? t`Stop` : t`Screen`}
+                  </button>
+                  <button
+                    class={pill}
+                    aria-pressed={voice.video()}
+                    onClick={() => voice.toggleCamera()}
+                  >
+                    <Symbol size={16}>
+                      {voice.video() ? "videocam_off" : "videocam"}
+                    </Symbol>
+                    {t`Camera`}
+                  </button>
+                </div>
+              </Show>
+            </Call>
+          )}
+        </Show>
 
-      <Show when={user()}>
-        {(me) => (
-          <div class={userRow}>
-            <div ref={setAnchor} class={userButton} role="button" tabindex="0">
-              {/* Main mockup: 34px, dot 10 + 3 at -2 */}
-              <PresenceAvatar
-                size={34}
-                src={me().avatarURL}
-                fallback={me().username}
-                presence={me().presence}
-                dot={10}
-                dotBorder={3}
-                dotOffset={-2}
-                interactive
-              />
-              <span class={userText}>
-                <span class={userName}>{me().displayName}</span>
-                <span class={sub}>{statusLine()}</span>
-              </span>
+        <Show when={user()}>
+          {(me) => (
+            <div class={userRow}>
+              <div
+                ref={setAnchor}
+                class={userButton}
+                role="button"
+                tabindex="0"
+              >
+                {/* Main mockup: 34px, dot 10 + 3 at -2 */}
+                <PresenceAvatar
+                  size={34}
+                  src={me().avatarURL}
+                  fallback={me().username}
+                  presence={me().presence}
+                  dot={10}
+                  dotBorder={3}
+                  dotOffset={-2}
+                  interactive
+                />
+                <span class={userText}>
+                  <span class={userName}>{me().displayName}</span>
+                  <span class={sub}>{statusLine()}</span>
+                </span>
+              </div>
+              <UserMenu anchor={anchor} placement="top-start" />
+              <button
+                class={iconButton}
+                aria-pressed={!micOn()}
+                aria-label={micOn() ? t`Mute` : t`Unmute`}
+                use:floating={{
+                  tooltip: {
+                    placement: "top",
+                    content: micOn() ? t`Mute` : t`Unmute`,
+                  },
+                }}
+                onClick={toggleMic}
+              >
+                <Symbol size={20}>{micOn() ? "mic" : "mic_off"}</Symbol>
+              </button>
+              <button
+                class={iconButton}
+                aria-pressed={deafened()}
+                aria-label={deafened() ? t`Undeafen` : t`Deafen`}
+                use:floating={{
+                  tooltip: {
+                    placement: "top",
+                    content: deafened() ? t`Undeafen` : t`Deafen`,
+                  },
+                }}
+                onClick={toggleDeafen}
+              >
+                <Symbol size={20}>
+                  {deafened() ? "headset_off" : "headphones"}
+                </Symbol>
+              </button>
+              <button
+                class={iconButton}
+                aria-label={t`Settings`}
+                use:floating={{
+                  tooltip: { placement: "top", content: t`Settings` },
+                }}
+                onClick={() => openModal({ type: "settings", config: "user" })}
+              >
+                <Symbol size={20}>settings</Symbol>
+              </button>
             </div>
-            <UserMenu anchor={anchor} placement="top-start" />
-            <button
-              class={iconButton}
-              aria-pressed={!micOn()}
-              aria-label={micOn() ? t`Mute` : t`Unmute`}
-              use:floating={{
-                tooltip: {
-                  placement: "top",
-                  content: micOn() ? t`Mute` : t`Unmute`,
-                },
-              }}
-              onClick={toggleMic}
-            >
-              <Symbol size={20}>{micOn() ? "mic" : "mic_off"}</Symbol>
-            </button>
-            <button
-              class={iconButton}
-              aria-pressed={deafened()}
-              aria-label={deafened() ? t`Undeafen` : t`Deafen`}
-              use:floating={{
-                tooltip: {
-                  placement: "top",
-                  content: deafened() ? t`Undeafen` : t`Deafen`,
-                },
-              }}
-              onClick={toggleDeafen}
-            >
-              <Symbol size={20}>
-                {deafened() ? "headset_off" : "headphones"}
-              </Symbol>
-            </button>
-            <button
-              class={iconButton}
-              aria-label={t`Settings`}
-              use:floating={{
-                tooltip: { placement: "top", content: t`Settings` },
-              }}
-              onClick={() => openModal({ type: "settings", config: "user" })}
-            >
-              <Symbol size={20}>settings</Symbol>
-            </button>
-          </div>
-        )}
-      </Show>
-    </Panel>
+          )}
+        </Show>
+      </Panel>
+    </Show>
   );
 }
 

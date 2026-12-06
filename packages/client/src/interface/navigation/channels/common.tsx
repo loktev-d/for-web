@@ -28,7 +28,8 @@ export const SidebarBase = styled("div", {
       flexGrow: 1,
       width: "auto",
       marginTop: 0,
-      borderTopLeftRadius: 0,
+      // zz: MobileChannels mockup: the channel pane's top-left corner is 16px
+      borderTopLeftRadius: "16px",
     },
   },
 });
