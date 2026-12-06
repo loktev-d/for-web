@@ -8,6 +8,7 @@ import {
   onCleanup,
 } from "solid-js";
 
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 import { decodeTime, ulid } from "ulid";
@@ -25,6 +26,7 @@ import {
   BelowFloatingHeader,
   Header,
   NewMessages,
+  Symbol,
   Text,
   main,
 } from "@revolt/ui";
@@ -64,6 +66,7 @@ export function canIHasSidebar(ch: Channel) {
 export function TextChannel(props: ChannelPageProps) {
   const state = useState();
   const client = useClient();
+  const { t } = useLingui();
 
   // Last unread message id
   const [lastId, setLastId] = createSignal<string>();
@@ -188,9 +191,35 @@ export function TextChannel(props: ChannelPageProps) {
   createEffect(
     on(
       () => props.channel.id,
-      () => setSidebarState({ state: "default" }),
+      () => {
+        setSidebarState({ state: "default" });
+        // zz: on a phone the members screen does not follow you to the next
+        // channel
+        if (phone())
+          state.layout.setSectionState(
+            LAYOUT_SECTIONS.MEMBER_SIDEBAR,
+            false,
+            true,
+          );
+      },
     ),
   );
+
+  // zz: on a phone the side panels are full screens over the chat
+  let phoneScrollTargetElement!: HTMLDivElement;
+
+  const phonePanel = () =>
+    sidebarState().state !== "default"
+      ? sidebarState().state
+      : state.layout.getSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, true) &&
+          canIHasSidebar(props.channel)
+        ? "members"
+        : undefined;
+
+  function closePhonePanel() {
+    setSidebarState({ state: "default" });
+    state.layout.setSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, false, true);
+  }
 
   // If this is a server text channel, sync the members
   // todo: useQuery
@@ -276,9 +305,13 @@ export function TextChannel(props: ChannelPageProps) {
       </div>
       <Show
         when={
-          (state.layout.getSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, true) &&
+          !phone() &&
+          ((state.layout.getSectionState(
+            LAYOUT_SECTIONS.MEMBER_SIDEBAR,
+            true,
+          ) &&
             canIHasSidebar(props.channel)) ||
-          sidebarState().state !== "default"
+            sidebarState().state !== "default")
         }
       >
         <div
@@ -339,6 +372,83 @@ export function TextChannel(props: ChannelPageProps) {
           </Show>
         </div>
       </Show>
+      <Show when={phone() && phonePanel()}>
+        <div class={phoneScreen}>
+          <header class={phoneHeader}>
+            <button
+              type="button"
+              class={phoneBack}
+              aria-label={t`Back`}
+              onClick={closePhonePanel}
+            >
+              <Symbol size={22}>arrow_back_ios_new</Symbol>
+            </button>
+            <h1>
+              <Switch fallback={<Trans>Members</Trans>}>
+                <Match when={phonePanel() === "search"}>
+                  <Trans>Search</Trans>
+                </Match>
+                <Match when={phonePanel() === "pins"}>
+                  <Trans>Pinned Messages</Trans>
+                </Match>
+              </Switch>
+            </h1>
+          </header>
+          <Show when={phonePanel() === "search"}>
+            <div class={phoneSearchRow}>
+              <label class={phoneSearch}>
+                <Symbol size={20}>search</Symbol>
+                <input
+                  autofocus
+                  class={phoneSearchInput}
+                  placeholder={t`Search`}
+                  value={(sidebarState() as { query: string }).query}
+                  onChange={(e) =>
+                    setSidebarState({
+                      state: "search",
+                      query: e.currentTarget.value,
+                    })
+                  }
+                />
+              </label>
+            </div>
+          </Show>
+          <div ref={phoneScrollTargetElement} class={phoneScroll}>
+            <Switch
+              fallback={
+                <MemberSidebar
+                  channel={props.channel}
+                  scrollTargetElement={phoneScrollTargetElement}
+                  isLargeServer={isLargeServer(props.channel.server)}
+                />
+              }
+            >
+              <Match when={phonePanel() === "search"}>
+                <div class={phoneMessages}>
+                  <TextSearchSidebar
+                    channel={props.channel}
+                    query={{
+                      query: (sidebarState() as { query: string }).query,
+                    }}
+                  />
+                </div>
+              </Match>
+              <Match when={phonePanel() === "pins"}>
+                <div class={phoneMessages}>
+                  <TextSearchSidebar
+                    channel={props.channel}
+                    query={{ pinned: true, sort: "Latest" }}
+                  />
+                </div>
+              </Match>
+            </Switch>
+          </div>
+          <Keybind
+            keybind={KeybindAction.CLOSE_SIDEBAR}
+            onPressed={closePhonePanel}
+          />
+        </div>
+      </Show>
     </Content>
   );
 }
@@ -395,5 +505,112 @@ const SidebarTitle = styled("div", {
   base: {
     padding: "var(--gap-md)",
     color: "var(--md-sys-color-on-surface)",
+  },
+});
+
+/**
+ * zz: phone side panel: a full screen over the chat (and the tab bar)
+ */
+const phoneScreen = css({
+  position: "fixed",
+  inset: 0,
+  zIndex: 10,
+  display: "flex",
+  flexDirection: "column",
+  width: "100vw",
+  height: "100dvh",
+  color: "var(--md-sys-color-on-surface)",
+  background: "var(--md-sys-color-surface-container-low)",
+});
+
+/**
+ * zz: same as the phone settings header: 56px, 0 6px, 44px back, 18/600 title
+ */
+const phoneHeader = css({
+  position: "sticky",
+  top: 0,
+  zIndex: 3,
+  flexShrink: 0,
+  height: "56px",
+  display: "flex",
+  alignItems: "center",
+  gap: "4px",
+  padding: "0 6px",
+  background: "var(--md-sys-color-surface-container-low)",
+  "& h1": {
+    margin: 0,
+    fontSize: "18px",
+    fontWeight: 600,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
+
+const phoneBack = css({
+  width: "44px",
+  height: "44px",
+  flexShrink: 0,
+  display: "grid",
+  placeItems: "center",
+  borderRadius: "10px",
+  border: 0,
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface)",
+  cursor: "pointer",
+});
+
+const phoneScroll = css({
+  flexGrow: 1,
+  minHeight: 0,
+  overflowY: "auto",
+  overscrollBehavior: "contain",
+});
+
+const phoneMessages = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "8px",
+  padding: "8px 12px 16px",
+});
+
+const phoneSearchRow = css({
+  flexShrink: 0,
+  padding: "4px 12px 8px",
+});
+
+/**
+ * zz: 44px touch-sized search field
+ */
+const phoneSearch = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  height: "44px",
+  paddingInline: "12px",
+  boxSizing: "border-box",
+  borderRadius: "10px",
+  cursor: "text",
+  color: "var(--md-sys-color-outline)",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  "&:focus-within": {
+    outline: "2px solid var(--md-sys-color-primary)",
+  },
+});
+
+const phoneSearchInput = css({
+  flexGrow: 1,
+  minWidth: 0,
+  padding: 0,
+  border: 0,
+  outline: 0,
+  fontFamily: "inherit",
+  // 16px keeps iOS from zooming in on focus
+  fontSize: "16px",
+  color: "var(--md-sys-color-on-surface)",
+  background: "transparent",
+  "&::placeholder": {
+    color: "var(--md-sys-color-outline)",
   },
 });

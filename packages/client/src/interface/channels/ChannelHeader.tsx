@@ -383,68 +383,48 @@ function PhoneChannelHeader(props: Props) {
         <Symbol size={22}>chevron_left</Symbol>
       </button>
 
-      <Show
-        when={sidebar() === "search"}
-        fallback={
-          <div class={phoneTitle}>
-            <span class={phoneName} onClick={openInfo}>
-              <Switch fallback={<Trans>Saved Notes</Trans>}>
-                <Match when={props.channel.type === "DirectMessage"}>
-                  <span class={phoneGlyph}>@</span>{" "}
-                  <TextWithEmoji content={props.channel.recipient?.username} />
-                </Match>
-                <Match when={props.channel.type !== "SavedMessages"}>
-                  <Show when={props.channel.type === "TextChannel"}>
-                    <span class={phoneGlyph}>#</span>{" "}
-                  </Show>
-                  <TextWithEmoji content={props.channel.name!} />
-                </Match>
-              </Switch>
+      {/* zz: search opens a full screen with its own field (TextChannel) */}
+      <div class={phoneTitle}>
+        <span class={phoneName} onClick={openInfo}>
+          <Switch fallback={<Trans>Saved Notes</Trans>}>
+            <Match when={props.channel.type === "DirectMessage"}>
+              <span class={phoneGlyph}>@</span>{" "}
+              <TextWithEmoji content={props.channel.recipient?.username} />
+            </Match>
+            <Match when={props.channel.type !== "SavedMessages"}>
+              <Show when={props.channel.type === "TextChannel"}>
+                <span class={phoneGlyph}>#</span>{" "}
+              </Show>
+              <TextWithEmoji content={props.channel.name!} />
+            </Match>
+          </Switch>
+        </span>
+        <Switch>
+          <Match when={props.channel.type === "TextChannel"}>
+            <span class={phoneSub}>
+              {props.channel.server?.name}
+              <Show when={onlineCount()}>
+                {" · "}
+                {t`${onlineCount()} online`}
+              </Show>
             </span>
-            <Switch>
-              <Match when={props.channel.type === "TextChannel"}>
-                <span class={phoneSub}>
-                  {props.channel.server?.name}
-                  <Show when={onlineCount()}>
-                    {" · "}
-                    {t`${onlineCount()} online`}
-                  </Show>
-                </span>
-              </Match>
-              <Match when={props.channel.type === "Group"}>
-                <span class={phoneSub}>
-                  <Plural
-                    value={props.channel.recipientIds.size}
-                    one="# member"
-                    other="# members"
-                  />
-                </span>
-              </Match>
-              <Match when={props.channel.type === "DirectMessage" && status()}>
-                <span class={phoneSub}>
-                  <TextWithEmoji content={status()!} />
-                </span>
-              </Match>
-            </Switch>
-          </div>
-        }
-      >
-        <label class={phoneSearch}>
-          <Symbol size={16}>search</Symbol>
-          <SearchBox
-            autofocus
-            css={{ fontSize: "16px" }}
-            placeholder={t`Search`}
-            value={(props.sidebarState!() as { query: string }).query}
-            onChange={(e) =>
-              props.setSidebarState!({
-                state: "search",
-                query: e.currentTarget.value,
-              })
-            }
-          />
-        </label>
-      </Show>
+          </Match>
+          <Match when={props.channel.type === "Group"}>
+            <span class={phoneSub}>
+              <Plural
+                value={props.channel.recipientIds.size}
+                one="# member"
+                other="# members"
+              />
+            </span>
+          </Match>
+          <Match when={props.channel.type === "DirectMessage" && status()}>
+            <span class={phoneSub}>
+              <TextWithEmoji content={status()!} />
+            </span>
+          </Match>
+        </Switch>
+      </div>
 
       <Show when={props.sidebarState}>
         <button
@@ -595,23 +575,6 @@ const phoneSub = css({
   fontSize: "12px",
   fontWeight: 400,
   color: "var(--md-sys-color-on-surface-variant)",
-});
-
-const phoneSearch = css({
-  flexGrow: 1,
-  minWidth: 0,
-  display: "flex",
-  alignItems: "center",
-  gap: "8px",
-  height: "36px",
-  paddingInline: "10px",
-  borderRadius: "10px",
-  cursor: "text",
-  color: "var(--md-sys-color-outline)",
-  background: "var(--md-sys-color-surface-container-lowest)",
-  "&:focus-within": {
-    outline: "2px solid var(--md-sys-color-primary)",
-  },
 });
 
 const SearchBox = styled("input", {
