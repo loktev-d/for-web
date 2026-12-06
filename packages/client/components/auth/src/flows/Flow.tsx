@@ -15,13 +15,16 @@ import { floating } from "@revolt/ui/directives";
 /**
  * Container and shared styling for authentication page flows.
  */
+/**
+ * zz: Login mockup: a 380px column, 18px between blocks, amber 46px button
+ */
 export const FlowBase = styled("div", {
   base: {
     display: "flex",
     flexDirection: "column",
     width: "100%",
-    maxWidth: "440px",
-    gap: "var(--gap-lg)",
+    maxWidth: "380px",
+    gap: "18px",
 
     "& form, & form mdui-text-field": {
       width: "100%",
@@ -33,11 +36,12 @@ export const FlowBase = styled("div", {
 
     '& form button[type="submit"]': {
       width: "100%",
-      height: "54px",
-      marginTop: "6px",
-      borderRadius: "999px",
-      fontSize: "0.95rem",
-      fontWeight: 700,
+      height: "46px",
+      borderRadius: "10px",
+      fontSize: "15px",
+      fontWeight: 600,
+      background: "var(--md-sys-color-primary)",
+      color: "var(--md-sys-color-on-primary)",
     },
 
     "& .auth-help-links": {
@@ -49,7 +53,7 @@ export const FlowBase = styled("div", {
       width: "100%",
     },
 
-    "& > a, & form a": {
+    "& > a, & form a, & .auth-footer a": {
       color: "var(--md-sys-color-primary)",
       textDecoration: "none",
     },
@@ -57,34 +61,35 @@ export const FlowBase = styled("div", {
     "& > a > button": {
       width: "100%",
     },
+
+    "& .auth-footer": {
+      margin: 0,
+      textAlign: "center",
+      fontSize: "13px",
+      color: "var(--md-sys-color-on-surface-variant)",
+    },
   },
 });
 
 const Heading = styled("div", {
   base: {
-    marginBottom: "8px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
 
     "& h1": {
       margin: 0,
       color: "var(--md-sys-color-on-surface)",
-      fontSize: "clamp(2rem, 3vw, 2.7rem)",
-      fontWeight: 720,
-      letterSpacing: "-0.045em",
-      lineHeight: 1.08,
+      fontSize: "26px",
+      fontWeight: 700,
+      lineHeight: 1.2,
     },
 
     "& p": {
-      maxWidth: "390px",
-      margin: "12px 0 0",
+      margin: 0,
       color: "var(--md-sys-color-on-surface-variant)",
-      fontSize: "1rem",
-      lineHeight: 1.55,
-    },
-
-    "@media (max-width: 460px)": {
-      "& h1": {
-        fontSize: "2rem",
-      },
+      fontSize: "14px",
+      lineHeight: 1.45,
     },
   },
 });

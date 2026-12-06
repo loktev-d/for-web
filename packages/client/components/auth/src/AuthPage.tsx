@@ -1,89 +1,52 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  JSX,
-  on,
-  onCleanup,
-  onMount,
-  Show,
-} from "solid-js";
+import { createEffect, createSignal, JSX, on, onMount, Show } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { Titlebar } from "@revolt/app/interface/desktop/Titlebar";
-import {
-  ContextMenu,
-  ContextMenuButton,
-  ContextMenuDivider,
-} from "@revolt/app/menus/ContextMenu";
 import { useClientLifecycle } from "@revolt/client";
 import { State } from "@revolt/client/Controller";
+import { CONFIGURATION } from "@revolt/common";
 import { useModals } from "@revolt/modal";
 import { A, useLocation } from "@revolt/routing";
 import { useState } from "@revolt/state";
-import { IconButton, Symbol } from "@revolt/ui";
+import { Symbol } from "@revolt/ui";
 
-import Wordmark from "../../../public/assets/web/wordmark.svg?component-solid";
-import { AppUpsell } from "./AppUpsell";
-import { BubbleMood, BubbleProvider, FlowBase, FlowBubble } from "./flows/Flow";
+import { BubbleProvider, FlowBase } from "./flows/Flow";
 
-import Bluesky from "./flows/bluesky.svg?component-solid";
-import GitHub from "./flows/github.svg?component-solid";
-
+/**
+ * zz: Login mockup: dark hero on the left, form centred on the right
+ */
 const root = css({
   width: "100%",
   height: "100%",
   minHeight: 0,
   color: "var(--md-sys-color-on-surface)",
-  background: "var(--md-sys-color-surface)",
+  background:
+    "color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 78%, black)",
 });
 
 const Page = styled("main", {
   base: {
-    boxSizing: "border-box",
-    display: "grid",
-    gridTemplateColumns: "minmax(420px, 0.92fr) minmax(500px, 1.08fr)",
-    gap: "clamp(18px, 3vw, 48px)",
+    display: "flex",
+    flexWrap: "wrap",
     width: "100%",
-    height: "100%",
-    minHeight: "620px",
-    padding: "clamp(18px, 2.5vw, 36px)",
-
-    "@media (max-width: 980px)": {
-      gridTemplateColumns: "minmax(320px, 0.78fr) minmax(440px, 1.22fr)",
-      gap: "18px",
-      padding: "18px",
-    },
-
-    "@media (max-width: 900px)": {
-      display: "block",
-      height: "auto",
-      minHeight: "calc(100% - 32px)",
-      padding: 0,
-    },
+    minHeight: "100%",
   },
 });
 
 const Hero = styled("section", {
   base: {
-    position: "relative",
-    isolation: "isolate",
+    flex: "1 1 480px",
+    minWidth: 0,
     display: "flex",
     flexDirection: "column",
-    minHeight: 0,
-    overflow: "hidden",
-    padding: "clamp(32px, 4vw, 62px)",
-    color: "#fff",
-    background:
-      "linear-gradient(145deg, #33294b 0%, #262038 62%, #211b31 100%)",
-    borderRadius: "clamp(28px, 3vw, 48px)",
-
-    "@media (max-width: 980px)": {
-      padding: "38px",
-    },
+    justifyContent: "space-between",
+    gap: "40px",
+    padding: "56px 64px",
+    boxSizing: "border-box",
+    background: "var(--md-sys-color-surface-container-low)",
 
     "@media (max-width: 900px)": {
       display: "none",
@@ -91,208 +54,136 @@ const Hero = styled("section", {
   },
 });
 
-const Brand = styled("div", {
-  base: {
-    position: "relative",
-    zIndex: 1,
-    width: "132px",
-    height: "auto",
-
-    display: "flex",
-    gap: "14px",
-
-    "& svg": {
-      width: "100%",
-      height: "auto",
-      fill: "currentColor",
-    },
-  },
-  variants: {
-    header: {
-      true: {
-        width: "auto",
-
-        "& svg": {
-          display: "none",
-
-          "@media (max-width: 900px)": {
-            display: "block",
-            width: "104px",
-            color: "var(--md-sys-color-on-surface)",
-          },
-
-          "@media (max-width: 460px)": {
-            width: "92px",
-          },
-        },
-      },
-    },
-  },
-});
-
 const Content = styled("section", {
   base: {
-    display: "grid",
-    gridTemplateRows: "auto minmax(0, 1fr) auto",
+    flex: "1 1 480px",
     minWidth: 0,
-    minHeight: 0,
-    padding: "8px clamp(12px, 2.5vw, 42px) 4px",
-
-    "@media (max-width: 980px)": {
-      paddingInline: "20px",
-    },
-
-    "@media (max-width: 900px)": {
-      minHeight: "calc(100vh - 32px)",
-      padding: "20px clamp(20px, 6vw, 44px) 14px",
-    },
-
-    "@media (max-width: 460px)": {
-      paddingInline: "20px",
-    },
-  },
-});
-
-const Topbar = styled("header", {
-  base: {
-    display: "flex",
-    alignItems: "center",
-    minHeight: "48px",
-    justifyContent: "space-between",
-  },
-});
-
-const AccountSwitch = styled("div", {
-  base: {
-    display: "flex",
-    alignItems: "center",
-    fontSize: "0.875rem",
-    whiteSpace: "nowrap",
-
-    "& > span": {
-      color: "var(--md-sys-color-on-surface-variant)",
-      marginRight: "12px",
-    },
-
-    "& a": {
-      display: "flex",
-      alignItems: "center",
-      padding: "0 16px",
-      height: "40px",
-      color: "var(--md-sys-color-primary)",
-      border: "1px solid var(--md-sys-color-outline-variant)",
-      borderRadius: "999px",
-      fontWeight: 650,
-      textDecoration: "none",
-      transition: "background 150ms ease, border-color 150ms ease",
-    },
-
-    "& a:hover": {
-      background: "var(--md-sys-color-surface-container)",
-      borderColor: "var(--md-sys-color-primary)",
-    },
-
-    "& button": {
-      marginLeft: "14px",
-    },
-
-    "@media (max-width: 900px)": {
-      "& > span": { display: "none" },
-      "& a": { padding: "0 12px" },
-    },
-
-    "@media (max-width: 460px)": {
-      "& button": { marginLeft: "8px" },
-    },
-  },
-});
-
-const flowWrap = css({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  minHeight: 0,
-  overflowY: "auto",
-  padding: "32px 0",
-
-  "@media (max-width: 900px)": {
-    padding: "42px 0",
-  },
-});
-
-const FlowStack = styled("div", {
-  base: {
     display: "flex",
     flexDirection: "column",
-    alignItems: "flex-start",
-    width: "100%",
-    maxWidth: "440px",
-    margin: "auto 0",
-  },
-});
-
-const Footer = styled("footer", {
-  base: {
-    display: "flex",
     alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: "42px",
-    color: "var(--md-sys-color-on-surface-variant)",
-    fontSize: "0.78rem",
-
-    "& nav": {
-      display: "flex",
-      alignItems: "center",
-      gap: "18px",
-    },
-
-    "& a": {
-      color: "inherit",
-      textDecoration: "none",
-    },
-
-    "& a:hover": {
-      color: "var(--md-sys-color-primary)",
-    },
+    justifyContent: "center",
+    gap: "24px",
+    padding: "40px",
+    boxSizing: "border-box",
 
     "@media (max-width: 460px)": {
-      flexDirection: "column",
-      gap: "14px",
-      paddingTop: "12px",
+      padding: "32px 20px",
     },
   },
 });
 
-const Socials = styled("nav", {
-  base: {
-    "& a": {
-      display: "grid",
-      height: "28px",
-      placeItems: "center",
-    },
+const flowColumn = css({
+  width: "100%",
+  maxWidth: "380px",
+});
 
-    "& svg": {
-      color: "inherit",
-    },
+const headline = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "18px",
+  maxWidth: "520px",
+
+  "& h1": {
+    margin: 0,
+    fontSize: "56px",
+    lineHeight: 1.04,
+    fontWeight: 800,
+    letterSpacing: "-0.03em",
   },
+  "& p": {
+    margin: 0,
+    fontSize: "17px",
+    lineHeight: 1.5,
+    color: "var(--md-sys-color-on-surface-variant)",
+  },
+});
+
+const serverStatus = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
+});
+
+const statusDot = css({
+  width: "8px",
+  height: "8px",
+  borderRadius: "50%",
+  flexShrink: 0,
+});
+
+const phoneBrand = css({
+  display: "none",
+  "@media (max-width: 900px)": {
+    display: "flex",
+    width: "100%",
+    maxWidth: "380px",
+  },
+});
+
+const backLink = css({
+  alignSelf: "center",
+  width: "100%",
+  maxWidth: "380px",
+  display: "flex",
+  alignItems: "center",
+  gap: "6px",
+  padding: 0,
+  border: 0,
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface-variant)",
+  fontFamily: "inherit",
+  fontSize: "13px",
+  cursor: "pointer",
+});
+
+const switchLine = css({
+  margin: 0,
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
+  "& a": { color: "var(--md-sys-color-primary)", textDecoration: "none" },
+});
+
+/**
+ * Stoyak mark: ".i." on an amber square, then the name
+ */
+function Brand() {
+  return (
+    <div class={brand}>
+      <span class={brandMark} aria-hidden="true">
+        .i.
+      </span>
+      <span class={brandName}>Stoyak</span>
+    </div>
+  );
+}
+
+const brand = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+});
+
+const brandMark = css({
+  width: "40px",
+  height: "40px",
+  borderRadius: "11px",
+  display: "grid",
+  placeItems: "center",
+  background: "var(--md-sys-color-primary)",
+  color: "var(--md-sys-color-on-primary)",
+  fontSize: "18px",
+  fontWeight: 800,
+  letterSpacing: "0.02em",
+});
+
+const brandName = css({
+  fontSize: "20px",
+  fontWeight: 700,
 });
 
 let hasMountedAuthFlow = false;
-
-/**
- * How long after the last keystroke the bubble keeps showing typing
- */
-const TYPING_IDLE_MS = 1000;
-
-/**
- * How long the bubble shows an error before settling again
- */
-const ERROR_FLASH_MS = 900;
-
-/**
- * How long the bubble shows a success before settling again
- */
-const SUCCESS_FLASH_MS = 1400;
 
 /**
  * Shared layout for every logged-out account flow.
@@ -305,168 +196,19 @@ export function AuthPage(props: { children: JSX.Element }) {
 
   const isCreate = () => location.pathname.includes("/login/create");
 
-  const [typing, setTyping] = createSignal(false);
-  const [pendingSubmits, setPendingSubmits] = createSignal(0);
-  const [erroring, setErroring] = createSignal(false);
-  const [succeeding, setSucceeding] = createSignal(false);
-  const [errorCount, setErrorCount] = createSignal(0);
-  let typingTimer: ReturnType<typeof setTimeout> | undefined;
-  let errorTimer: ReturnType<typeof setTimeout> | undefined;
-  let successTimer: ReturnType<typeof setTimeout> | undefined;
-
-  onCleanup(() => {
-    clearTimeout(typingTimer);
-    clearTimeout(errorTimer);
-    clearTimeout(successTimer);
-  });
-
-  // most important first: errors, waiting on the server, success, typing
-  const bubbleMood = createMemo<BubbleMood>(() => {
-    if (erroring()) return "error";
-    if (pendingSubmits() > 0 || lifecycle.state() === State.LoggingIn)
-      return "submitting";
-    if (succeeding()) return "success";
-    if (typing()) return "typing";
-    return "idle";
-  });
-
+  // zz: the mascot bubble is gone; flows still report submits through
+  // this context, which now only has to exist
   const bubbleControls = {
-    beginSubmit() {
-      setPendingSubmits((count) => count + 1);
-
-      let finished = false;
-      return () => {
-        if (finished) return;
-        finished = true;
-        setPendingSubmits((count) => count - 1);
-      };
-    },
-    flashError() {
-      clearTimeout(successTimer);
-      setSucceeding(false);
-      setErroring(true);
-      setErrorCount((count) => count + 1);
-      clearTimeout(errorTimer);
-      errorTimer = setTimeout(() => setErroring(false), ERROR_FLASH_MS);
-    },
-    flashSuccess() {
-      clearTimeout(errorTimer);
-      setErroring(false);
-      setSucceeding(true);
-      clearTimeout(successTimer);
-      successTimer = setTimeout(() => setSucceeding(false), SUCCESS_FLASH_MS);
-    },
+    beginSubmit: () => () => {},
+    flashError() {},
+    flashSuccess() {},
   };
 
-  /**
-   * Dev-only: keep typing for a couple of seconds
-   */
-  function debugType() {
-    const smash = setInterval(onFlowInput, 150);
-    setTimeout(() => clearInterval(smash), 2000);
-  }
-
-  /**
-   * Dev-only: pretend the server takes a while to answer
-   */
-  function debugSubmit() {
-    setTimeout(bubbleControls.beginSubmit(), 2500);
-  }
-
-  /**
-   * Dev-only: play every mood back to back
-   */
-  function debugChaos() {
-    onFlowInput();
-    setTimeout(() => {
-      const finish = bubbleControls.beginSubmit();
-      setTimeout(() => {
-        finish();
-        bubbleControls.flashError();
-        setTimeout(() => {
-          const finishAgain = bubbleControls.beginSubmit();
-          setTimeout(() => {
-            finishAgain();
-            bubbleControls.flashSuccess();
-          }, 1500);
-        }, 800);
-      }, 1500);
-    }, 900);
-  }
-
-  /**
-   * Treat any input inside the current flow as typing
-   */
-  function onFlowInput() {
-    setTyping(true);
-    clearTimeout(typingTimer);
-    typingTimer = setTimeout(() => setTyping(false), TYPING_IDLE_MS);
-  }
   const reduceMotion =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let flowElement: HTMLDivElement | undefined;
-  let bubbleElement: HTMLDivElement | undefined;
   let activeFlowAnimation: Animation | undefined;
-  let activeBubbleAnimation: Animation | undefined;
-  let bubbleTop: number | undefined;
-  // until the first layout settles (e.g. web fonts swapping in), the bubble
-  // snaps to its position instead of gliding into view
-  let bubbleSettled = false;
-
-  /**
-   * Glide the shared bubble to its new position when the flow below it
-   * changes height, starting from wherever it is currently drawn.
-   */
-  function followFlowHeight() {
-    if (!bubbleElement) return;
-
-    const nextTop = bubbleElement.offsetTop;
-    const previousTop = bubbleTop;
-    bubbleTop = nextTop;
-
-    if (
-      !bubbleSettled ||
-      previousTop === undefined ||
-      previousTop === nextTop ||
-      reduceMotion
-    )
-      return;
-
-    // offset of an in-flight glide, relative to the previous position
-    const inFlight = new DOMMatrixReadOnly(
-      getComputedStyle(bubbleElement).transform,
-    ).m42;
-
-    activeBubbleAnimation?.cancel();
-    activeBubbleAnimation = bubbleElement.animate(
-      [
-        { transform: `translateY(${previousTop + inFlight - nextTop}px)` },
-        { transform: "translateY(0)" },
-      ],
-      {
-        duration: 140,
-        easing: "cubic-bezier(0.2, 0, 0, 1)",
-      },
-    );
-  }
-
-  onMount(() => {
-    followFlowHeight();
-
-    const observer = new ResizeObserver(followFlowHeight);
-    observer.observe(flowElement!);
-    onCleanup(() => observer.disconnect());
-
-    document.fonts.ready.then(() =>
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          bubbleTop = bubbleElement?.offsetTop;
-          bubbleSettled = true;
-        }),
-      ),
-    );
-  });
 
   createEffect(
     on(
@@ -500,166 +242,83 @@ export function AuthPage(props: { children: JSX.Element }) {
     ),
   );
 
+  // zz: is our server answering? (green dot / red dot in the hero)
+  const [serverUp, setServerUp] = createSignal<boolean>();
+  onMount(() => {
+    fetch(CONFIGURATION.DEFAULT_API_URL, { cache: "no-store" })
+      .then((res) => setServerUp(res.ok))
+      .catch(() => setServerUp(false));
+  });
+
   return (
     <div use:scrollable={{ class: root }}>
       <Titlebar />
       <Page>
         <Hero>
-          <Brand aria-hidden="true">
-            <Wordmark />
-          </Brand>
-          <AppUpsell />
+          <Brand />
+          <div class={headline}>
+            <h1>
+              <Trans>People get fucked here.</Trans>
+            </h1>
+            <p>
+              <Trans>And pretty well, too.</Trans>
+            </p>
+          </div>
+          <div class={serverStatus}>
+            <span
+              class={statusDot}
+              style={{
+                background:
+                  serverUp() === false
+                    ? "var(--md-sys-color-error)"
+                    : "var(--brand-presence-online)",
+              }}
+            />
+            <Show
+              when={serverUp() === false}
+              fallback={<Trans>{CONFIGURATION.DEFAULT_HOST} is up</Trans>}
+            >
+              <Trans>{CONFIGURATION.DEFAULT_HOST} is not answering</Trans>
+            </Show>
+          </div>
         </Hero>
 
         <Content>
-          <Topbar>
-            <Brand header>
-              <Show
-                when={
-                  (lifecycle.state() === State.Error ||
-                    lifecycle.state() === State.Ready) &&
-                  state.auth.hasMultiSession()
-                }
-              >
-                <IconButton
-                  variant="tonal"
-                  aria-label="Cancel login"
-                  onPress={() => {
-                    state.auth.popNextPath();
-                    openModal({ type: "swap_user" });
-                  }}
-                >
-                  <Symbol size={24}>arrow_back</Symbol>
-                </IconButton>
-              </Show>
-              <Wordmark />
-            </Brand>
-
-            <AccountSwitch>
-              <Show
-                when={isCreate()}
-                fallback={
-                  <>
-                    <span>
-                      <Trans>New to Stoat?</Trans>
-                    </span>
-                    <A href="/login/create">
-                      <Trans>Create account</Trans>
-                    </A>
-                  </>
-                }
-              >
-                <span>
-                  <Trans>Already have an account?</Trans>
-                </span>
-                <A href="/login/auth">
-                  <Trans>Log in</Trans>
-                </A>
-              </Show>
-
-              <IconButton
-                variant="tonal"
-                aria-label="Toggle color theme"
-                onPress={() =>
-                  state.theme.setMode(
-                    state.theme.activeTheme.darkMode ? "light" : "dark",
-                  )
-                }
-              >
-                <Symbol size={20} fill>
-                  dark_mode
-                </Symbol>
-              </IconButton>
-            </AccountSwitch>
-          </Topbar>
-
-          <div use:scrollable={{ class: flowWrap }}>
-            <FlowStack>
-              <FlowBubble
-                ref={bubbleElement}
-                mood={bubbleMood()}
-                errorCount={errorCount()}
-                contextMenu={
-                  import.meta.env.DEV
-                    ? () => (
-                        <ContextMenu>
-                          <ContextMenuButton
-                            icon={<Symbol size={16}>keyboard</Symbol>}
-                            onClick={debugType}
-                          >
-                            Typing
-                          </ContextMenuButton>
-                          <ContextMenuButton
-                            icon={<Symbol size={16}>hourglass_empty</Symbol>}
-                            onClick={debugSubmit}
-                          >
-                            Submitting
-                          </ContextMenuButton>
-                          <ContextMenuButton
-                            icon={<Symbol size={16}>error</Symbol>}
-                            onClick={() => bubbleControls.flashError()}
-                          >
-                            Error
-                          </ContextMenuButton>
-                          <ContextMenuButton
-                            icon={<Symbol size={16}>check_circle</Symbol>}
-                            onClick={() => bubbleControls.flashSuccess()}
-                          >
-                            Success
-                          </ContextMenuButton>
-                          <ContextMenuDivider />
-                          <ContextMenuButton
-                            icon={<Symbol size={16}>play_arrow</Symbol>}
-                            onClick={debugChaos}
-                          >
-                            Play all
-                          </ContextMenuButton>
-                        </ContextMenu>
-                      )
-                    : undefined
-                }
-              />
-              <div
-                ref={flowElement}
-                style={{ width: "100%" }}
-                onInput={onFlowInput}
-              >
-                <BubbleProvider value={bubbleControls}>
-                  <FlowBase>{props.children}</FlowBase>
-                </BubbleProvider>
-              </div>
-            </FlowStack>
+          <div class={phoneBrand}>
+            <Brand />
           </div>
-
-          <Footer>
-            <nav aria-label="Legal">
-              <a href="https://stoat.chat/terms" target="_blank">
-                <Trans>Terms</Trans>
-              </a>
-              <a href="https://stoat.chat/privacy" target="_blank">
-                <Trans>Privacy</Trans>
-              </a>
-              <a href="https://support.stoat.chat/" target="_blank">
-                <Trans>Help</Trans>
-              </a>
-            </nav>
-            <Socials aria-label="Social links">
-              <a
-                href="https://github.com/stoatchat"
-                target="_blank"
-                aria-label="GitHub"
-              >
-                <GitHub width={20} height={20} />
-              </a>
-              <a
-                href="https://bsky.app/profile/stoat.chat"
-                target="_blank"
-                aria-label="Bluesky"
-              >
-                <Bluesky width={20} height={20} />
-              </a>
-            </Socials>
-          </Footer>
+          <Show
+            when={
+              (lifecycle.state() === State.Error ||
+                lifecycle.state() === State.Ready) &&
+              state.auth.hasMultiSession()
+            }
+          >
+            <button
+              type="button"
+              class={backLink}
+              onClick={() => {
+                state.auth.popNextPath();
+                openModal({ type: "swap_user" });
+              }}
+            >
+              <Symbol size={18}>arrow_back</Symbol>
+              <Trans>Back</Trans>
+            </button>
+          </Show>
+          <div ref={flowElement} class={flowColumn}>
+            <BubbleProvider value={bubbleControls}>
+              <FlowBase>{props.children}</FlowBase>
+            </BubbleProvider>
+          </div>
+          <Show when={isCreate()}>
+            <p class={switchLine}>
+              <Trans>Already have an account?</Trans>{" "}
+              <A href="/login/auth">
+                <Trans>Log in</Trans>
+              </A>
+            </p>
+          </Show>
         </Content>
       </Page>
     </div>

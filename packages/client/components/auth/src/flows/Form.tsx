@@ -3,7 +3,8 @@ import { createSignal, For, JSX, Show } from "solid-js";
 
 import { useLingui } from "@lingui/solid/macro";
 
-import { Checkbox, Column, Symbol, Text, TextField } from "@revolt/ui";
+import { Checkbox, Column, Symbol, Text } from "@revolt/ui";
+import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { TranslatedError } from "@revolt/i18n/errors";
@@ -43,8 +44,9 @@ const useFieldConfiguration = () => {
   return {
     email: {
       type: "email" as const,
-      name: () => t`Email`,
-      placeholder: () => t`Please enter your email.`,
+      // zz: Login mockup: short label, example address as the hint
+      name: () => t`E-mail`,
+      placeholder: () => "you@example.com",
       autocomplete: "email",
     },
     password: {
@@ -55,7 +57,7 @@ const useFieldConfiguration = () => {
       hidePasswordIcon: "visibility_off",
       autocomplete: "current-password",
       name: () => t`Password`,
-      placeholder: () => t`Enter your current password.`,
+      placeholder: () => "",
     },
     "new-password": {
       minLength: 8,
@@ -104,6 +106,8 @@ interface FieldPreset {
    * doesn't clash with password manager suggestions below the field)
    */
   hint?: JSX.Element;
+  /** zz: shown at the right end of the label row (e.g. "Forgot?") */
+  aside?: JSX.Element;
 }
 
 const HintAnchor = styled("div", {
@@ -218,16 +222,33 @@ export function Fields(props: FieldProps) {
           );
         }
 
+        const config = fieldConfiguration[preset.field] as {
+          type: string;
+          minLength?: number;
+          autocomplete?: string;
+          name: () => string;
+          placeholder: () => string;
+        };
+
+        // zz: plain inputs styled as in the Login mockup
         const input = (
-          <TextField
-            required
-            {...fieldConfiguration[preset.field]}
-            name={preset.field}
-            label={fieldConfiguration[preset.field].name()}
-            placeholder={fieldConfiguration[preset.field].placeholder()}
-            disabled={preset.disabled}
-            value={preset.value}
-          />
+          <label class={fieldLabel}>
+            <span class={fieldLabelRow}>
+              {config.name()}
+              {preset.aside}
+            </span>
+            <input
+              class={fieldInput}
+              required
+              type={config.type}
+              minLength={config.minLength}
+              autocomplete={config.autocomplete}
+              name={preset.field}
+              placeholder={config.placeholder() || undefined}
+              disabled={preset.disabled}
+              value={preset.value ?? ""}
+            />
+          </label>
         );
 
         return preset.hint ? (
@@ -336,3 +357,42 @@ export function Form(props: Props) {
     </form>
   );
 }
+
+const fieldLabel = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "6px",
+  width: "100%",
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
+});
+
+const fieldLabelRow = css({
+  display: "flex",
+  justifyContent: "space-between",
+  "& a": {
+    fontSize: "13px",
+    color: "var(--md-sys-color-primary)",
+    textDecoration: "none",
+  },
+  "& a:hover": { color: "#ffd283" },
+});
+
+const fieldInput = css({
+  height: "44px",
+  padding: "0 12px",
+  boxSizing: "border-box",
+  borderRadius: "10px",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+  background: "var(--md-sys-color-surface-container-low)",
+  color: "var(--md-sys-color-on-surface)",
+  fontFamily: "inherit",
+  fontSize: "15px",
+  outline: 0,
+  "&::placeholder": { color: "var(--md-sys-color-outline)" },
+  "&:focus": {
+    borderColor:
+      "color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))",
+  },
+  "&:disabled": { opacity: 0.6 },
+});

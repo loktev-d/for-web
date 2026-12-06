@@ -796,7 +796,7 @@ msgstr "Проверьте почту! (Надеемся, она у вас не 
 
 #: components/auth/src/flows/FlowConfirmReset.tsx
 msgid "Choose a new password for your Stoat account."
-msgstr "Выберите новый пароль для своей учетной записи Stoat ."
+msgstr "Выберите новый пароль для своего аккаунта Stoyak."
 
 #: components/auth/src/flows/FlowLogin.tsx
 msgid "Choose a username"
@@ -1978,7 +1978,7 @@ msgstr "Присоедениться к серверу"
 
 #: components/auth/src/flows/FlowCreate.tsx
 msgid "Join Stoat"
-msgstr "Присоединиться к Stoat"
+msgstr "Присоединиться к Stoyak"
 
 #: components/app/interface/settings/user/Feedback.tsx src/interface/Home.tsx
 msgid "Join the Stoat Lounge"
@@ -4946,3 +4946,33 @@ msgstr "Устройство вывода"
 
 msgid "Screen sharing"
 msgstr "Демонстрация экрана"
+
+msgid "E-mail"
+msgstr "Почта"
+
+msgid "Sign in"
+msgstr "Вход"
+
+msgid "Welcome back."
+msgstr "С возвращением."
+
+msgid "Forgot?"
+msgstr "Забыли?"
+
+msgid "No account?"
+msgstr "Нет аккаунта?"
+
+msgid "Sign up with an invite"
+msgstr "Зарегистрироваться по приглашению"
+
+msgid "People get fucked here."
+msgstr "Здесь людей ебут."
+
+msgid "And pretty well, too."
+msgstr "И очень даже неплохо."
+
+msgid "{0} is up"
+msgstr "{0} работает"
+
+msgid "{0} is not answering"
+msgstr "{0} не отвечает"

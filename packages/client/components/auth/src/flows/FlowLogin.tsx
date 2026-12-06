@@ -8,7 +8,7 @@ import { useError } from "@revolt/i18n";
 import { useModals } from "@revolt/modal";
 import { A, Navigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
-import { Button, Column, Row, Symbol, Text } from "@revolt/ui";
+import { Button, Row, Symbol, Text } from "@revolt/ui";
 
 import { FlowTitle } from "./Flow";
 import { Fields, Form } from "./Form";
@@ -52,31 +52,34 @@ export default function FlowLogin() {
       <Switch
         fallback={
           <>
-            <FlowTitle
-              subtitle={
-                <Trans>Log in to pick up right where you left off.</Trans>
-              }
-            >
-              <Trans>Welcome back</Trans>
+            {/* zz: Login mockup */}
+            <FlowTitle subtitle={<Trans>Welcome back.</Trans>}>
+              <Trans>Sign in</Trans>
             </FlowTitle>
             <Form onSubmit={performLogin}>
-              <Fields fields={["email", "password"]} />
-              <Column gap="sm" align class="auth-help-links">
-                <A href="/login/reset">
-                  <Button variant="text">
-                    <Trans>Forgot password?</Trans>
-                  </Button>
-                </A>
-                <A href="/login/resend">
-                  <Button variant="text">
-                    <Trans>Resend verification</Trans>
-                  </Button>
-                </A>
-              </Column>
+              <Fields
+                fields={[
+                  "email",
+                  {
+                    field: "password",
+                    aside: (
+                      <A href="/login/reset">
+                        <Trans>Forgot?</Trans>
+                      </A>
+                    ),
+                  },
+                ]}
+              />
               <Button type="submit" size="md">
                 <Trans>Log in</Trans>
               </Button>
             </Form>
+            <p class="auth-footer">
+              <Trans>No account?</Trans>{" "}
+              <A href="/login/create">
+                <Trans>Sign up with an invite</Trans>
+              </A>
+            </p>
           </>
         }
       >
