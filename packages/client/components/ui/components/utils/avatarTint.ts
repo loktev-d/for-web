@@ -60,7 +60,6 @@ function compute(url: string): Promise<string | null> {
 
   const job = new Promise<string | null>((resolve) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () => {
       try {
@@ -95,7 +94,23 @@ function compute(url: string): Promise<string | null> {
       }
     };
     img.onerror = () => resolve(null);
-    img.src = url;
+
+    // Fetch the pixels ourselves instead of img.crossOrigin: the <img> tags
+    // may have cached the response (or the default avatar redirect) without
+    // CORS headers, and that cached copy would taint the canvas. "reload"
+    // skips the cache and refreshes it.
+    fetch(url, { mode: "cors", cache: "reload" })
+      .then((res) => (res.ok ? res.blob() : Promise.reject()))
+      .then((blob) => {
+        const objectUrl = URL.createObjectURL(blob);
+        const done = img.onload;
+        img.onload = (e) => {
+          URL.revokeObjectURL(objectUrl);
+          done?.call(img, e);
+        };
+        img.src = objectUrl;
+      })
+      .catch(() => resolve(null));
   }).then((colour) => {
     cache.set(url, colour);
     pending.delete(url);

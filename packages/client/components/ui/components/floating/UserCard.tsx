@@ -1,33 +1,26 @@
 import { useQuery } from "@tanstack/solid-query";
-import { JSX, onMount, Show } from "solid-js";
-import { cva } from "styled-system/css";
-import { styled } from "styled-system/jsx";
+import { JSX, Show, onMount } from "solid-js";
+
+import { Trans } from "@lingui/solid/macro";
+import { css } from "styled-system/css";
 
 import { useDevice } from "@revolt/common";
 import { useModals } from "@revolt/modal";
 
 import { Profile } from "../features";
-
-/**
- * Base element for the card
- */
-const base = cva({
-  base: {
-    // padding: "var(--gap-md)",
-
-    color: "var(--md-sys-color-on-surface)",
-    background: "var(--md-sys-color-surface-container-high)",
-    boxShadow: "var(--md-sys-elevation-2)",
-
-    width: "340px",
-    height: "400px",
-
-    borderRadius: "var(--borderRadius-xl)",
-  },
-});
+import {
+  ProfileHero,
+  ProfileIconActions,
+  ProfileQuickMessage,
+  ProfileRoleChips,
+  sectionTitle,
+  useShortDate,
+} from "../features/profiles/StoyakProfile";
 
 /**
  * User Card
+ *
+ * zz: laid out like the Stoyak Profile mockup (card on click on a name)
  */
 export function UserCard(
   props: JSX.Directives["floating"]["userCard"] &
@@ -35,6 +28,7 @@ export function UserCard(
 ) {
   const { isMobile } = useDevice();
   const { openModal } = useModals();
+  const shortDate = useShortDate();
   const query = useQuery(() => ({
     queryKey: ["profile", props.user.id],
     queryFn: () => props.user.fetchProfile(),
@@ -49,47 +43,99 @@ export function UserCard(
     if (isMobile) openFull();
   });
 
+  const hasRoles = () =>
+    !!props.member?.orderedRoles.some((r) =>
+      props.member?.server ? props.member.server.roles.has(r.id) : true,
+    );
+
   return (
     <Show when={!isMobile}>
       <div
-        use:invisibleScrollable={{ class: base() }}
+        use:invisibleScrollable={{ class: card }}
+        role="dialog"
         on:pointerdown={(e) => {
-          e.preventDefault();
+          // keep focus in the composer, except for our own text box
+          if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
         }}
       >
-        <Grid>
-          <Profile.Banner
-            width={2}
-            user={props.user}
-            member={props.member}
-            bannerUrl={query.data?.animatedBannerURL}
-            onClick={openFull}
-          />
-          <Profile.Actions
-            user={props.user}
-            member={props.member}
-            onClose={props.onClose}
-            width={2}
-          />
-          <Profile.Roles member={props.member} />
-          <Profile.Badges user={props.user} />
-          <Profile.Status user={props.user} />
-          <Profile.Joined user={props.user} member={props.member} />{" "}
+        <ProfileHero
+          user={props.user}
+          member={props.member}
+          bannerUrl={query.data?.animatedBannerURL}
+          onClickBanner={openFull}
+          onClickAvatar={openFull}
+          actions={
+            <ProfileIconActions
+              user={props.user}
+              member={props.member}
+              onClose={props.onClose}
+              friend
+            />
+          }
+        />
+        <div class={body}>
+          <Show when={hasRoles()}>
+            <div class={block}>
+              <span class={sectionTitle}>
+                <Trans>Roles</Trans>
+              </span>
+              <ProfileRoleChips member={props.member} />
+            </div>
+          </Show>
           <Show when={props.bot}>
             <Profile.Owner bot={props.bot!} />
           </Show>
-          <Profile.Bio content={query.data?.content} onClick={openFull} />
-        </Grid>
+          <span class={since}>
+            <Show
+              when={props.member}
+              fallback={
+                <Trans>In Stoyak since {shortDate(props.user.createdAt)}</Trans>
+              }
+            >
+              <Trans>
+                On the server since {shortDate(props.member!.joinedAt)}
+              </Trans>
+            </Show>
+          </span>
+          <ProfileQuickMessage
+            user={props.user}
+            name={props.member?.displayName ?? props.user.displayName}
+            onClose={props.onClose}
+          />
+        </div>
       </div>
     </Show>
   );
 }
 
-const Grid = styled("div", {
-  base: {
-    display: "grid",
-    gap: "var(--gap-md)",
-    padding: "var(--gap-md)",
-    gridTemplateColumns: "repeat(2, 1fr)",
-  },
+const card = css({
+  width: "340px",
+  maxHeight: "min(560px, calc(100vh - 32px))",
+  display: "flex",
+  flexDirection: "column",
+  overflow: "hidden",
+  color: "var(--md-sys-color-on-surface)",
+  background: "var(--md-sys-color-surface-container-high)",
+  border: "1px solid var(--md-sys-color-surface-container-highest)",
+  borderRadius: "14px",
+  boxShadow: "0 20px 48px rgba(0, 0, 0, 0.5)",
+  fontSize: "14px",
+});
+
+const body = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "14px",
+  padding: "14px 16px 16px",
+});
+
+const block = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "8px",
+});
+
+const since = css({
+  fontSize: "12px",
+  color: "var(--md-sys-color-on-surface-variant)",
 });

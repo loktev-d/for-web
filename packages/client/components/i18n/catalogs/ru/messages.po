@@ -4733,3 +4733,63 @@ msgstr "Видео в H.264, обычно кодирует видеокарта"
 msgid "Sound of what you share"
 msgstr "Звук того, что показываешь"
 
+
+#: components/ui/components/features/profiles/StoyakProfile.tsx
+msgid "Send a message"
+msgstr "Написать"
+
+#: components/ui/components/features/profiles/StoyakProfile.tsx
+msgid "Call"
+msgstr "Позвонить"
+
+#: components/ui/components/features/profiles/StoyakProfile.tsx
+msgid "Edit"
+msgstr "Изменить"
+
+#: components/ui/components/features/profiles/StoyakProfile.tsx
+msgid "More"
+msgstr "Ещё"
+
+#: components/ui/components/features/profiles/StoyakProfile.tsx
+msgid "Add Friend"
+msgstr "Добавить в друзья"
+
+#: components/ui/components/features/profiles/StoyakProfile.tsx
+msgid "Decline"
+msgstr "Отклонить"
+
+#: components/ui/components/features/profiles/StoyakProfile.tsx
+msgid "Message @{0}"
+msgstr "Написать @{0}"
+
+#: components/ui/components/floating/UserCard.tsx
+msgid "In Stoyak since {0}"
+msgstr "В Stoyak с {0}"
+
+#: components/ui/components/floating/UserCard.tsx
+msgid "On the server since {0}"
+msgstr "На сервере с {0}"
+
+#: components/modal/modals/UserProfile.tsx
+msgid "About me"
+msgstr "О себе"
+
+#: components/modal/modals/UserProfile.tsx
+msgid "With us"
+msgstr "С нами"
+
+#: components/modal/modals/UserProfile.tsx
+msgid "In Stoyak"
+msgstr "В Stoyak"
+
+#: components/modal/modals/UserProfile.tsx
+msgid "On «{0}»"
+msgstr "На «{0}»"
+
+#: components/modal/modals/UserProfile.tsx
+msgid "Mutual servers · {0}"
+msgstr "Общие серверы · {0}"
+
+#: components/modal/modals/UserProfile.tsx
+msgid "Mutual friends · {0}"
+msgstr "Общие друзья · {0}"
