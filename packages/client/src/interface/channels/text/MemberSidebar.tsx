@@ -68,6 +68,7 @@ export function MemberSidebar(props: Props) {
  */
 export function ServerMemberSidebar(props: Props) {
   const client = useClient();
+  const { t } = useLingui();
 
   type MemberRoleElement =
     | { t: 0; name: string; count: number; icon?: string | null }
@@ -140,8 +141,8 @@ export function ServerMemberSidebar(props: Props) {
         icon: role.icon?.previewUrl,
       });
     }
-    roles.push({ id: "default", name: "Online" });
-    roles.push({ id: "offline", name: "Offline" });
+    roles.push({ id: "default", name: t`Online` });
+    roles.push({ id: "offline", name: t`Offline` });
 
     for (const role of roles) {
       const roleMembers = byRole
@@ -171,21 +172,8 @@ export function ServerMemberSidebar(props: Props) {
     return elements;
   });
 
-  const onlineMembers = createMemo(
-    () => elements().filter((ele) => ele.t === 1 && ele.isOnline).length,
-  );
-
   return (
     <Container>
-      <Show when={!props.isLargeServer}>
-        <MemberTitle bottomMargin="yes">
-          <Row align>
-            <UserStatus size="0.7em" status="Online" />
-            <Trans>{onlineMembers()} members online</Trans>
-          </Row>
-        </MemberTitle>
-      </Show>
-
       <Deferred>
         <VirtualContainer
           items={elements()}
@@ -207,7 +195,7 @@ export function ServerMemberSidebar(props: Props) {
                     </Show>
                     <span>{(item.item as { name: string }).name}</span>
                     <span>
-                      {" – "}
+                      {" — "}
                       {(item.item as { count: number }).count}
                     </span>
                   </CategoryTitle>
@@ -233,9 +221,10 @@ export function ServerMemberSidebar(props: Props) {
 export function GroupMemberSidebar(props: Props) {
   return (
     <Container>
-      <MemberTitle>
-        <Row align>{props.channel.recipientIds.size} members</Row>
-      </MemberTitle>
+      <CategoryTitle first>
+        <Trans>Members</Trans>
+        <span> — {props.channel.recipientIds.size}</span>
+      </CategoryTitle>
 
       <Deferred>
         <VirtualContainer
@@ -266,8 +255,10 @@ export function GroupMemberSidebar(props: Props) {
  */
 const Container = styled("div", {
   base: {
-    paddingRight: "var(--gap-md)",
+    padding: "8px 8px 16px",
     width: "var(--layout-width-channel-sidebar)",
+    // zz: rows like the mockup: 34px avatars, bold names, quiet status line
+    "& mdui-list-item": { "--shape-corner": "8px" },
   },
 });
 
@@ -276,13 +267,21 @@ const Container = styled("div", {
  */
 const CategoryTitle = styled("div", {
   base: {
-    padding: "28px 14px 0",
-    color: "var(--md-sys-color-on-surface)",
+    height: "100%",
+    padding: "0 8px 6px",
     display: "flex",
-    alignItems: "center",
-    gap: "6px",
-
-    ...typography.raw({ class: "label", size: "small" }),
+    alignItems: "flex-end",
+    whiteSpace: "pre",
+    fontSize: "11px",
+    fontWeight: 700,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: "var(--md-sys-color-outline)",
+  },
+  variants: {
+    first: {
+      true: { height: "auto", paddingTop: "8px" },
+    },
   },
 });
 
@@ -292,27 +291,7 @@ const RoleIcon = styled("img", {
     height: "16px",
     borderRadius: "var(--borderRadius-sm)",
     objectFit: "cover",
-  },
-});
-
-/**
- * Member title
- */
-const MemberTitle = styled("div", {
-  base: {
-    marginTop: "12px",
-    marginLeft: "14px",
-    color: "var(--md-sys-color-on-surface)",
-
-    ...typography.raw({ class: "label", size: "small" }),
-  },
-  variants: {
-    bottomMargin: {
-      no: {},
-      yes: {
-        marginBottom: "-12px",
-      },
-    },
+    marginRight: "6px",
   },
 });
 
@@ -325,6 +304,11 @@ const NameStatusStack = styled("div", {
     display: "flex",
     flexDirection: "column",
     justifyContent: "center",
+    "& > :first-child": { fontWeight: 600 },
+    "& > :nth-child(2)": {
+      fontSize: "12px",
+      color: "var(--md-sys-color-on-surface-variant)",
+    },
   },
 });
 
@@ -386,7 +370,7 @@ function Member(props: {
           >
             <Avatar
               src={user().avatar}
-              size={32}
+              size={34}
               holepunch="bottom-right"
               overlay={
                 <UserStatus.Graphic

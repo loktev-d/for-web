@@ -334,8 +334,8 @@ const sidebar = cva({
   base: {
     flexShrink: 0,
     width: "var(--layout-width-channel-sidebar)",
-    // margin: "var(--gap-md)",
-    borderRadius: "var(--borderRadius-lg)",
+    // zz: members column on its own darker surface, like the mockup
+    background: "var(--md-sys-color-surface-container-low)",
     // color: "var(--colours-sidebar-channels-foreground)",
     // background: "var(--colours-sidebar-channels-background)",
   },
