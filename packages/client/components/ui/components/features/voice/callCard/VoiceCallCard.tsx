@@ -317,8 +317,11 @@ function VoiceCallCard(props: {
 const Base = styled("div", {
   base: {
     left: 0,
-    top: "var(--gap-md)",
-    padding: "var(--gap-md)",
+    // zz: the card floats over the message list; fill the gap above and
+    // around it with the chat background so messages do not show through
+    top: 0,
+    padding: "calc(var(--gap-md) * 2) var(--gap-md) var(--gap-md)",
+    background: "var(--md-sys-color-surface-container-high)",
 
     width: "100%",
     height: "100%",
@@ -344,6 +347,9 @@ const Base = styled("div", {
         top: 0,
         height: "100%",
         padding: 0,
+      },
+      collapsed: {
+        background: "none",
       },
     },
   },
