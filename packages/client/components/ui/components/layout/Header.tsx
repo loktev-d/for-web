@@ -34,13 +34,24 @@ export const Header = styled("div", {
   },
   variants: {
     placement: {
+      // zz: flat channel header with a hairline under it
       primary: {
-        margin: "var(--gap-md) var(--gap-md) var(--gap-md) 0",
-        _phone: { marginLeft: "var(--gap-lg)" },
+        margin: 0,
+        height: "52px",
+        borderRadius: 0,
+        paddingInline: "16px 12px",
+        gap: "8px",
+        borderBottom: "1px solid var(--md-sys-color-surface-container-highest)",
+        _phone: { paddingInline: "8px" },
       },
+      // zz: flat sidebar header with a hairline, like the mockup
       secondary: {
-        margin: "var(--gap-md)",
-        backgroundColor: "var(--md-sys-color-surface-variant)",
+        margin: 0,
+        height: "52px",
+        borderRadius: 0,
+        paddingInline: "16px 8px",
+        fontSize: "15px",
+        borderBottom: "1px solid var(--md-sys-color-surface-container)",
       },
     },
     image: {
@@ -67,15 +78,7 @@ export const Header = styled("div", {
       },
     },
   },
-  compoundVariants: [
-    {
-      placement: "secondary",
-      image: false,
-      css: {
-        marginLeft: "var(--gap-lg)",
-      },
-    },
-  ],
+  compoundVariants: [],
   defaultVariants: {
     placement: "primary",
     image: false,

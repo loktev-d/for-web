@@ -29,6 +29,10 @@ import { Avatar, Column, Row, Symbol, Text, UserStatus } from "@revolt/ui";
 
 interface Props {
   anchor: Accessor<HTMLDivElement | undefined>;
+  /**
+   * zz: where to open relative to the anchor (sidebar panel opens upwards)
+   */
+  placement?: "right-start" | "top-start";
 }
 
 const TruncatedStatusText = styled("div", {
@@ -54,7 +58,7 @@ export function UserMenu(props: Props) {
   const [ref, setRef] = createSignal<HTMLDivElement>();
 
   const position = useFloating(() => props.anchor(), ref, {
-    placement: "right-start",
+    placement: props.placement ?? "right-start",
     whileElementsMounted: autoUpdate,
     middleware: [offset(5), shift()],
   });

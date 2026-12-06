@@ -136,6 +136,44 @@ export function ChannelHeader(props: Props) {
 
       <Spacer />
 
+      <Show when={searchValue() !== null}>
+        <Show
+          when={
+            layout() === "desktop" || props.sidebarState!().state !== "default"
+          }
+          fallback={
+            <IconButton
+              onPress={() =>
+                props.setSidebarState!({ state: "search", query: "" })
+              }
+              use:floating={{
+                tooltip: {
+                  placement: "bottom",
+                  content: t`Search`,
+                },
+              }}
+            >
+              <Symbol>search</Symbol>
+            </IconButton>
+          }
+        >
+          <SearchBox
+            placeholder={t`Search`}
+            value={searchValue()!}
+            onChange={(e) =>
+              e.currentTarget.value
+                ? props.setSidebarState!({
+                    state: "search",
+                    query: e.currentTarget.value,
+                  })
+                : props.setSidebarState!({
+                    state: "default",
+                  })
+            }
+          />
+        </Show>
+      </Show>
+
       <Show when={props.channel.isVoice && !voice.showCard(props.channel)}>
         <IconButton
           onPress={() => voice.connect(props.channel)}
@@ -249,55 +287,29 @@ export function ChannelHeader(props: Props) {
           <Symbol>group</Symbol>
         </IconButton>
       </Show>
-
-      <Show when={searchValue() !== null}>
-        <Show
-          when={
-            layout() === "desktop" || props.sidebarState!().state !== "default"
-          }
-          fallback={
-            <IconButton
-              onPress={() =>
-                props.setSidebarState!({ state: "search", query: "" })
-              }
-              use:floating={{
-                tooltip: {
-                  placement: "bottom",
-                  content: t`Search`,
-                },
-              }}
-            >
-              <Symbol>search</Symbol>
-            </IconButton>
-          }
-        >
-          <SearchBox
-            placeholder="Search messages..."
-            value={searchValue()!}
-            onChange={(e) =>
-              e.currentTarget.value
-                ? props.setSidebarState!({
-                    state: "search",
-                    query: e.currentTarget.value,
-                  })
-                : props.setSidebarState!({
-                    state: "default",
-                  })
-            }
-          />
-        </Show>
-      </Show>
     </>
   );
 }
 
 const SearchBox = styled("input", {
   base: {
-    height: "40px",
-    width: "240px",
-    paddingInline: "16px",
-    borderRadius: "var(--borderRadius-full)",
-    background: "var(--md-sys-color-surface-container-high)",
+    // zz: compact search field, as in the mockup
+    height: "32px",
+    width: "220px",
+    paddingInline: "10px",
+    border: 0,
+    outline: 0,
+    fontFamily: "inherit",
+    fontSize: "13px",
+    borderRadius: "var(--borderRadius-sm)",
+    color: "var(--md-sys-color-on-surface)",
+    background: "var(--md-sys-color-surface-container-lowest)",
+    "&::placeholder": {
+      color: "var(--md-sys-color-outline)",
+    },
+    "&:focus-visible": {
+      outline: "2px solid var(--md-sys-color-primary)",
+    },
   },
 });
 
@@ -306,8 +318,8 @@ const SearchBox = styled("input", {
  */
 const Divider = styled("div", {
   base: {
-    height: "20px",
-    margin: "0px 5px",
+    height: "18px",
+    margin: "0px 4px",
     paddingLeft: "1px",
     backgroundColor: "var(--md-sys-color-outline-variant)",
   },

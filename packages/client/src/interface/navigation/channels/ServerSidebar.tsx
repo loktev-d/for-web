@@ -40,6 +40,7 @@ import { UnreadCallout } from "@revolt/ui/components/features/navigation/UnreadC
 import { VoiceChannelPreview } from "@revolt/ui/components/features/voice/VoiceChannelPreview";
 import { createDragHandle } from "@revolt/ui/components/utils/Draggable";
 
+import { SidebarPanel } from "./SidebarPanel";
 import { SidebarBase } from "./common";
 import {
   OrderedCategory,
@@ -300,6 +301,7 @@ export const ServerSidebar = (props: Props) => {
           </Draggable>
         </div>
       </ChannelList>
+      <SidebarPanel />
     </SidebarBase>
   );
 };
@@ -309,7 +311,8 @@ const ChannelList = styled("div", {
     position: "relative",
     flexGrow: 1,
     minHeight: 0,
-    marginBottom: "var(--gap-md)",
+    // zz: breathing room under the header, the panel follows directly
+    paddingTop: "8px",
   },
 });
 
@@ -326,6 +329,7 @@ function ServerInfo(
       <ServerBadge flags={props.server.flags} />
       <ServerName onClick={props.openServerInfo}>
         <TextWithEmoji content={props.server.name} />
+        <Symbol size={18}>expand_more</Symbol>
       </ServerName>
       <Show when={props.canManageServer}>
         <IconButton
@@ -350,6 +354,14 @@ const ServerName = styled("a", {
   base: {
     flexGrow: 1,
     minWidth: 0,
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "4px",
+    "& .material-symbols-outlined": {
+      color: "var(--md-sys-color-on-surface-variant)",
+    },
 
     overflow: "hidden",
     whiteSpace: "nowrap",
@@ -483,23 +495,25 @@ const CategoryBase = styled("div", {
     alignItems: "center",
     gap: "var(--gap-sm)",
 
-    padding: "0 var(--gap-sm)",
-    paddingLeft: "calc(var(--gap-lg) + 5px)",
-    paddingBlock: "var(--gap-sm)",
+    // zz: quiet uppercase section labels
+    padding: "14px 8px 6px 16px",
 
     cursor: "pointer",
     userSelect: "none",
     transition: "var(--transitions-fast) all",
 
-    "--color": "var(--md-sys-color-on-surface)",
+    "--color": "var(--md-sys-color-outline)",
     color: "var(--color)",
     fill: "var(--color)",
 
     ...typography.raw({ class: "label", size: "small" }),
-    fontSize: "13px",
+    fontSize: "11px",
+    fontWeight: 700,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
 
     "&:hover": {
-      "--color": "var(--md-sys-color-on-surface-variant)",
+      "--color": "var(--md-sys-color-on-surface)",
     },
 
     "& .material-symbols-outlined": {
@@ -588,13 +602,7 @@ function Entry(
         icon={
           <>
             <Symbol
-              color={
-                inCall()
-                  ? props.active
-                    ? "var(--md-sys-color-on-primary-container)"
-                    : "var(--md-sys-color-primary)"
-                  : undefined
-              }
+              color={inCall() ? "var(--brand-presence-online)" : undefined}
             >
               {getChannelIcon(props.channel)}
             </Symbol>

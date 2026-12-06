@@ -15,20 +15,11 @@ export const main = cva({
     overflow: "hidden",
     flexDirection: "column",
 
+    // zz: messages sit straight on the chat surface, no inset card
     paddingInline: "var(--gap-md)",
-    margin: "0 var(--gap-md) var(--gap-md) 0",
-    borderRadius: "var(--borderRadius-xl)",
-    background: "var(--md-sys-color-surface-container-lowest)",
+    margin: 0,
+    borderRadius: 0,
+    background: "transparent",
     paddingBottom: "env(keyboard-inset-height)",
-
-    _tablet: {
-      margin: 0,
-      borderRadius: "var(--borderRadius-xl) 0 0 0",
-    },
-
-    _phone: {
-      margin: 0,
-      borderRadius: 0,
-    },
   },
 });

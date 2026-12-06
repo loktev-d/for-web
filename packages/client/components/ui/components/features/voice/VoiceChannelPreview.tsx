@@ -81,14 +81,21 @@ function ParticipantLive() {
 
   const isSpeaking = useIsSpeaking(participant);
 
+  // zz: show camera / LIVE in the sidebar for the room we are in too
+  const cameraOff = useIsMuted({ participant, source: Track.Source.Camera });
+  const screenOff = useIsMuted({
+    participant,
+    source: Track.Source.ScreenShare,
+  });
+
   return (
     <CommonUser
       userId={participant.identity}
       speaking={isSpeaking()}
       muted={isMuted()}
       deafened={false}
-      camera={false}
-      screenshare={false}
+      camera={!cameraOff()}
+      screenshare={!screenOff()}
       isLive
     />
   );
@@ -149,7 +156,7 @@ function CommonUser(props: {
       }}
     >
       <Ripple />
-      <Avatar size={24} src={user().avatar} fallback={user().username} />{" "}
+      <Avatar size={22} src={user().avatar} fallback={user().username} />{" "}
       <PreviewUsername>{user().username}</PreviewUsername>
       <Row gap="sm">
         <VoiceStatefulUserIcons {...iconProps} userId={rest.userId} />
@@ -164,11 +171,12 @@ const Base = styled("div", {
     display: "flex",
     flexDirection: "column",
 
-    marginBlock: "var(--gap-sm)",
-    marginInlineStart: "var(--gap-xl)",
+    gap: "2px",
+    marginBlock: "2px",
+    marginInlineStart: "30px",
     marginInlineEnd: "var(--gap-md)",
 
-    color: "var(--md-sys-color-outline)",
+    color: "var(--md-sys-color-on-surface-variant)",
 
     borderRadius: "var(--borderRadius-md)",
   },
@@ -176,22 +184,34 @@ const Base = styled("div", {
 
 const previewUser = cva({
   base: {
-    padding: "var(--gap-sm)",
+    height: "30px",
+    paddingInline: "8px",
     position: "relative", // ... <Ripple />
     display: "flex",
     gap: "var(--gap-md)",
     alignItems: "center",
-    borderRadius: "var(--borderRadius-md)",
+    borderRadius: "var(--borderRadius-sm)",
+    cursor: "pointer",
+
+    "&:hover": {
+      background: "var(--md-sys-color-surface-container)",
+      color: "var(--md-sys-color-on-surface)",
+    },
+
+    "& > svg:first-of-type": {
+      borderRadius: "var(--borderRadius-circle)",
+      transition: "box-shadow var(--transitions-fast)",
+    },
   },
   variants: {
+    // zz: green ring while talking, as in the call tiles
     speaking: {
       true: {
         color: "var(--md-sys-color-on-surface)",
 
-        "& svg": {
-          outlineOffset: "1px",
-          outline: "2px solid var(--md-sys-color-primary)",
-          borderRadius: "var(--borderRadius-circle)",
+        "& > svg:first-of-type": {
+          boxShadow:
+            "0 0 0 2px var(--md-sys-color-surface-container-low), 0 0 0 4px var(--brand-presence-online)",
         },
       },
     },

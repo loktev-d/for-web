@@ -27,9 +27,7 @@ export function VoiceStatefulUserIcons(props: {
       <Show when={isMuted()}>
         <Symbol
           size={16}
-          color={
-            isMuted() === "by-user" ? "var(--md-sys-color-error)" : undefined
-          }
+          color="var(--md-sys-color-error)"
           use:floating={{
             tooltip:
               isMuted() === "by-user"
@@ -49,8 +47,22 @@ export function VoiceStatefulUserIcons(props: {
       <Show when={props.camera}>
         <Symbol size={16}>camera_video</Symbol>
       </Show>
+      {/* zz: streaming is a red LIVE badge, easy to spot in the list */}
       <Show when={props.screenshare}>
-        <Symbol size={16}>screen_share</Symbol>
+        <span
+          style={{
+            "font-size": "10px",
+            "font-weight": 700,
+            "letter-spacing": "0.04em",
+            color: "#fff",
+            background: "#e5484d",
+            padding: "2px 6px",
+            "border-radius": "4px",
+            "line-height": "1.2",
+          }}
+        >
+          LIVE
+        </span>
       </Show>
     </>
   );

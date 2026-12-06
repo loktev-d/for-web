@@ -1,13 +1,4 @@
-import {
-  Accessor,
-  For,
-  JSX,
-  Match,
-  Show,
-  Switch,
-  createMemo,
-  createSignal,
-} from "solid-js";
+import { Accessor, For, JSX, Match, Show, Switch, createMemo } from "solid-js";
 import { Portal } from "solid-js/web";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
@@ -23,19 +14,10 @@ import { KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
 import { ResolvedEntry, useState } from "@revolt/state";
-import {
-  Avatar,
-  Column,
-  Symbol,
-  Text,
-  Time,
-  Unreads,
-  UserStatus,
-} from "@revolt/ui";
+import { Avatar, Column, Symbol, Text, Time, Unreads } from "@revolt/ui";
 import { VoiceStatus } from "@revolt/ui/components/design/VoiceStatus";
 import { Tooltip } from "@revolt/ui/components/floating";
 
-import { UserMenu } from "./UserMenu";
 import { RailEntry, createRailDrag } from "./railDrag";
 
 interface Props {
@@ -135,7 +117,6 @@ export const ServerList = (props: Props) => {
   });
 
   // Ref for floating menu
-  const [menuButton, setMenuButton] = createSignal<HTMLDivElement>();
 
   let rail!: HTMLDivElement;
 
@@ -283,9 +264,9 @@ export const ServerList = (props: Props) => {
           }}
         >
           <Avatar
-            shape="circle"
-            size={42}
-            fallback={<Symbol fill>home</Symbol>}
+            shape="rounded-square"
+            size={44}
+            fallback={<Symbol fill>forum</Symbol>}
             holepunch={homeNotifications() ? "top-right" : undefined}
             overlay={
               <Show when={homeNotifications()}>
@@ -297,29 +278,7 @@ export const ServerList = (props: Props) => {
             }
           />
         </a>
-        <Tooltip
-          placement="right"
-          content={() => (
-            <Column>
-              <span>{props.user.username}</span>
-              <Text class="label" size="small">
-                {props.user.presence}
-              </Text>
-            </Column>
-          )}
-          aria={props.user.username}
-        >
-          <a ref={setMenuButton} class={entryContainer()}>
-            <Avatar
-              size={42}
-              src={props.user.avatarURL}
-              holepunch={"bottom-right"}
-              overlay={<UserStatus.Graphic status={props.user.presence} />}
-              interactive
-            />
-          </a>
-          <UserMenu anchor={menuButton} />
-        </Tooltip>
+        {/* zz: own avatar and status menu live in the sidebar panel now */}
         <For each={props.unreadConversations.slice(0, 9)}>
           {(conversation) => (
             <Tooltip placement="right" content={conversation.displayName}>
@@ -329,7 +288,7 @@ export const ServerList = (props: Props) => {
                 href={`/channel/${conversation.id}`}
               >
                 <Avatar
-                  size={42}
+                  size={44}
                   // TODO: fix this
                   src={conversation.iconURL}
                   holepunch={conversation.unread ? "top-right" : "none"}
@@ -355,7 +314,7 @@ export const ServerList = (props: Props) => {
         <Show when={props.unreadConversations.length > 9}>
           <a class={entryContainer()} href={`/`}>
             <Avatar
-              size={42}
+              size={44}
               fallback={<>+{props.unreadConversations.length - 9}</>}
             />
           </a>
@@ -409,7 +368,7 @@ export const ServerList = (props: Props) => {
                   <Match when={held().type === "server" && held()}>
                     {(item) => (
                       <Avatar
-                        size={42}
+                        size={44}
                         src={(item() as { server: Server }).server.iconURL}
                         fallback={(item() as { server: Server }).server.name}
                         shape="circle"
@@ -419,7 +378,7 @@ export const ServerList = (props: Props) => {
                   <Match when={held().type === "folder" && held()}>
                     {(item) => (
                       <Avatar
-                        size={42}
+                        size={44}
                         shape="circle"
                         fallback={
                           <FolderPreview
@@ -440,10 +399,15 @@ export const ServerList = (props: Props) => {
         </Show>
         <Tooltip placement="right" content={"Create or join a server"}>
           <a
-            class={entryContainer()}
+            class={`${entryContainer()} ${addEntry}`}
             onClick={() => props.onCreateOrJoinServer()}
           >
-            <Avatar size={42} fallback={<Symbol>add</Symbol>} shape="circle" />
+            <Avatar
+              size={44}
+              fallback={<Symbol>add</Symbol>}
+              shape="rounded-square"
+              fallbackBackground={false}
+            />
           </a>
         </Tooltip>
         <Show when={instance.isStoat}>
@@ -453,7 +417,7 @@ export const ServerList = (props: Props) => {
               class={entryContainer()}
             >
               <Avatar
-                size={42}
+                size={44}
                 fallback={<Symbol fill>explore</Symbol>}
                 shape="circle"
               />
@@ -461,22 +425,6 @@ export const ServerList = (props: Props) => {
           </Tooltip>
         </Show>
       </div>
-      <Shadow>
-        <div />
-      </Shadow>
-      <Tooltip placement="right" content="Settings">
-        <a
-          class={entryContainer()}
-          onClick={() => openModal({ type: "settings", config: "user" })}
-        >
-          <Avatar
-            size={42}
-            fallback={<Symbol fill>settings</Symbol>}
-            shape="circle"
-            interactive
-          />
-        </a>
-      </Tooltip>
     </ServerListBase>
   );
 };
@@ -563,9 +511,9 @@ function ServerEntry(props: {
           href={state.layout.getLastActiveServerPath(props.server.id)}
         >
           <Avatar
-            size={42}
+            size={44}
             src={props.server.iconURL}
-            shape="circle"
+            shape="rounded-square"
             holepunch={
               mentions()
                 ? props.server.voiceStatus !== "none"
@@ -689,9 +637,9 @@ function FolderEntry(props: {
             }}
           >
             <Avatar
-              size={42}
+              size={44}
               holepunch={collapsed() && mentions() ? "top-right" : "none"}
-              shape="circle"
+              shape="rounded-square"
               overlay={
                 <Show when={collapsed() && mentions()}>
                   <Unreads.Graphic count={mentions()} unread />
@@ -774,11 +722,11 @@ const railFolding = css({
   "&:after": {
     content: "' '",
     position: "absolute",
-    top: "3px",
-    left: "3px",
+    top: "1px",
+    left: "11px",
     width: "50px",
     height: "50px",
-    borderRadius: "var(--borderRadius-circle)",
+    borderRadius: "14px",
     outline: "2px solid var(--md-sys-color-primary)",
   },
 });
@@ -879,8 +827,9 @@ const listBase = cva({
  */
 const entryContainer = cva({
   base: {
-    width: "56px",
-    height: "56px",
+    // zz: 72px rail like the mockup, 44px icons with 8px between them
+    width: "72px",
+    height: "52px",
     position: "relative",
     display: "grid",
     flexShrink: 0,
@@ -955,20 +904,11 @@ const LineDivider = styled("div", {
 });
 
 /**
- * Shadow at the bottom of the list
+ * zz: dashed outline for the "add server" entry
  */
-const Shadow = styled("div", {
-  base: {
-    height: 0,
-    zIndex: 1,
-    position: "relative",
-
-    "& div": {
-      height: "12px",
-      marginTop: "-12px",
-      position: "absolute",
-      background:
-        "linear-gradient(to bottom, transparent, var(--md-sys-color-surface-container-highest))",
-    },
+const addEntry = css({
+  color: "var(--md-sys-color-on-surface-variant)",
+  "& foreignObject > div": {
+    border: "1px dashed var(--md-sys-color-outline)",
   },
 });

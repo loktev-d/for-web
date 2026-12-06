@@ -24,6 +24,7 @@ import {
 } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
+import { SidebarPanel } from "./SidebarPanel";
 import { SidebarBase } from "./common";
 
 interface Props {
@@ -67,7 +68,12 @@ export const HomeSidebar = (props: Props) => {
 
   return (
     <SidebarBase class="channel_bar home">
-      <div ref={scrollTargetElement} use:invisibleScrollable>
+      {/* zz: grow so the user panel sits at the bottom */}
+      <div
+        ref={scrollTargetElement}
+        use:invisibleScrollable
+        style={{ "flex-grow": 1, "min-height": 0 }}
+      >
         <List>
           <Header>
             <Trans>Conversations</Trans>
@@ -194,6 +200,7 @@ export const HomeSidebar = (props: Props) => {
           </Deferred>
         </List>
       </div>
+      <SidebarPanel />
     </SidebarBase>
   );
 };

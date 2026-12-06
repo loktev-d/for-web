@@ -4590,3 +4590,32 @@ msgstr ""
 
 #~ msgid "You were logged out!"
 #~ msgstr "Вы вышли из аккаунта!"
+
+#. zz: Stoyak sidebar panel
+#: src/interface/navigation/channels/SidebarPanel.tsx
+msgid "In a call"
+msgstr "На созвоне"
+
+#: src/interface/navigation/channels/SidebarPanel.tsx
+msgid "Voice connected"
+msgstr "Голос подключён"
+
+#: src/interface/navigation/channels/SidebarPanel.tsx
+msgid "Connecting…"
+msgstr "Подключение…"
+
+#: src/interface/navigation/channels/SidebarPanel.tsx
+msgid "Screen"
+msgstr "Экран"
+
+#: src/interface/navigation/channels/SidebarPanel.tsx
+msgid "Stop"
+msgstr "Стоп"
+
+#: src/interface/navigation/channels/SidebarPanel.tsx
+msgid "Camera"
+msgstr "Камера"
+
+#: src/interface/navigation/channels/SidebarPanel.tsx
+msgid "Disconnect"
+msgstr "Отключиться"

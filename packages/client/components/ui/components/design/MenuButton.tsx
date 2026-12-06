@@ -167,8 +167,9 @@ const base = cva({
   base: {
     flexShrink: 0,
 
+    // zz: Stoyak rows: 14px, compact, 8px corners
     fontWeight: 500,
-    fontSize: "15px",
+    fontSize: "14px",
     userSelect: "none",
     cursor: "pointer",
 
@@ -179,7 +180,12 @@ const base = cva({
     alignItems: "center",
     margin: "0 var(--gap-md)",
     padding: "0 var(--gap-md)",
-    borderRadius: "var(--borderRadius-xl)",
+    borderRadius: "var(--borderRadius-sm)",
+    transition: "background-color var(--transitions-fast)",
+
+    "&:hover": {
+      background: "var(--md-sys-color-surface-container)",
+    },
 
     color: "var(--color)",
     fill: "var(--color)",
@@ -196,8 +202,9 @@ const base = cva({
   variants: {
     size: {
       normal: {
-        height: "42px",
+        height: "36px",
         gap: "var(--gap-md)",
+        _phone: { height: "44px" },
       },
       thin: {
         height: "32px",
@@ -209,13 +216,11 @@ const base = cva({
     },
     attention: {
       normal: {
-        "--color": "var(--md-sys-color-outline)",
-        background: "transparent",
+        "--color": "var(--md-sys-color-on-surface-variant)",
       },
       muted: {
-        "--color":
-          "color-mix(in srgb, var(--md-sys-color-outline-variant), transparent 38%)",
-        background: "transparent",
+        "--color": "var(--md-sys-color-outline)",
+        opacity: 0.6,
 
         "& img": {
           opacity: "0.38",
@@ -223,11 +228,12 @@ const base = cva({
       },
       active: {
         "--color": "var(--md-sys-color-on-surface)",
-        background: "transparent",
+        fontWeight: 600,
       },
       selected: {
-        "--color": "var(--md-sys-color-on-primary-container)",
-        background: "var(--md-sys-color-primary-container)",
+        "--color": "var(--md-sys-color-on-surface)",
+        fontWeight: 600,
+        background: "var(--md-sys-color-secondary-container) !important",
       },
     },
   },
