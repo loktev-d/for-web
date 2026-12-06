@@ -1,11 +1,20 @@
 import { Show } from "solid-js";
 
+import { Trans } from "@lingui/solid/macro";
 import { User } from "@stoat/lib";
-import { styled } from "styled-system/jsx";
+import { css } from "styled-system/css";
 
 import { useTime } from "@revolt/i18n";
-import { Avatar, CategoryButton, IconButton, Symbol } from "@revolt/ui";
+import { useState } from "@revolt/state";
+import { Avatar } from "@revolt/ui";
 
+import { ActionButton } from "../voice/controls";
+
+/**
+ * zz: own account header, a small take on the profile card of the
+ * Profile mockup: 88px banner, 76px avatar ringed in the card colour
+ * overlapping it by 36px, name 20/700, handle 13px
+ */
 export function UserSummary(props: {
   user: User;
   showBadges?: boolean;
@@ -13,131 +22,110 @@ export function UserSummary(props: {
   onEdit?: () => void;
 }) {
   const dayjs = useTime();
-  const bannerStyle = () =>
-    props.bannerUrl
-      ? {
-          "background-image": `linear-gradient(color-mix(in srgb, var(--md-sys-color-surface-container-low) 70%, transparent), color-mix(in srgb, var(--md-sys-color-surface-container-high) 70%, transparent)), url("${props.bannerUrl}")`,
-          color: "var(--md-sys-color-on-surface)",
-        }
-      : {
-          background: `var(--md-sys-color-primary-container)`,
-          color: "var(--md-sys-color-on-primary-container)",
-        };
+  const state = useState();
+  const joined = () => dayjs(props.user.createdAt).format("LL");
 
   return (
-    <CategoryButton.Group>
-      <AccountBox style={bannerStyle()}>
-        <ProfileDetails>
-          <Avatar src={props.user.animatedAvatarURL} size={58} />
-          <Username>
-            <span>{props.user.displayName}</span>
-            <span>
-              {props.user.username}#{props.user.discriminator}
-            </span>
-          </Username>
+    <div class={box}>
+      <div
+        class={banner}
+        style={
+          props.bannerUrl
+            ? { "background-image": `url("${props.bannerUrl}")` }
+            : undefined
+        }
+      />
+      <div class={body}>
+        <div class={top}>
+          <span
+            class={avatarRing}
+            style={{ "border-radius": `${state.theme.avatarRadius}%` }}
+          >
+            <Avatar
+              src={props.user.animatedAvatarURL}
+              fallback={props.user.displayName}
+              size={66}
+            />
+          </span>
           <Show when={props.onEdit}>
-            <IconButton variant="filled" shape="square" onPress={props.onEdit}>
-              <Symbol>edit</Symbol>
-            </IconButton>
+            <ActionButton size="sm" onClick={() => props.onEdit?.()}>
+              <Trans>Edit Profile</Trans>
+            </ActionButton>
           </Show>
-        </ProfileDetails>
+        </div>
+        <div class={names}>
+          <span class={displayName}>{props.user.displayName}</span>
+          <span class={handle}>
+            {props.user.username}#{props.user.discriminator}
+            <Show when={props.user.pronouns}> · {props.user.pronouns}</Show>
+          </span>
+        </div>
         <Show when={props.showBadges}>
-          <BottomBar>
-            <DummyPadding />
-            {/* <ProfileBadges>
-              <Symbol size={20}>draw</Symbol>
-              <Symbol size={20}>draw</Symbol>
-              <Symbol size={20}>draw</Symbol>
-            </ProfileBadges> */}
-            <ProfileBadges>
-              <span
-                use:floating={{
-                  tooltip: {
-                    placement: "top",
-                    // todo
-                    content: dayjs(props.user.createdAt).format(
-                      "[Account created] Do MMMM YYYY [at] HH:mm",
-                    ),
-                  },
-                }}
-              >
-                <Symbol size={14} fill={true}>
-                  cake
-                </Symbol>
-              </span>
-            </ProfileBadges>
-          </BottomBar>
+          <span class={since}>
+            <Trans>Member since {joined()}</Trans>
+          </span>
         </Show>
-      </AccountBox>
-    </CategoryButton.Group>
+      </div>
+    </div>
   );
 }
 
-const AccountBox = styled("div", {
-  base: {
-    display: "flex",
-    padding: "var(--gap-lg)",
-    flexDirection: "column",
-
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-  },
+const box = css({
+  borderRadius: "12px",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  overflow: "hidden",
 });
 
-const ProfileDetails = styled("div", {
-  base: {
-    display: "flex",
-    gap: "var(--gap-lg)",
-    alignItems: "center",
-  },
+const banner = css({
+  height: "88px",
+  background: "#4a4224",
+  backgroundSize: "cover",
+  backgroundPosition: "center",
 });
 
-const Username = styled("div", {
-  base: {
-    flexGrow: 1,
-
-    display: "flex",
-    flexDirection: "column",
-
-    // Display Name
-    "& :nth-child(1)": {
-      fontSize: "18px",
-      fontWeight: 600,
-    },
-
-    // Username#Discrim
-    "& :nth-child(2)": {
-      fontSize: "14px",
-      fontWeight: 400,
-    },
-  },
+const body = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "14px",
+  padding: "0 16px 16px",
 });
 
-const BottomBar = styled("div", {
-  base: {
-    display: "flex",
-  },
+const top = css({
+  display: "flex",
+  alignItems: "flex-end",
+  justifyContent: "space-between",
+  marginTop: "-36px",
 });
 
-const DummyPadding = styled("div", {
-  base: {
-    flexShrink: 0,
-    // Matches with avatar size
-    width: "58px",
-    // Matches with ProfileDetails
-    marginInlineEnd: "var(--gap-lg)",
-  },
+// 66px avatar + 5px ring = 76px, as the mockup's bordered circle
+const avatarRing = css({
+  display: "flex",
+  padding: "5px",
+  background: "var(--md-sys-color-surface-container-lowest)",
 });
 
-const ProfileBadges = styled("div", {
-  base: {
-    display: "flex",
-    gap: "var(--gap-sm)",
-    width: "fit-content",
-    padding: "var(--gap-md)",
-    borderRadius: "var(--borderRadius-md)",
+const names = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "2px",
+  minWidth: 0,
+});
 
-    fill: "var(--md-sys-color-on-secondary)",
-    background: "var(--md-sys-color-secondary)",
-  },
+const displayName = css({
+  fontSize: "20px",
+  fontWeight: 700,
+  color: "var(--md-sys-color-on-surface)",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+const handle = css({
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
+});
+
+const since = css({
+  fontSize: "12px",
+  color: "var(--md-sys-color-on-surface-variant)",
 });

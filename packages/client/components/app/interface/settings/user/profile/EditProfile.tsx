@@ -1,18 +1,24 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
 
 import { useClient } from "@revolt/client";
 import { createOwnProfileResource } from "@revolt/client/resources";
 import { useModals } from "@revolt/modal";
-import { Avatar, CategoryButton, Column, Symbol, Text } from "@revolt/ui";
+import { Avatar, Symbol } from "@revolt/ui";
 
 import { UserSummary } from "../account/index";
+import {
+  Hint,
+  ListRow,
+  SettingsPage,
+  SettingsSection,
+} from "../voice/controls";
 
 import { UserProfileEditor } from "./UserProfileEditor";
 
 /**
- * Edit profile
+ * zz: "Profile", laid out like the VoiceSettings mockup
  */
 export function EditProfile() {
   const client = useClient();
@@ -20,49 +26,45 @@ export function EditProfile() {
   const profile = createOwnProfileResource();
 
   return (
-    <Column gap="lg">
+    <SettingsPage>
       <UserSummary
         user={client().user!}
         bannerUrl={profile.data?.animatedBannerURL}
       />
 
-      <CategoryButton.Group>
-        <CategoryButton.Collapse
-          icon={<Symbol size={22}>groups</Symbol>}
-          title={<Trans>Server Identities</Trans>}
-          description={<Trans>Change your profile per-server</Trans>}
-          scrollable
-        >
+      <SettingsSection title={<Trans>Edit Global Profile</Trans>}>
+        <UserProfileEditor user={client().user!} profile={profile.data} />
+      </SettingsSection>
+
+      <Show when={client().servers.size()}>
+        <SettingsSection list title={<Trans>Server Identities</Trans>}>
+          <Hint>
+            <Trans>Change your profile per-server</Trans>
+          </Hint>
           <For each={client().servers.toList()}>
             {(server) => (
-              <CategoryButton
+              <ListRow
+                bareIcon
                 icon={
                   <Avatar
                     src={server.animatedIconURL}
-                    size={24}
+                    size={40}
                     fallback={server.name}
                   />
                 }
+                title={server.name}
+                trailing={<Symbol size={20}>chevron_right</Symbol>}
                 onClick={() =>
                   openModal({
                     type: "server_identity",
                     member: server.member!,
                   })
                 }
-              >
-                {server.name}
-              </CategoryButton>
+              />
             )}
           </For>
-        </CategoryButton.Collapse>
-      </CategoryButton.Group>
-
-      <Column>
-        <Text class="title" size="large">
-          <Trans>Edit Global Profile</Trans>
-        </Text>
-        <UserProfileEditor user={client().user!} profile={profile.data} />
-      </Column>
-    </Column>
+        </SettingsSection>
+      </Show>
+    </SettingsPage>
   );
 }

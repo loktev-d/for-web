@@ -4275,7 +4275,7 @@ msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Circular"
-msgstr ""
+msgstr "Круглая"
 
 #: components/ui/components/features/messaging/composition/picker/GifPicker.tsx
 msgid "Click the star on GIFs to stash them here."
@@ -4287,7 +4287,7 @@ msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Custom"
-msgstr ""
+msgstr "Своя"
 
 #: components/app/interface/settings/user/voice/VoiceChannelOptions.tsx
 msgid ""
@@ -4354,7 +4354,7 @@ msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Profile Picture shape"
-msgstr ""
+msgstr "Форма аватарок"
 
 #: components/app/menus/shared/GifboxContextMenu.tsx
 msgid "Report GIF"
@@ -4362,7 +4362,7 @@ msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Rounded"
-msgstr ""
+msgstr "Скруглённая"
 
 #: components/modal/modals/QuickSwitch.tsx
 msgid "Search channels"
@@ -4382,7 +4382,7 @@ msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Sharp"
-msgstr ""
+msgstr "Квадратная"
 
 #: components/modal/modals/QuickSwitch.tsx
 msgid ""
@@ -5006,3 +5006,101 @@ msgstr "Перетащите, чтобы изменить порядок"
 
 msgid "Grants {granted} permissions and denies {denied} permissions"
 msgstr "Разрешает {granted} и запрещает {denied}"
+msgid "Edit Profile"
+msgstr "Изменить профиль"
+
+msgid "Member since {0}"
+msgstr "В Stoyak с {0}"
+
+msgid "Sign-in"
+msgstr "Вход"
+
+msgid "Show"
+msgstr "Показать"
+
+msgid "Two-factor authentication"
+msgstr "Двухфакторная защита"
+
+msgid "Danger zone"
+msgstr "Опасная зона"
+
+msgid "Disable"
+msgstr "Отключить"
+
+msgid "This device"
+msgstr "Это устройство"
+
+msgid "Other devices"
+msgstr "Другие устройства"
+
+msgid "New bot"
+msgstr "Новый бот"
+
+msgid "Token & username"
+msgstr "Токен и имя"
+
+msgid "Invite & copy"
+msgstr "Приглашение и копирование"
+
+msgid "Startup"
+msgstr "Запуск"
+
+msgid "Window"
+msgstr "Окно"
+
+msgid "Launch Stoyak when you log into your computer."
+msgstr "Запускать Stoyak при входе в систему."
+
+msgid "Stoyak will start in the system tray."
+msgstr "Stoyak запустится свёрнутым в трей."
+
+msgid "Instead of closing, Stoyak will hide in your tray."
+msgstr "Вместо закрытия Stoyak спрячется в трей."
+
+msgid "Let Stoyak use its own custom titlebar."
+msgstr "Своя рамка окна вместо системной."
+
+msgid "Show your Stoyak status in Discord rich presence."
+msgstr "Показывать статус в Stoyak через Discord Rich Presence."
+
+msgid "Stoyak for Desktop"
+msgstr "Stoyak для компьютера"
+
+msgid "Interface"
+msgstr "Интерфейс"
+
+msgid "Compact mode"
+msgstr "Компактный режим"
+
+msgid "Show 'copy ID' in context menus"
+msgstr "Пункт «Копировать ID» в контекстных меню"
+
+msgid "Show admin panel shortcuts in context menus"
+msgstr "Ссылки на админ-панель в контекстных меню"
+
+msgid "Experiments"
+msgstr "Эксперименты"
+
+msgid "Dark graphite with an amber accent"
+msgstr "Тёмный графит с янтарным акцентом"
+
+msgid "Your own colour, light or dark"
+msgstr "Свой цвет, светлая или тёмная"
+
+msgid "Accent colour"
+msgstr "Акцентный цвет"
+
+msgid "Contrast"
+msgstr "Контраст"
+
+msgid "Palette"
+msgstr "Палитра"
+
+msgid "Transparency effects"
+msgstr "Прозрачность"
+
+msgid "Date and time"
+msgstr "Дата и время"
+
+msgid "Material You"
+msgstr "Material You"

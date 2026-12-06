@@ -1,9 +1,13 @@
-import { createSignal, onMount } from "solid-js";
+import { createSignal, JSX, onMount, Show } from "solid-js";
 
-import { Trans, useLingui } from "@lingui/solid/macro";
+import { Trans } from "@lingui/solid/macro";
 
-import { CategoryButton, Checkbox, Column } from "@revolt/ui";
-import { Symbol } from "@revolt/ui/components/utils/Symbol";
+import {
+  Hint,
+  SettingsPage,
+  SettingsSection,
+  SwitchRow,
+} from "./voice/controls";
 
 declare type DesktopConfig = {
   firstLaunch: boolean;
@@ -59,7 +63,6 @@ declare global {
  * Desktop Configuration Page
  */
 export default function Native() {
-  const { t } = useLingui();
   const [autostart, setAutostart] = createSignal(false);
   // Type assertion is here because we can be certain the desktop config is
   // defined by time the user gets to the settings page.
@@ -92,91 +95,76 @@ export default function Native() {
       set({ hardwareAcceleration: !config().hardwareAcceleration }),
   };
 
-  function CheckboxButton<K extends keyof Omit<DesktopConfig, "windowState">>(
+  function ConfigSwitch<K extends keyof Omit<DesktopConfig, "windowState">>(
     key: K,
-    icon: string,
-    label: string,
-    description: string,
+    title: JSX.Element,
+    description: JSX.Element,
   ) {
     return (
-      <CategoryButton
-        action={<Checkbox checked={config()[key]} />}
-        onClick={toggles[key]}
-        icon={<Symbol>{icon}</Symbol>}
+      <SwitchRow
+        title={title}
         description={description}
-      >
-        {label}
-      </CategoryButton>
+        checked={!!config()[key]}
+        onChange={() => toggles[key]?.()}
+      />
     );
   }
 
   return (
-    <Column gap="lg">
-      <CategoryButton.Group>
-        <CategoryButton
-          action={<Checkbox checked={autostart()} />}
-          onClick={toggleAutostart}
-          icon={<Symbol>exit_to_app</Symbol>}
+    <SettingsPage>
+      <SettingsSection list title={<Trans>Startup</Trans>}>
+        <SwitchRow
+          title={<Trans>Start with Computer</Trans>}
           description={
-            <Trans>Launch Stoat when you log into your computer.</Trans>
+            <Trans>Launch Stoyak when you log into your computer.</Trans>
           }
-        >
-          <Trans>Start with Computer</Trans>
-        </CategoryButton>
-        {autostart() &&
-          CheckboxButton(
+          checked={autostart()}
+          onChange={toggleAutostart}
+        />
+        <Show when={autostart()}>
+          {ConfigSwitch(
             "startMinimisedToTray",
-            "minimize",
-            t`Start Minimised to Tray`,
-            t`Stoat will start in the system tray.`,
+            <Trans>Start Minimised to Tray</Trans>,
+            <Trans>Stoyak will start in the system tray.</Trans>,
           )}
-        {CheckboxButton(
+        </Show>
+      </SettingsSection>
+
+      <SettingsSection list title={<Trans>Window</Trans>}>
+        {ConfigSwitch(
           "minimiseToTray",
-          "cancel_presentation",
-          t`Minimise to Tray`,
-          t`Instead of closing, Stoat will hide in your tray.`,
+          <Trans>Minimise to Tray</Trans>,
+          <Trans>Instead of closing, Stoyak will hide in your tray.</Trans>,
         )}
-        {CheckboxButton(
+        {ConfigSwitch(
           "customFrame",
-          "web_asset",
-          t`Custom window frame`,
-          t`Let Stoat use its own custom titlebar.`,
+          <Trans>Custom window frame</Trans>,
+          <Trans>Let Stoyak use its own custom titlebar.</Trans>,
         )}
-      </CategoryButton.Group>
+      </SettingsSection>
 
-      <CategoryButton.Group>
-        {CheckboxButton(
+      <SettingsSection list title={<Trans>Other</Trans>}>
+        {ConfigSwitch(
           "discordRpc",
-          "groups_2",
-          t`Discord RPC`,
-          t`Rep Stoat using Discord rich presence.`,
+          <Trans>Discord RPC</Trans>,
+          <Trans>Show your Stoyak status in Discord rich presence.</Trans>,
         )}
-        {CheckboxButton(
+        {ConfigSwitch(
           "spellchecker",
-          "spellcheck",
-          t`Spellchecker`,
-          t`Show corrections and suggestions as you type.`,
+          <Trans>Spellchecker</Trans>,
+          <Trans>Show corrections and suggestions as you type.</Trans>,
         )}
-        {CheckboxButton(
+        {ConfigSwitch(
           "hardwareAcceleration",
-          "speed",
-          t`Hardware Acceleration`,
-          t`Use the graphics card to improve performance.`,
+          <Trans>Hardware Acceleration</Trans>,
+          <Trans>Use the graphics card to improve performance.</Trans>,
         )}
-      </CategoryButton.Group>
+      </SettingsSection>
 
-      <CategoryButton.Group>
-        <CategoryButton
-          icon={<Symbol>desktop_windows</Symbol>}
-          description={
-            <>
-              <Trans>Version:</Trans> {window.native.versions.desktop()}
-            </>
-          }
-        >
-          <Trans>Stoat for Desktop</Trans>
-        </CategoryButton>
-      </CategoryButton.Group>
-    </Column>
+      <Hint>
+        <Trans>Stoyak for Desktop</Trans> · <Trans>Version:</Trans>{" "}
+        {window.native.versions.desktop()}
+      </Hint>
+    </SettingsPage>
   );
 }

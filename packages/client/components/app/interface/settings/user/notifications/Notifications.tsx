@@ -3,12 +3,13 @@ import { Show } from "solid-js";
 
 import { useNotifications } from "@revolt/client";
 import { useState } from "@revolt/state";
-import { CategoryButton, Checkbox, Column, Symbol } from "@revolt/ui";
+
+import { SettingsPage, SettingsSection, SwitchRow } from "../voice/controls";
 
 import Sounds from "./Sounds";
 
 /**
- * Notifications Page
+ * zz: "Notifications", laid out like the VoiceSettings mockup
  */
 export default function Notifications(props: { isDesktop: boolean }) {
   const { settings } = useState();
@@ -17,18 +18,17 @@ export default function Notifications(props: { isDesktop: boolean }) {
     useNotifications();
 
   return (
-    <Column gap="lg">
-      <Column>
-        <CategoryButton.Group>
+    <SettingsPage>
+      <Show
+        when={
+          settings.desktopNotificationsState !== "unsupported" ||
+          !props.isDesktop
+        }
+      >
+        <SettingsSection list title={<Trans>Notifications</Trans>}>
           <Show when={settings.desktopNotificationsState !== "unsupported"}>
-            <CategoryButton
-              action={
-                <Checkbox
-                  checked={settings.desktopNotificationsState === "allowed"}
-                />
-              }
-              onClick={() => toggleNotificationPermission(true)}
-              icon={<Symbol size={22}>notifications</Symbol>}
+            <SwitchRow
+              title={<Trans>Enable Desktop Notifications</Trans>}
               description={
                 props.isDesktop ? (
                   <Trans>
@@ -39,31 +39,25 @@ export default function Notifications(props: { isDesktop: boolean }) {
                   <Trans>Receive notifications while the tab is open.</Trans>
                 )
               }
-            >
-              <Trans>Enable Desktop Notifications</Trans>
-            </CategoryButton>
+              checked={settings.desktopNotificationsState === "allowed"}
+              onChange={() => toggleNotificationPermission(true)}
+            />
           </Show>
           <Show when={!props.isDesktop}>
-            <CategoryButton
-              action={
-                <Checkbox
-                  checked={settings.pushNotificationsState === "allowed"}
-                />
-              }
-              onClick={() => togglePushPermission(true)}
-              icon={<Symbol size={22}>mark_unread_chat_alt</Symbol>}
+            <SwitchRow
+              title={<Trans>Enable Push Notifications</Trans>}
               description={
                 <Trans>
                   Receive push notifications while the app is closed.
                 </Trans>
               }
-            >
-              <Trans>Enable Push Notifications</Trans>
-            </CategoryButton>
+              checked={settings.pushNotificationsState === "allowed"}
+              onChange={() => togglePushPermission(true)}
+            />
           </Show>
-        </CategoryButton.Group>
-      </Column>
+        </SettingsSection>
+      </Show>
       <Sounds />
-    </Column>
+    </SettingsPage>
   );
 }

@@ -6,15 +6,23 @@ import { Bot } from "@stoat/lib";
 import { createProfileResource } from "@revolt/client/resources";
 import { useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
-import { CategoryButton, Column, Form2, Symbol, useSnackbar } from "@revolt/ui";
+import { useSnackbar } from "@revolt/ui";
 
 import { useSettingsNavigation } from "../../Settings";
 import { Discoverable } from "../../shared/Discoverable";
 import { UserSummary } from "../account/index";
 import { UserProfileEditor } from "../profile/UserProfileEditor";
+import {
+  ActionButton,
+  ButtonRow,
+  ListRow,
+  SettingsPage,
+  SettingsSection,
+  SwitchRow,
+} from "../voice/controls";
 
 /**
- * View a specific bot
+ * zz: one bot, laid out like the VoiceSettings mockup
  */
 export function ViewBot(props: { bot: Bot }) {
   // `bot` will never change, so we don't care about reactivity here
@@ -26,139 +34,143 @@ export function ViewBot(props: { bot: Bot }) {
   const { t } = useLingui();
   const { navigate } = useSettingsNavigation();
 
+  function copy(text: string, message: string) {
+    navigator.clipboard.writeText(text);
+    snackbar.show({ message, placement: "bottom", closeable: true });
+  }
+
   return (
-    <Column gap="lg">
+    <SettingsPage>
       <UserSummary
         user={props.bot.user!}
         showBadges
         bannerUrl={profile.data?.animatedBannerURL}
       />
 
-      <UserProfileEditor
-        user={props.bot.user!}
-        profile={profile.data}
-        attach={[
-          {
-            name: "public",
-            value: props.bot.public,
-          },
-        ]}
-        onSubmit={(g) => {
-          props.bot.edit({
-            public: (g.controls["public"] as IFormControl<boolean>).value,
-          });
-        }}
-        onReset={(g) => {
-          (g.controls["public"] as IFormControl<boolean>).setValue(
-            props.bot.public || false,
-          );
-        }}
-      >
-        {(g) => (
-          <Form2.Checkbox
-            control={g.controls["public"] as IFormControl<boolean>}
-          >
-            <Trans>Allow others to invite your bot</Trans>
-          </Form2.Checkbox>
-        )}
-      </UserProfileEditor>
+      <SettingsSection title={<Trans>Profile</Trans>}>
+        <UserProfileEditor
+          user={props.bot.user!}
+          profile={profile.data}
+          attach={[
+            {
+              name: "public",
+              value: props.bot.public,
+            },
+          ]}
+          onSubmit={(g) => {
+            props.bot.edit({
+              public: (g.controls["public"] as IFormControl<boolean>).value,
+            });
+          }}
+          onReset={(g) => {
+            (g.controls["public"] as IFormControl<boolean>).setValue(
+              props.bot.public || false,
+            );
+          }}
+        >
+          {(g) => {
+            const control = g.controls["public"] as IFormControl<boolean>;
+            return (
+              <SwitchRow
+                title={<Trans>Allow others to invite your bot</Trans>}
+                checked={!!control.value}
+                onChange={(on) => {
+                  control.setValue(on);
+                  control.markDirty(true);
+                }}
+              />
+            );
+          }}
+        </UserProfileEditor>
+      </SettingsSection>
 
-      <CategoryButton.Group>
-        <CategoryButton
+      <SettingsSection list title={<Trans>Token & username</Trans>}>
+        <ListRow
+          title={<Trans>Reset Token</Trans>}
           description={
             <Trans>Generate a new token if it gets lost or compromised</Trans>
           }
-          icon={<Symbol size={22}>token</Symbol>}
-          action="chevron"
-          onClick={() => openModal({ type: "reset_bot_token", bot: props.bot })}
-        >
-          <Trans>Reset Token</Trans>
-        </CategoryButton>
-        <CategoryButton
+          trailing={
+            <ActionButton
+              size="sm"
+              onClick={() =>
+                openModal({ type: "reset_bot_token", bot: props.bot })
+              }
+            >
+              <Trans>Reset</Trans>
+            </ActionButton>
+          }
+        />
+        <ListRow
+          title={<Trans>Change Username</Trans>}
           description={<Trans>Change this bot's username</Trans>}
-          icon={<Symbol size={22}>badge</Symbol>}
-          action="chevron"
-          onClick={() =>
-            openModal({ type: "edit_bot_username", bot: props.bot })
+          trailing={
+            <ActionButton
+              size="sm"
+              onClick={() =>
+                openModal({ type: "edit_bot_username", bot: props.bot })
+              }
+            >
+              <Trans>Change</Trans>
+            </ActionButton>
           }
-        >
-          <Trans>Change Username</Trans>
-        </CategoryButton>
-      </CategoryButton.Group>
+        />
+      </SettingsSection>
 
-      <CategoryButton.Group>
-        <CategoryButton
-          icon={<Symbol size={22}>person_add</Symbol>}
-          action="chevron"
-          onClick={() =>
-            openModal({
-              type: "add_bot",
-              invite: props.bot.publicBot,
-            })
-          }
-        >
-          <Trans>Invite Bot</Trans>
-        </CategoryButton>
-        <CategoryButton
-          icon={<Symbol size={22}>link</Symbol>}
-          action="copy"
-          onClick={() => {
-            navigator.clipboard.writeText(
-              instance.href(`/bot/${props.bot.id}`),
-            );
-            snackbar.show({
-              message: t`Invite URL copied to clipboard`,
-              placement: "bottom",
-              closeable: true,
-            });
-          }}
-        >
-          <Trans>Copy Invite URL</Trans>
-        </CategoryButton>
-        <CategoryButton
-          icon={<Symbol size={22}>content_copy</Symbol>}
-          action="copy"
-          onClick={() => {
-            navigator.clipboard.writeText(props.bot.id);
-            snackbar.show({
-              message: t`ID copied to clipboard`,
-              placement: "bottom",
-              closeable: true,
-            });
-          }}
-        >
-          <Trans>Copy ID</Trans>
-        </CategoryButton>
-        <CategoryButton
-          icon={<Symbol size={22}>key</Symbol>}
-          action="copy"
-          onClick={() => {
-            navigator.clipboard.writeText(props.bot.token);
-            snackbar.show({
-              message: t`Token copied to clipboard`,
-              placement: "bottom",
-              closeable: true,
-            });
-          }}
-        >
-          <Trans>Copy Token</Trans>
-        </CategoryButton>
-        <CategoryButton
-          icon={<Symbol size={22}>delete</Symbol>}
-          action="chevron"
-          onClick={() =>
-            openModal({
-              type: "delete_bot",
-              bot: props.bot,
-              onDelete: () => navigate("bots"),
-            })
-          }
-        >
-          <Trans>Delete Bot</Trans>
-        </CategoryButton>
-      </CategoryButton.Group>
+      <SettingsSection title={<Trans>Invite & copy</Trans>}>
+        <ButtonRow>
+          <ActionButton
+            variant="primary"
+            onClick={() =>
+              openModal({
+                type: "add_bot",
+                invite: props.bot.publicBot,
+              })
+            }
+          >
+            <Trans>Invite Bot</Trans>
+          </ActionButton>
+          <ActionButton
+            onClick={() =>
+              copy(
+                instance.href(`/bot/${props.bot.id}`),
+                t`Invite URL copied to clipboard`,
+              )
+            }
+          >
+            <Trans>Copy Invite URL</Trans>
+          </ActionButton>
+          <ActionButton
+            onClick={() => copy(props.bot.id, t`ID copied to clipboard`)}
+          >
+            <Trans>Copy ID</Trans>
+          </ActionButton>
+          <ActionButton
+            onClick={() => copy(props.bot.token, t`Token copied to clipboard`)}
+          >
+            <Trans>Copy Token</Trans>
+          </ActionButton>
+        </ButtonRow>
+      </SettingsSection>
 
       <Discoverable discoverable={props.bot} />
-    </Column>
+
+      <SettingsSection title={<Trans>Danger zone</Trans>}>
+        <ButtonRow>
+          <ActionButton
+            variant="danger"
+            onClick={() =>
+              openModal({
+                type: "delete_bot",
+                bot: props.bot,
+                onDelete: () => navigate("bots"),
+              })
+            }
+          >
+            <Trans>Delete Bot</Trans>
+          </ActionButton>
+        </ButtonRow>
+      </SettingsSection>
+    </SettingsPage>
   );
 }
