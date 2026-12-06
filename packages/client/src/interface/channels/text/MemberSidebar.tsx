@@ -8,6 +8,7 @@ import { styled } from "styled-system/jsx";
 
 import { floatingUserMenus } from "@revolt/app/menus/UserContextMenu";
 import { useClient } from "@revolt/client";
+import { useDevice } from "@revolt/common";
 import { createIsTimedOut } from "@revolt/common/lib/createIsTimedOut";
 import { TextWithEmoji } from "@revolt/markdown";
 import { userInformation } from "@revolt/markdown/users";
@@ -60,6 +61,7 @@ export function MemberSidebar(props: Props) {
 export function ServerMemberSidebar(props: Props) {
   const client = useClient();
   const { t } = useLingui();
+  const { layout } = useDevice();
 
   type MemberRoleElement =
     | { t: 0; name: string; count: number; icon?: string | null }
@@ -198,7 +200,8 @@ export function ServerMemberSidebar(props: Props) {
           <VirtualContainer
             items={elements()}
             scrollTarget={props.scrollTargetElement}
-            itemSize={{ height: 46 }}
+            // zz: rows are 52px on a phone
+            itemSize={{ height: layout() === "phone" ? 52 : 46 }}
           >
             {(item) => (
               <div style={{ ...item.style, width: "100%" }}>
@@ -254,6 +257,8 @@ const Container = styled("div", {
     display: "flex",
     flexDirection: "column",
     gap: "2px",
+    // zz: full screen on a phone
+    _phone: { width: "100%", padding: "8px 8px 16px" },
   },
 });
 
@@ -396,6 +401,8 @@ const row = css({
     "--avatar-ring": "var(--md-sys-color-surface-container)",
   },
   "&[data-offline=true]": { opacity: 0.5 },
+  // zz: touch-sized rows on a phone
+  _phone: { height: "52px", paddingInline: "12px", gap: "12px" },
 });
 
 const rowText = css({
