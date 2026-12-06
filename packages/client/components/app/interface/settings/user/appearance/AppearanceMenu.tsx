@@ -411,20 +411,23 @@ export function AppearanceMenu() {
           <Trans>Show send message button</Trans>
         </Checkbox>
 
-        <FloatingSelect
-          label={t`Emoji Pack (affects your messages only)`}
-          value={state.settings.getValue("appearance:unicode_emoji")}
-          onChange={(e) =>
-            state.settings.setValue(
-              "appearance:unicode_emoji",
-              e.currentTarget.value as never,
-            )
-          }
-        >
-          <For each={UNICODE_EMOJI_PACKS}>
-            {(pack) => <EmojiPack pack={pack} />}
-          </For>
-        </FloatingSelect>
+        {/* zz: hidden while only one pack (twemoji) is offered */}
+        <Show when={UNICODE_EMOJI_PACKS.length > 1}>
+          <FloatingSelect
+            label={t`Emoji Pack (affects your messages only)`}
+            value={state.settings.getValue("appearance:unicode_emoji")}
+            onChange={(e) =>
+              state.settings.setValue(
+                "appearance:unicode_emoji",
+                e.currentTarget.value as never,
+              )
+            }
+          >
+            <For each={UNICODE_EMOJI_PACKS}>
+              {(pack) => <EmojiPack pack={pack} />}
+            </For>
+          </FloatingSelect>
+        </Show>
       </Column>
     </Column>
   );
