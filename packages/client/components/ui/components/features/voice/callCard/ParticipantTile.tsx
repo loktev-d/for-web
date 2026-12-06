@@ -20,6 +20,7 @@ import { Avatar } from "@revolt/ui/components/design";
 import { Row } from "@revolt/ui/components/layout";
 import { OverflowingText } from "@revolt/ui/components/utils";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
+import { useAvatarTint } from "@revolt/ui/components/utils/avatarTint";
 
 import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
 
@@ -73,6 +74,12 @@ export function ParticipantTile(props: TileProps) {
   const isScreenShare = () => track.source === Track.Source.ScreenShare;
   const isSpeaking = useIsSpeaking(participant);
 
+  // zz: tile colour follows the avatar, like Discord
+  const tint = useAvatarTint(
+    () => user().avatar,
+    () => participant.identity,
+  );
+
   const getHeight = () => {
     if (!props.focus || videoDims().height == 0) return {};
     // Calculate the aspect ratio
@@ -110,7 +117,10 @@ export function ParticipantTile(props: TileProps) {
             />
           ),
         }}
-        style={{ ...getHeight() }}
+        style={{
+          ...getHeight(),
+          "background-color": isVideo() || isScreenShare() ? undefined : tint(),
+        }}
       >
         <Show
           when={isVideo() || isScreenShare()}
@@ -143,6 +153,9 @@ export function ParticipantTile(props: TileProps) {
               });
             }}
           />
+        </Show>
+        <Show when={isScreenShare()}>
+          <LiveBadge>LIVE</LiveBadge>
         </Show>
         <Overlay showOnHover={isScreenShare()}>
           <OverlayInner>
@@ -181,25 +194,24 @@ export const tile = cva({
     display: "grid",
     aspectRatio: "16/9",
     transition: "all .3s ease, width 0s, height 0s",
-    borderRadius: "var(--borderRadius-lg)",
+    borderRadius: "12px",
     width: "var(--vc-tile-width)",
     maxWidth: "calc(var(--vc-h) * 16 / 9)",
     cursor: "pointer",
 
-    color: "var(--md-sys-color-on-secondary-container)",
-    background:
-      "color-mix(in srgb, var(--md-sys-color-secondary-container), black 10%)",
+    color: "var(--md-sys-color-on-surface)",
+    background: "var(--md-sys-color-surface-container-lowest)",
 
     overflow: "hidden",
-    outlineWidth: "3px",
+    outlineWidth: "2px",
     outlineStyle: "solid",
-    outlineOffset: "-3px",
+    outlineOffset: "-2px",
     outlineColor: "transparent",
   },
   variants: {
     speaking: {
       true: {
-        outlineColor: "var(--md-sys-color-primary)",
+        outlineColor: "var(--brand-presence-online)",
       },
     },
     focus: {
@@ -257,7 +269,7 @@ const Overlay = styled("div", {
     minWidth: 0,
     gridArea: "1/1",
 
-    padding: "var(--gap-md) var(--gap-lg)",
+    padding: "10px",
 
     opacity: 1,
     display: "flex",
@@ -286,17 +298,39 @@ const Overlay = styled("div", {
   },
 });
 
+const LiveBadge = styled("span", {
+  base: {
+    gridArea: "1/1",
+    alignSelf: "start",
+    justifySelf: "start",
+    margin: "10px",
+    padding: "3px 6px",
+    borderRadius: "4px",
+    fontSize: "10px",
+    fontWeight: 700,
+    letterSpacing: "0.04em",
+    color: "#fff",
+    background: "#e5484d",
+    zIndex: 1,
+  },
+});
+
 const OverlayInner = styled("div", {
   base: {
     minWidth: 0,
+    // zz: name on a dark pill so it reads on any video
+    gap: "6px",
+    padding: "4px 8px",
+    borderRadius: "6px",
+    fontSize: "13px",
+    fontWeight: 600,
+    background: "rgba(11, 12, 14, 0.72)",
 
     display: "flex",
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
 
-    _first: {
-      flexGrow: 1,
-    },
+    maxWidth: "100%",
   },
 });

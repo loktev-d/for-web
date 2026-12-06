@@ -55,7 +55,9 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
       <IconButton
         size={props.size}
         variant="filled"
-        selected={voice.microphone()}
+        // zz: neutral while talking, red tint when muted
+        selected={false}
+        style={voice.microphone() ? undefined : MUTED}
         onPress={() => voice.toggleMute()}
         use:floating={{
           tooltip: {
@@ -76,7 +78,8 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
       <IconButton
         size={props.size}
         variant="filled"
-        selected={voice.deafen() || !voice.listenPermission}
+        selected={false}
+        style={voice.deafen() || !voice.listenPermission ? MUTED : undefined}
         onPress={() => voice.toggleDeafen()}
         use:floating={{
           tooltip: {
@@ -161,6 +164,11 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
   );
 }
 
+const MUTED = {
+  background: "var(--md-sys-color-error-container)",
+  "--color": "var(--md-sys-color-on-error-container)",
+};
+
 const Actions = styled("div", {
   base: {
     flexShrink: 0,
@@ -173,7 +181,7 @@ const Actions = styled("div", {
     justifyContent: "center",
     alignSelf: "center",
 
-    borderRadius: "var(--borderRadius-full)",
+    borderRadius: "16px",
     background: "var(--md-sys-color-surface-container-low)",
   },
 });

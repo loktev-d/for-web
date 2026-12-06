@@ -4619,3 +4619,57 @@ msgstr "Камера"
 #: src/interface/navigation/channels/SidebarPanel.tsx
 msgid "Disconnect"
 msgstr "Отключиться"
+
+#. zz: Stoyak stream picker
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Share your screen"
+msgstr "Что показать в стриме"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Go live"
+msgstr "Начать стрим"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Windows"
+msgstr "Окна"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Screens"
+msgstr "Экраны"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Nothing to show here"
+msgstr "Здесь пусто"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Quality"
+msgstr "Качество"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Stream sound"
+msgstr "Звук в стриме"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Viewers hear your computer, but not this call"
+msgstr "Зрители слышат звук компьютера, но не этот звонок"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Viewers only see the picture"
+msgstr "Зрители только видят картинку"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "720p · 30 fps"
+msgstr "720p · 30 к/с"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "1080p · 30 fps"
+msgstr "1080p · 30 к/с"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "1080p · 60 fps"
+msgstr "1080p · 60 к/с"
+
+#: components/modal/modals/ScreenSharePicker.tsx
+msgid "Sharp text · 5 fps"
+msgstr "Чёткий текст · 5 к/с"
+

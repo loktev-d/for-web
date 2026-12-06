@@ -92,6 +92,40 @@ export function DevelopmentPage() {
 
   return (
     <Column>
+      {/* zz: preview the desktop-only stream picker in the browser */}
+      <Button
+        onPress={() =>
+          openModal({
+            type: "screen_share_picker",
+            onCancel: () => void 0,
+            callback: (...args) => console.info("[zz] picker", args),
+            qualities: [
+              { name: "low", fullName: "720p 30FPS" },
+              { name: "high", fullName: "1080p 30FPS" },
+              { name: "high60", fullName: "1080p 60FPS" },
+              { name: "text", fullName: "Source 5FPS" },
+            ],
+            sources: [
+              { idx: 0, name: "Europa Universalis IV", isFullScreen: false },
+              { idx: 1, name: "Counter-Strike 2", isFullScreen: false },
+              {
+                idx: 2,
+                name: "YouTube — Mozilla Firefox",
+                isFullScreen: false,
+              },
+              {
+                idx: 3,
+                name: "OBS 31.0.0 - Profile: Untitled",
+                isFullScreen: false,
+              },
+              { idx: 4, name: "Screen 1", isFullScreen: true },
+              { idx: 5, name: "Screen 2", isFullScreen: true },
+            ],
+          })
+        }
+      >
+        Stream picker preview
+      </Button>
       <Button
         onPress={() => {
           client()
