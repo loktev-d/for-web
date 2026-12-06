@@ -39,6 +39,7 @@ import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useClient } from "@revolt/client";
+import { useInstance } from "@revolt/instance";
 import { CustomEmoji, UnicodeEmoji } from "@revolt/markdown/emoji";
 import { unicodeEmojiUrl } from "@revolt/markdown/emoji/UnicodeEmoji";
 import {
@@ -154,6 +155,7 @@ type MatchUser = User | ServerMember;
  */
 export function TextEditor(props: Props) {
   const applicationState = useState();
+  const instance = useInstance();
 
   const proseMirror = document.createElement("div");
   proseMirror.style.width = "0px"; // initial width
@@ -475,7 +477,7 @@ export function TextEditor(props: Props) {
                       action.range.from,
                       schema.nodes.rfm_custom_emoji.createAndFill({
                         id: match.id,
-                        src: `https://cdn.revoltusercontent.com/emojis/${match.id}`,
+                        src: `${instance.mediaUrl}/emojis/${match.id}`,
                       })!,
                     );
                   }

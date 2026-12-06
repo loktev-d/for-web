@@ -14,15 +14,9 @@ export type UnicodeEmojiPacks =
   //  | "openmoji"
   | "twemoji";
 
-export const UNICODE_EMOJI_PACKS: UnicodeEmojiPacks[] = [
-  "fluent-3d",
-  "fluent-color",
-  "fluent-flat",
-  "mutant",
-  "noto",
-  //  "openmoji",
-  "twemoji",
-];
+// zz: only twemoji is offered and every unicode emoji is drawn with it,
+// whatever pack the sender had picked (see unicodeEmojiUrl)
+export const UNICODE_EMOJI_PACKS: UnicodeEmojiPacks[] = ["twemoji"];
 
 export const UNICODE_EMOJI_PACK_PUA: Record<string, string> = {
   // omit fluent-3d as it is the default (canonically \uE0E1)
@@ -58,10 +52,12 @@ export const isRegionalIndicator = (emoji: string): boolean => {
 };
 
 export function unicodeEmojiUrl(
-  pack: UnicodeEmojiPacks = "fluent-3d",
+  _pack: UnicodeEmojiPacks | undefined,
   text: string,
 ) {
-  return `https://static.stoat.chat/emoji/${pack}/${toCodepoint(text)}.svg?v=1`;
+  // zz: served by our own web image (public/emoji/twemoji, mirrored from
+  // static.stoat.chat which is unreachable without a VPN for some users)
+  return `${import.meta.env.BASE_URL}emoji/twemoji/${toCodepoint(text)}.svg?v=1`;
 }
 
 /**
