@@ -19,6 +19,7 @@ import { styled } from "styled-system/jsx";
 import { decodeTime } from "ulid";
 
 import { useClient } from "@revolt/client";
+import { useDevice } from "@revolt/common";
 import { isGif } from "@revolt/common/lib/gifs";
 import { useTime } from "@revolt/i18n";
 import { Markdown } from "@revolt/markdown";
@@ -114,6 +115,7 @@ export const useMessage = () => useContext(messageContext);
 export function Message(props: Props) {
   const dayjs = useTime();
   const state = useState();
+  const { layout } = useDevice();
   const { t } = useLingui();
   const client = useClient();
   const { showError } = useModals();
@@ -188,9 +190,9 @@ export function Message(props: Props) {
             class={avatarContainer()}
             use:floating={floatingUserMenusFromMessage(props.message)}
           >
-            {/* zz: Main mockup: 40px */}
+            {/* zz: Main mockup: 40px, MobileChat mockup: 36px */}
             <Avatar
-              size={40}
+              size={layout() === "phone" ? 36 : 40}
               src={
                 isHovering()
                   ? props.message.animatedAvatarURL

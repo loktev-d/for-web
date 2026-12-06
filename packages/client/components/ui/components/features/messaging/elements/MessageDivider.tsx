@@ -30,12 +30,17 @@ const Base = styled("div", {
     "& time": {
       flexShrink: 0,
     },
+
+    // zz: MobileChat mockup: 14px from the screen edges (list adds 8)
+    _phone: { marginInline: "6px" },
   },
   variants: {
     unread: {
       true: {
         // mockup: padding 10px 20px 4px, one amber line, label on the right
         margin: "10px 12px 4px",
+        // MobileChat mockup: 10px between the line and the label
+        _phone: { gap: "10px" },
         color: "var(--md-sys-color-primary)",
         "&::before, &::after": {
           background:

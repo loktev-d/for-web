@@ -8,8 +8,9 @@ import {
   VideoTrack,
 } from "solid-livekit-components";
 
+import { useLingui } from "@lingui/solid/macro";
 import { Track } from "livekit-client";
-import { cva } from "styled-system/css";
+import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
@@ -26,6 +27,11 @@ import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
 
 type TileProps = {
   focus?: boolean;
+  /**
+   * zz: phone call screen (MobileCall mockup): a 132px grid tile or the
+   * full-width stream stage
+   */
+  phone?: "tile" | "stage";
 };
 
 /**
@@ -34,6 +40,7 @@ type TileProps = {
 export function ParticipantTile(props: TileProps) {
   const voice = useVoice();
   const state = useState();
+  const { t } = useLingui();
   const participant = useEnsureParticipant();
   const track = useTrackRefContext();
   const user = useUser(participant.identity);
@@ -94,12 +101,18 @@ export function ParticipantTile(props: TileProps) {
     <Show when={!isScreenShare() || !isRemoteScreenShareMuted()}>
       <div
         class={
-          tile({
-            speaking: !isScreenShare() && isSpeaking(),
-            video: isVideo() || isScreenShare(),
-            fullscreen: voice.layout() === "fullscreen",
-            ...props,
-          }) + (isScreenShare() ? " vc_tile group" : " vc_tile")
+          (props.phone
+            ? tile({
+                speaking: !isScreenShare() && isSpeaking(),
+                video: isVideo() || isScreenShare(),
+                phone: props.phone,
+              })
+            : tile({
+                speaking: !isScreenShare() && isSpeaking(),
+                video: isVideo() || isScreenShare(),
+                fullscreen: voice.layout() === "fullscreen",
+                ...props,
+              })) + (isScreenShare() ? " vc_tile group" : " vc_tile")
         }
         onClick={() => voice.toggleFocus(track)}
         use:floating={{
@@ -126,15 +139,22 @@ export function ParticipantTile(props: TileProps) {
           when={isVideo() || isScreenShare()}
           fallback={
             // zz: Call mockup tile: 52px avatar, name 8px below, centred
+            // (MobileCall: 56px avatar, "(you)" after your own name)
             <AvatarOnly>
               <Avatar
                 src={user().avatar}
                 fallback={user().username}
-                size={52}
+                size={props.phone ? 56 : 52}
                 interactive={false}
               />
               <TileName>
-                <OverflowingText>{user().username}</OverflowingText>
+                <OverflowingText>
+                  {user().username}
+                  <Show when={props.phone && user().user?.self}>
+                    {" "}
+                    <span class={you}>{t`(you)`}</span>
+                  </Show>
+                </OverflowingText>
                 <VoiceStatefulUserIcons
                   userId={participant.identity}
                   muted={isMuted()}
@@ -167,7 +187,7 @@ export function ParticipantTile(props: TileProps) {
           <LiveBadge>LIVE</LiveBadge>
         </Show>
         <Show when={isVideo() || isScreenShare()}>
-          <Overlay showOnHover={isScreenShare()}>
+          <Overlay showOnHover={isScreenShare() && !props.phone}>
             <OverlayInner>
               <OverflowingText>{user().username}</OverflowingText>
               <Row gap="md">
@@ -193,6 +213,49 @@ export function ParticipantTile(props: TileProps) {
                 )}
               </Row>
             </OverlayInner>
+            {/* zz: MobileCall mockup: stream sound and full screen on the stage */}
+            <Show when={props.phone === "stage"}>
+              <div class={stageButtons}>
+                <Show when={isScreenShare() && !user().user?.self}>
+                  <button
+                    type="button"
+                    class={stageButton}
+                    aria-label={t`Mute Screen Share`}
+                    aria-pressed={state.voice.getScreenShareMuted(
+                      user().user!.id,
+                    )}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      state.voice.setScreenShareMuted(
+                        user().user!.id,
+                        !state.voice.getScreenShareMuted(user().user!.id),
+                      );
+                    }}
+                  >
+                    <Symbol size={18}>
+                      {state.voice.getScreenShareMuted(user().user!.id)
+                        ? "volume_off"
+                        : "volume_up"}
+                    </Symbol>
+                  </button>
+                </Show>
+                <button
+                  type="button"
+                  class={stageButton}
+                  aria-label={t`Full screen`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    voice.toggleLayout("fullscreen");
+                  }}
+                >
+                  <Symbol size={18}>
+                    {voice.layout() === "fullscreen"
+                      ? "fullscreen_exit"
+                      : "fullscreen"}
+                  </Symbol>
+                </button>
+              </div>
+            </Show>
           </Overlay>
         </Show>
       </div>
@@ -239,6 +302,28 @@ export const tile = cva({
         minWidth: "20%",
       },
     },
+    // zz: MobileCall mockup (only passed on a phone, so the media query
+    // just lets these win over the base sizes)
+    phone: {
+      tile: {
+        _phone: {
+          width: "100%",
+          maxWidth: "none",
+          height: "132px",
+          aspectRatio: "auto",
+          borderRadius: "14px",
+        },
+      },
+      stage: {
+        _phone: {
+          width: "100%",
+          maxWidth: "none",
+          height: "100%",
+          aspectRatio: "auto",
+          borderRadius: 0,
+        },
+      },
+    },
   },
   compoundVariants: [
     {
@@ -281,7 +366,39 @@ const TileName = styled("div", {
     maxWidth: "100%",
     fontSize: "13px",
     fontWeight: 600,
+    // MobileCall mockup: 14px name, 14px mute icon
+    _phone: {
+      fontSize: "14px",
+      "& .material-symbols-outlined": { fontSize: "14px !important" },
+    },
   },
+});
+
+const you = css({
+  fontWeight: 400,
+  color: "var(--md-sys-color-outline)",
+});
+
+const stageButtons = css({
+  marginLeft: "auto",
+  flexShrink: 0,
+  display: "flex",
+  gap: "8px",
+});
+
+/**
+ * zz: MobileCall mockup: 40px, radius 10, rgba(35,37,43,0.9), 18px icon
+ */
+const stageButton = css({
+  width: "40px",
+  height: "40px",
+  display: "grid",
+  placeItems: "center",
+  border: 0,
+  borderRadius: "10px",
+  cursor: "pointer",
+  color: "var(--md-sys-color-on-surface)",
+  background: "rgba(35, 37, 43, 0.9)",
 });
 
 const Overlay = styled("div", {
@@ -298,6 +415,8 @@ const Overlay = styled("div", {
 
     transition: "var(--transitions-fast) all",
     transitionTimingFunction: "ease",
+    // MobileCall mockup: 8px between the name and the stage buttons
+    _phone: { gap: "8px" },
   },
   variants: {
     showOnHover: {
@@ -333,6 +452,13 @@ const LiveBadge = styled("span", {
     color: "#fff",
     background: "#e5484d",
     zIndex: 1,
+    // MobileCall mockup: 10px in, 10px text, 3px 6px, radius 4
+    _phone: {
+      margin: "10px",
+      padding: "3px 6px",
+      borderRadius: "4px",
+      fontSize: "10px",
+    },
   },
 });
 

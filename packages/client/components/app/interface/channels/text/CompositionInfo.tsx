@@ -97,7 +97,7 @@ export function CompositionInfo(props: Props) {
   // zz: a fixed 22px row under the composer, as in the mockup, so the box
   // does not jump when someone starts typing
   return (
-    <Bar>
+    <Bar data-empty={!users().length && !props.channel.slowmode}>
       <Show when={users().length}>
         <span class={dots()} aria-hidden="true">
           <span />
@@ -193,6 +193,15 @@ const Bar = styled("div", {
     "& b": {
       fontWeight: 600,
       color: "var(--md-sys-color-on-surface)",
+    },
+
+    // zz: on a phone it sits above the composer, 14px from the screen edge,
+    // and takes no room while nobody is typing
+    _phone: {
+      marginInline: "6px",
+      marginBottom: "2px",
+      paddingLeft: 0,
+      "&[data-empty=true]": { display: "none" },
     },
   },
 });

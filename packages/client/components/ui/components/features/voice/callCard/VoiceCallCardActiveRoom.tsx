@@ -12,6 +12,7 @@ import { scrollableStyles } from "@revolt/ui/directives";
 
 import { ParticipantTile, tile } from "./ParticipantTile";
 import { VoiceCallCardActions } from "./VoiceCallCardActions";
+import { VoiceCallCardPhone } from "./VoiceCallCardPhone";
 import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
 
 /**
@@ -19,21 +20,30 @@ import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
  */
 export function VoiceCallCardActiveRoom() {
   const voice = useVoice();
+  const device = useDevice();
   const collapsed = createMemo(() => voice.layout() === "collapsed");
 
+  // zz: phones get their own call screen (MobileCall mockup)
   return (
-    <View collapsed={collapsed()}>
-      <Participants />
-      <VoiceCallControls>
-        <VoiceCallControlHolder left collapsed={collapsed()}>
-          <VoiceCallCardStatus />
-        </VoiceCallControlHolder>
-        <VoiceCallCardActions size="sm" />
-        <VoiceCallControlHolder right collapsed={collapsed()}>
-          <LayoutButtons />
-        </VoiceCallControlHolder>
-      </VoiceCallControls>
-    </View>
+    <Show
+      when={device.layout() === "phone"}
+      fallback={
+        <View collapsed={collapsed()}>
+          <Participants />
+          <VoiceCallControls>
+            <VoiceCallControlHolder left collapsed={collapsed()}>
+              <VoiceCallCardStatus />
+            </VoiceCallControlHolder>
+            <VoiceCallCardActions size="sm" />
+            <VoiceCallControlHolder right collapsed={collapsed()}>
+              <LayoutButtons />
+            </VoiceCallControlHolder>
+          </VoiceCallControls>
+        </View>
+      }
+    >
+      <VoiceCallCardPhone />
+    </Show>
   );
 }
 

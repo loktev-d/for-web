@@ -4,6 +4,7 @@ import { Accessor, JSX, Match, Show, Switch, onMount } from "solid-js";
 import { Trans } from "@lingui/solid/macro";
 import { styled } from "styled-system/jsx";
 
+import { useDevice } from "@revolt/common";
 import { Row } from "@revolt/ui";
 import { AutoCompleteSearchSpace } from "@revolt/ui/components/utils/autoComplete";
 
@@ -121,6 +122,16 @@ const Base = styled("div", {
       borderColor:
         "color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))",
     },
+
+    // zz: MobileChat mockup: a round field, 16px text, 14px in from the left,
+    // the emoji button 4px from the right (44px content + 1px borders)
+    _phone: {
+      "--message-size": "16px",
+      minHeight: "46px",
+      padding: "0 4px 0 14px",
+      gap: "4px",
+      borderRadius: "22px",
+    },
   },
   variants: {
     hasActionsAppend: {
@@ -144,6 +155,16 @@ const Parent = styled("div", {
     // right under the box
     margin: "0 8px",
     maxHeight: "var(--layout-height-message-box)",
+
+    // zz: MobileChat mockup: edge to edge with a hairline on top, 6px 10px
+    // 14px, attach / field / send 8px apart and aligned to the bottom
+    _phone: {
+      marginInline: "calc(var(--gap-md) * -1)",
+      padding: "6px 10px 14px",
+      gap: "8px",
+      alignItems: "flex-end",
+      borderTop: "1px solid var(--md-sys-color-surface-container-highest)",
+    },
   },
 });
 
@@ -244,11 +265,18 @@ export function MessageBox(props: Props) {
     props.updateDraftSelection?.(props.content.length, props.content.length),
   );
 
+  const { layout } = useDevice();
+  const blocked = () => props.timeoutActive || !props.sendingAllowed;
+
+  // zz: on a phone the attach button sits outside the field (MobileChat)
+  const startOutside = () => layout() === "phone" && !blocked();
+
   return (
     <Parent>
+      <Show when={startOutside()}>{props.actionsStart}</Show>
       <Base hasActionsAppend={props.hasActionsAppend}>
-        <Switch fallback={props.actionsStart}>
-          <Match when={props.timeoutActive || !props.sendingAllowed}>
+        <Switch fallback={startOutside() ? null : props.actionsStart}>
+          <Match when={blocked()}>
             <InlineIcon>
               <Blocked>
                 <BiRegularBlock size={24} />

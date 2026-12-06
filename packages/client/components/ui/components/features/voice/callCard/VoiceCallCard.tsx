@@ -16,6 +16,7 @@ import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { Channel } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
+import { useDevice } from "@revolt/common";
 import { useVoice } from "@revolt/rtc";
 import { VoiceLayout } from "@revolt/rtc/state";
 import { useState } from "@revolt/state";
@@ -44,6 +45,7 @@ const callCardContext = createContext<(info?: Info) => void>();
 /** Voice call card context */
 export function VoiceCallCardContext(props: { children: JSX.Element }) {
   const voice = useVoice();
+  const device = useDevice();
   const inCall = () => !!voice.channel();
 
   const [mode, setMode] = createSignal<Mode>();
@@ -112,6 +114,20 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
       sty.transform = ``;
       sty.width = `100%`;
       sty.height = "";
+      setMode();
+    } else if (
+      // zz: on a phone the call is the whole chat area (MobileCall mockup),
+      // or a full-width 56px bar over the chat once collapsed
+      device.layout() === "phone" &&
+      inCall() &&
+      voice.layout() !== "expanded" &&
+      inf?.parentRect &&
+      (!inf.drawer || inf.drawer === SlideState.SHOWN)
+    ) {
+      sty.transform = `translate(${inf.parentRect.x}px, ${inf.parentRect.y}px)`;
+      sty.width = `${inf.parentRect.width}px`;
+      sty.height =
+        voice.layout() === "collapsed" ? "56px" : `${inf.parentRect.height}px`;
       setMode();
     } else if (
       voice.layout() === "expanded" &&
@@ -298,10 +314,14 @@ function VoiceCallCard(props: {
   showCard: boolean;
   layout: VoiceLayout;
 }) {
+  const device = useDevice();
+  // zz: phone call screen: edge to edge, no rounding, darkest surface
+  const phone = () => device.layout() === "phone" && props.inCall;
+
   return (
     <Show when={props.showCard}>
-      <Base layout={props.layout as never}>
-        <Card active={props.inCall} layout={props.layout}>
+      <Base layout={props.layout as never} phone={phone()}>
+        <Card active={props.inCall} layout={props.layout} phone={phone()}>
           <Show
             when={props.inCall}
             fallback={<VoiceCallCardPreview channel={props.channel} />}
@@ -352,6 +372,11 @@ const Base = styled("div", {
         background: "none",
       },
     },
+    phone: {
+      true: {
+        _phone: { padding: 0, background: "transparent" },
+      },
+    },
   },
 });
 
@@ -388,6 +413,14 @@ const Card = styled("div", {
       },
       collapsed: {
         background: "none",
+      },
+    },
+    phone: {
+      true: {
+        _phone: {
+          borderRadius: 0,
+          background: "var(--md-sys-color-surface-container-lowest)",
+        },
       },
     },
   },
