@@ -988,7 +988,7 @@ msgstr "Скопировать ссылку"
 
 #: components/modal/modals/CreateInvite.tsx
 msgid "Copy Link"
-msgstr "Скопировать Ссылку"
+msgstr "Скопировать ссылку"
 
 #: components/app/menus/MessageContextMenu.tsx
 msgid "Copy link to file"
@@ -1090,7 +1090,7 @@ msgstr "Создавать и изменять вебхуки"
 
 #: components/app/interface/settings/user/bots/MyBots.tsx
 msgid "Create Bot"
-msgstr "Создать Бота"
+msgstr "Создать бота"
 
 #: components/app/menus/CategoryContextMenu.tsx
 #: components/app/menus/ChannelContextMenu.tsx
@@ -1113,7 +1113,7 @@ msgstr "Создать приглашение"
 
 #: components/modal/modals/CreateInvite.tsx
 msgid "Create Invite"
-msgstr "Создать Приглашение"
+msgstr "Создать приглашение"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Create invites for others to use"
@@ -1133,7 +1133,7 @@ msgstr "Создать эмодзи сервера"
 
 #: components/app/interface/settings/channel/webhooks/WebhooksList.tsx
 msgid "Create Webhook"
-msgstr "Создать Вебхук"
+msgstr "Создать вебхук"
 
 #: components/app/interface/settings/user/Sessions.tsx
 msgid "Created <0/>"
@@ -1190,7 +1190,7 @@ msgstr "Текущий пароль"
 
 #: components/app/interface/settings/user/Sessions.tsx
 msgid "Current Session"
-msgstr "Текущая Сессия"
+msgstr "Текущая сессия"
 
 #: components/ui/components/design/ColourPicker.tsx
 msgid "Custom colour"
@@ -1272,7 +1272,7 @@ msgstr "Удалить {0}?"
 
 #: components/app/interface/settings/user/Account.tsx
 msgid "Delete Account"
-msgstr "Удалить Аккаунт"
+msgstr "Удалить аккаунт"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Delete and pin messages sent by other members"
@@ -1280,7 +1280,7 @@ msgstr "Удалять и закреплять сообщения других �
 
 #: components/app/interface/settings/user/bots/ViewBot.tsx
 msgid "Delete Bot"
-msgstr "Удалить Бота"
+msgstr "Удалить бота"
 
 #: components/app/menus/CategoryContextMenu.tsx
 #: components/modal/modals/DeleteCategory.tsx
@@ -1293,7 +1293,7 @@ msgstr "Удалить канал"
 
 #: components/app/interface/settings/ChannelSettings.tsx
 msgid "Delete Channel"
-msgstr "Удалить Канал"
+msgstr "Удалить канал"
 
 #: components/app/interface/settings/server/emojis/EmojiList.tsx
 msgid "Delete Emoji"
@@ -1305,7 +1305,7 @@ msgstr "Удалить папку"
 
 #: components/app/interface/settings/server/invites/ListServerInvites.tsx
 msgid "Delete Invite"
-msgstr "Удалить Приглашение"
+msgstr "Удалить приглашение"
 
 #: components/app/menus/DraftMessageContextMenu.tsx
 #: components/app/menus/MessageContextMenu.tsx
@@ -1323,7 +1323,7 @@ msgstr "Удалить роль"
 
 #: components/app/interface/settings/ServerSettings.tsx
 msgid "Delete Server"
-msgstr "Удалить Сервер"
+msgstr "Удалить сервер"
 
 #: components/auth/src/flows/FlowLogin.tsx
 msgid "Delete session"
@@ -1345,7 +1345,7 @@ msgstr "ПК"
 
 #: components/app/interface/settings/user/bots/MyBots.tsx
 msgid "Developer Documentation"
-msgstr "Документация Разработчика"
+msgstr "Документация разработчика"
 
 #: components/app/interface/settings/user/Account.tsx
 msgid "Disable Account"
@@ -1383,7 +1383,7 @@ msgstr "Внешний вид и текст"
 
 #: components/app/interface/settings/user/profile/UserProfileEditor.tsx
 msgid "Display Name"
-msgstr "Отображаемое Имя"
+msgstr "Отображаемое имя"
 
 #: components/app/interface/settings/server/roles/ServerRoleEditor.tsx
 msgid "Display users with this role separately in the member list"
@@ -1469,7 +1469,7 @@ msgstr "Редактировать папку"
 
 #: components/app/interface/settings/user/profile/EditProfile.tsx
 msgid "Edit Global Profile"
-msgstr "Редактировать Глобальный Профиль"
+msgstr "Редактировать глобальный профиль"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Edit group name and description"
@@ -1524,7 +1524,7 @@ msgstr "Название эмодзи"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Emoji Pack (affects your messages only)"
-msgstr "Набор Эмодзи (влияет только на ваши сообщения)"
+msgstr "Набор эмодзи (влияет только на ваши сообщения)"
 
 #: components/app/interface/settings/ServerSettings.tsx
 msgid "Emojis"
@@ -1532,7 +1532,7 @@ msgstr "Эмодзи"
 
 #: components/app/interface/settings/user/Account.tsx
 msgid "Enable Authenticator"
-msgstr "Включить Аутентификатор"
+msgstr "Включить аутентификатор"
 
 #: components/modal/modals/MFAEnableTOTP.tsx
 msgid "Enable authenticator app"
@@ -1713,7 +1713,7 @@ msgstr "от "
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Fruit Salad"
-msgstr "Фруктовый Салат"
+msgstr "Фруктовый салат"
 
 #: components/app/interface/settings/user/bots/ViewBot.tsx
 msgid "Generate a new token if it gets lost or compromised"
@@ -1825,7 +1825,7 @@ msgstr "Домогательство или кибербуллинг"
 
 #: components/app/interface/settings/user/Native.tsx
 msgid "Hardware Acceleration"
-msgstr "Аппаратное Ускорение"
+msgstr "Аппаратное ускорение"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Hear other people and see their video"
@@ -1854,7 +1854,7 @@ msgstr "Скрыть остальных"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "High Contrast"
-msgstr "Высокий Контраст"
+msgstr "Высокий контраст"
 
 #: components/app/interface/settings/server/roles/ServerRoleEditor.tsx
 msgid "Hoist Role"
@@ -1918,7 +1918,7 @@ msgstr "Stoat будет скрыт в панеле задач вместо за
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Interface Font"
-msgstr "Шрифт Интерфейса"
+msgstr "Шрифт интерфейса"
 
 #: src/interface/navigation/servers/UserMenu.tsx
 msgid "Invisible"
@@ -1931,7 +1931,7 @@ msgstr ""
 
 #: components/app/interface/settings/user/bots/ViewBot.tsx
 msgid "Invite Bot"
-msgstr "Пригласить Бота"
+msgstr "Пригласить бота"
 
 #: components/app/interface/settings/server/invites/ListServerInvites.tsx
 #: components/auth/src/flows/Form.tsx
@@ -2135,7 +2135,7 @@ msgstr "Вредоносное ПО или фишинг"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Manage Channel"
-msgstr "Управлять Каналами"
+msgstr "Управлять каналами"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Manage Customisation"
@@ -2211,7 +2211,7 @@ msgstr "Упомянуть"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Mention Everyone"
-msgstr "Упоминать Всех"
+msgstr "Упоминать всех"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Mention everyone and online members inside the server"
@@ -2219,7 +2219,7 @@ msgstr "Упоминать всех и участников онлайн вну�
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Mention Roles"
-msgstr "Упоминать Роли"
+msgstr "Упоминать роли"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Mention specific roles"
@@ -2246,7 +2246,7 @@ msgstr "Сообщение {0}"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Message Group Spacing"
-msgstr "Расстояние Между Сообщениями"
+msgstr "Расстояние между сообщениями"
 
 #: components/ui/components/features/messaging/elements/MessageReply.tsx
 msgid "Message not loaded, click to jump"
@@ -2262,7 +2262,7 @@ msgstr "Сообщение отправлено"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Message Size"
-msgstr "Размер Сообщения"
+msgstr "Размер сообщения"
 
 #: components/app/interface/channels/text/Message.tsx
 msgid "Message was sent on another platform"
@@ -2290,7 +2290,7 @@ msgstr "Одноцветное"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Monospace Font"
-msgstr "Моноширинный Шрифт"
+msgstr "Моноширинный шрифт"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "More Contrast"
@@ -2316,7 +2316,7 @@ msgstr "Заглушить"
 
 #: components/app/menus/shared/NotificationContextMenu.tsx
 msgid "Mute Channel"
-msgstr "Заглушить Канал"
+msgstr "Заглушить канал"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Mute lower-ranking members in voice call"
@@ -2332,7 +2332,7 @@ msgstr "Отключить звук демонстрации экрана"
 
 #: components/app/menus/ServerContextMenu.tsx
 msgid "Mute Server"
-msgstr "Заглушить Сервер"
+msgstr "Заглушить сервер"
 
 #: src/interface/navigation/servers/ServerList.tsx
 msgid "Muted"
@@ -2539,7 +2539,7 @@ msgstr "Исходящие"
 
 #: components/app/interface/settings/user/voice/VoiceInputOptions.tsx
 msgid "Output Volume"
-msgstr "Громкость Вывода"
+msgstr "Громкость вывода"
 
 #: components/app/interface/settings/ChannelSettings.tsx
 #: components/app/interface/settings/ServerSettings.tsx
@@ -2552,7 +2552,7 @@ msgstr "Владелец"
 
 #: components/app/interface/settings/server/bans/ListBans.tsx
 msgid "Pardon User"
-msgstr "Простить Пользователя"
+msgstr "Простить пользователя"
 
 #: components/ui/components/design/LoadingScreen.tsx
 msgid "Partial Outage"
@@ -2606,7 +2606,7 @@ msgstr "Закрепить сообщение"
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx
 msgid "Platform Moderator"
-msgstr "Модератор Платформы"
+msgstr "Модератор платформы"
 
 #: components/app/interface/settings/user/notifications/Sounds.tsx
 msgid "Play sound"
@@ -2657,7 +2657,7 @@ msgstr "Политика конфиденциальности"
 
 #: components/markdown/plugins/anchors.tsx
 msgid "Private Channel"
-msgstr "Приватный Канал"
+msgstr "Приватный канал"
 
 #: components/app/interface/settings/UserSettings.tsx
 #: components/app/menus/UserContextMenu.tsx
@@ -2666,7 +2666,7 @@ msgstr "Профиль"
 
 #: components/app/interface/settings/user/profile/UserProfileEditor.tsx
 msgid "Profile Bio"
-msgstr "Описание Профиля"
+msgstr "Описание профиля"
 
 #: components/modal/modals/ReportContent.tsx
 msgid "Promotes harm"
@@ -2750,7 +2750,7 @@ msgstr "Код восстановления"
 
 #: components/app/interface/settings/user/Account.tsx
 msgid "Recovery Codes"
-msgstr "Коды Восстановления"
+msgstr "Коды восстановления"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Reduced"
@@ -2895,7 +2895,7 @@ msgstr "Восстановить пароль"
 
 #: components/app/interface/settings/user/Account.tsx
 msgid "Reset Recovery Codes"
-msgstr "Сбросить Коды Восстановления"
+msgstr "Сбросить коды восстановления"
 
 #: components/app/interface/settings/user/bots/ViewBot.tsx
 msgid "Reset Token"
@@ -3106,11 +3106,11 @@ msgstr "Аватар на сервере"
 
 #: components/app/interface/settings/server/Overview.tsx
 msgid "Server Banner"
-msgstr "Баннер Сервера"
+msgstr "Баннер сервера"
 
 #: components/app/menus/shared/NotificationContextMenu.tsx
 msgid "Server Default"
-msgstr "По Умолчанию На Сервере"
+msgstr "По умолчанию на сервере"
 
 #: components/app/interface/settings/server/Overview.tsx
 msgid "Server Description"
@@ -3118,11 +3118,11 @@ msgstr "Описание сервера"
 
 #: components/app/interface/settings/server/Overview.tsx
 msgid "Server Icon"
-msgstr "Иконка Сервера"
+msgstr "Иконка сервера"
 
 #: components/app/interface/settings/user/profile/EditProfile.tsx
 msgid "Server Identities"
-msgstr "Личности Серверов"
+msgstr "Личности серверов"
 
 #: components/app/interface/settings/server/Overview.tsx
 #: components/modal/modals/CreateServer.tsx
@@ -3131,7 +3131,7 @@ msgstr "Название сервера"
 
 #: components/app/interface/settings/server/roles/ServerRoleOverview.tsx
 msgid "Server Roles"
-msgstr "Роли Сервера"
+msgstr "Роли сервера"
 
 #: components/app/interface/settings/UserSettings.tsx
 msgid "Sessions"
@@ -3353,7 +3353,7 @@ msgstr "Поддержите проект пожертвованием - спа�
 
 #: src/interface/navigation/servers/UserMenu.tsx
 msgid "Switch Accounts"
-msgstr "Сменить Аккаунт"
+msgstr "Сменить аккаунт"
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardPreview.tsx
 msgid "Switch to this voice channel"
@@ -3637,7 +3637,7 @@ msgstr "Token скопирован в буфер обмена"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Tonal Spot"
-msgstr "Тональное Пятно"
+msgstr "Тональное пятно"
 
 #: components/app/interface/settings/user/Language.tsx
 msgid "Traditional (DD/MM/YYYY)"
@@ -3681,7 +3681,7 @@ msgstr "Неизвестно"
 #: components/markdown/plugins/anchors.tsx
 #: components/ui/components/features/messaging/composition/picker/EmojiPicker.tsx
 msgid "Unknown Server"
-msgstr "Неизвесный Сервер"
+msgstr "Неизвестный сервер"
 
 #: components/modal/modals/ChannelToggleMature.tsx
 msgid "Unmark as mature"
@@ -3706,7 +3706,7 @@ msgstr "Разглушить сервер"
 
 #: components/app/menus/ServerContextMenu.tsx
 msgid "Unmute Server"
-msgstr "Разглушить Сервер"
+msgstr "Разглушить сервер"
 
 #: components/app/menus/ServerContextMenu.tsx
 msgid "Unnamed folder"
@@ -3909,7 +3909,7 @@ msgstr "Голосовой канал"
 
 #: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx
 msgid "Voice Processing"
-msgstr "Обработка Голоса"
+msgstr "Обработка голоса"
 
 #: components/app/menus/UserContextMenu.tsx
 msgid "Volume"
@@ -3950,7 +3950,7 @@ msgstr "Вебхук"
 
 #: components/app/interface/settings/channel/webhooks/ViewWebhook.tsx
 msgid "Webhook Icon"
-msgstr "Иконка Вебхука"
+msgstr "Иконка вебхука"
 
 #: components/app/interface/settings/channel/webhooks/ViewWebhook.tsx
 #: components/modal/modals/CreateWebhook.tsx

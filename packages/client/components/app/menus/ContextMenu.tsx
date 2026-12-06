@@ -103,7 +103,8 @@ export const ContextMenuItem = styled("a", {
     },
   },
   defaultVariants: {
-    _titleCase: true,
+    // zz: no Title Case, it reads wrong in Russian ("Пометить Как …")
+    _titleCase: false,
     selected: false,
   },
   compoundVariants: [
