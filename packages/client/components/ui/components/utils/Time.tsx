@@ -1,5 +1,7 @@
 import { type JSX, createMemo } from "solid-js";
 
+import { t } from "@lingui/core/macro";
+
 import { useTime } from "@revolt/i18n";
 import { useState } from "@revolt/state";
 
@@ -7,6 +9,7 @@ interface Props {
   value: number | Date | string | JSX.Element;
   format:
     | "calendar"
+    | "messageHeader"
     | "datetime"
     | "date"
     | "dateNormal"
@@ -36,6 +39,17 @@ export function formatTime(
     switch (options.format) {
       case "calendar":
         return dayjs(options.value).calendar(options.referenceTime);
+      case "messageHeader": {
+        // zz: message header as in the Main mockup: "19:02" today,
+        // "Yesterday, 19:02", otherwise date and time
+        const value = dayjs(options.value);
+        const reference = dayjs(options.referenceTime ?? Date.now());
+        const time = value.format("LT");
+        if (value.isSame(reference, "day")) return time;
+        if (value.isSame(reference.subtract(1, "day"), "day"))
+          return t`Yesterday, ${time}`;
+        return value.format("L LT");
+      }
       case "datetime":
         return `${formatTime(dayjs, {
           format: "date",

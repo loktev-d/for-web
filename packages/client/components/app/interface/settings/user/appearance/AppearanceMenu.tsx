@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { css } from "styled-system/css";
@@ -20,10 +20,6 @@ import {
   MonospaceFonts,
 } from "@revolt/ui/themes/fonts";
 
-import SDCornerCircular from "../../../../../../public/assets/icons/corner_circular.svg?component-solid";
-import SDCornerOther from "../../../../../../public/assets/icons/corner_other.svg?component-solid";
-import SDCornerRounded from "../../../../../../public/assets/icons/corner_rounded.svg?component-solid";
-import SDCornerSharp from "../../../../../../public/assets/icons/corner_sharp.svg?component-solid";
 import {
   ChoiceGroup,
   Field,
@@ -90,7 +86,17 @@ export function AppearanceMenu() {
     }
   };
 
-  const cornerIcon = css({ flex: "none", width: "20px", height: "20px" });
+  const avatarShapes = () => [
+    { value: "sharp", radius: 0, title: t`Sharp` },
+    { value: "rounded", radius: 15, title: t`Rounded` },
+    { value: "circular", radius: 50, title: t`Circular` },
+    {
+      value: "custom",
+      // the custom radius when one is set, otherwise something in between
+      radius: avatarShape() === "custom" ? state.theme.avatarRadius : 30,
+      title: t`Custom`,
+    },
+  ];
 
   return (
     <SettingsPage>
@@ -265,54 +271,41 @@ export function AppearanceMenu() {
         </FieldGrid>
 
         <FieldGroup label={<Trans>Profile Picture shape</Trans>}>
-          <ChoiceGroup
-            columns={4}
-            value={avatarShape()}
-            options={[
-              {
-                value: "sharp",
-                title: (
-                  <>
-                    <SDCornerSharp class={cornerIcon} />
-                    <Trans>Sharp</Trans>
-                  </>
-                ),
-              },
-              {
-                value: "rounded",
-                title: (
-                  <>
-                    <SDCornerRounded class={cornerIcon} />
-                    <Trans>Rounded</Trans>
-                  </>
-                ),
-              },
-              {
-                value: "circular",
-                title: (
-                  <>
-                    <SDCornerCircular class={cornerIcon} />
-                    <Trans>Circular</Trans>
-                  </>
-                ),
-              },
-              {
-                value: "custom",
-                title: (
-                  <>
-                    <SDCornerOther class={cornerIcon} />
-                    <Trans>Custom</Trans>
-                  </>
-                ),
-              },
-            ]}
-            onChange={(shape) => {
-              if (shape === "sharp") state.theme.avatarRadius = 0;
-              else if (shape === "rounded") state.theme.avatarRadius = 15;
-              else if (shape === "circular") state.theme.avatarRadius = 50;
-              else openModal({ type: "avatar_radius" });
-            }}
-          />
+          {/* zz: own picker, ChoiceGroup's compact 40px row squashed the corner icons */}
+          <div
+            role="radiogroup"
+            aria-label={t`Profile Picture shape`}
+            class={shapeGroup}
+          >
+            <For each={avatarShapes()}>
+              {(option) => (
+                <button
+                  type="button"
+                  role="radio"
+                  class={shapeChoice}
+                  aria-checked={avatarShape() === option.value}
+                  onClick={() => {
+                    if (option.value === "custom") {
+                      openModal({ type: "avatar_radius" });
+                    } else {
+                      state.theme.avatarRadius = option.radius;
+                    }
+                  }}
+                >
+                  <span
+                    class={shapePreview}
+                    style={{
+                      "border-radius": `${option.radius}%`,
+                      "background-image": user()?.avatarURL
+                        ? `url("${user()!.avatarURL}")`
+                        : undefined,
+                    }}
+                  />
+                  <span class={shapeLabel}>{option.title}</span>
+                </button>
+              )}
+            </For>
+          </div>
         </FieldGroup>
 
         <SwitchRow
@@ -380,6 +373,52 @@ const preview = css({
   borderRadius: "12px",
   background: "var(--md-sys-color-surface-container-lowest)",
   border: "1px solid var(--md-sys-color-outline-variant)",
+});
+
+const shapeGroup = css({
+  display: "grid",
+  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+  gap: "12px",
+  _phone: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
+});
+
+// same frame as a ChoiceGroup option, with the shape on top
+const shapeChoice = css({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  gap: "8px",
+  minWidth: 0,
+  padding: "14px 10px 12px",
+  borderRadius: "12px",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface)",
+  fontFamily: "inherit",
+  cursor: "pointer",
+  "&:hover": { background: "var(--md-sys-color-surface-container)" },
+  "&[aria-checked=true]": {
+    borderColor: "var(--md-sys-color-primary)",
+    background: "#2a2416",
+  },
+});
+
+const shapePreview = css({
+  flex: "none",
+  width: "40px",
+  height: "40px",
+  backgroundColor: "var(--md-sys-color-surface-container-highest)",
+  backgroundSize: "cover",
+  backgroundPosition: "center",
+});
+
+const shapeLabel = css({
+  maxWidth: "100%",
+  fontSize: "13px",
+  fontWeight: 600,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
 });
 
 const selectWrap = css({

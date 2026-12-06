@@ -64,7 +64,8 @@ export function SettingsContent(props: {
       <Show when={props.page()}>
         <InnerContent class="settings_cont">
           <InnerColumn>
-            <Show when={props.page() !== "account" && !phone()}>
+            {/* zz: every page has its title, "account" included */}
+            <Show when={!phone()}>
               <div class={pageTitle}>
                 <Text class="title" size="large">
                   <Breadcrumbs

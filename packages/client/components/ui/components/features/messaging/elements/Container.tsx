@@ -555,8 +555,9 @@ export function MessageContainer(props: Props) {
                       },
                     }}
                   >
+                    {/* zz: short header time, full date in the tooltip */}
                     <Time
-                      format="calendar"
+                      format="messageHeader"
                       value={props.timestamp}
                       referenceTime={props._referenceTime}
                     />
