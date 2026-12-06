@@ -30,7 +30,7 @@ export function ProfileBio(props: Props) {
           <Ripple />
         </Show>
 
-        <Text class="title" size="large">
+        <Text class="_profileTitle">
           Bio
         </Text>
 

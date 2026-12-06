@@ -65,15 +65,17 @@ const themeConstants = {
   borderRadius: {
     // Material 3 Expressive ten-level shape scale
     // https://m3.material.io/styles/shape/corner-radius-scale
+    // zz: tighter scale than M3 Expressive (4/8/12/16/20/28/32/48) - fewer
+    // "bubbles"; names kept so every component follows
     none: "0px",
     xs: "4px",
-    sm: "8px",
-    md: "12px",
-    lg: "16px",
-    li: "20px",
-    xl: "28px",
-    xli: "32px",
-    xxl: "48px",
+    sm: "6px",
+    md: "8px",
+    lg: "10px",
+    li: "12px",
+    xl: "14px",
+    xli: "16px",
+    xxl: "20px",
     full: "calc(infinity * 1px)",
     circle: "100%",
   },

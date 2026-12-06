@@ -1,4 +1,5 @@
 import {
+  DynamicScheme,
   Hct,
   SchemeContent,
   SchemeExpressive,
@@ -175,6 +176,40 @@ function generateMaterialYouScheme(
       break;
   }
 
+  // zz: neutral greys for every surface/outline role (no purple Material You
+  // tint); accent-driven roles (primary, secondary, ...) stay as generated
+  const neutral = new SchemeNeutral(hct, darkMode, contrast);
+  return {
+    ...schemeToColours(scheme),
+    ...pick(schemeToColours(neutral), NEUTRAL_ROLES),
+  };
+}
+
+const NEUTRAL_ROLES = [
+  "surface-dim",
+  "surface",
+  "surface-bright",
+  "surface-container-lowest",
+  "surface-container-low",
+  "surface-container",
+  "surface-container-high",
+  "surface-container-highest",
+  "on-surface",
+  "on-surface-variant",
+  "outline",
+  "outline-variant",
+  "inverse-surface",
+  "inverse-on-surface",
+] as const;
+
+function pick<T extends object, K extends keyof T>(
+  o: T,
+  keys: readonly K[],
+): Pick<T, K> {
+  return Object.fromEntries(keys.map((k) => [k, o[k]])) as Pick<T, K>;
+}
+
+function schemeToColours(scheme: DynamicScheme): MaterialColours {
   return {
     primary: hexFromArgb(scheme.primary),
     "on-primary": hexFromArgb(scheme.onPrimary),

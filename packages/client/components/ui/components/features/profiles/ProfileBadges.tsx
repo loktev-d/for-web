@@ -25,7 +25,7 @@ export function ProfileBadges(props: { user: User }) {
   return (
     <Show when={props.user.badges}>
       <ProfileCard>
-        <Text class="title" size="large">
+        <Text class="_profileTitle">
           <Trans>Badges</Trans>
         </Text>
 

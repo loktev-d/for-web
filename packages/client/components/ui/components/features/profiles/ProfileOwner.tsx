@@ -40,7 +40,7 @@ export function ProfileOwner(props: { bot: { owner: string } }) {
       <Show when={props.bot.owner}>
         <ProfileCard isLink onClick={OpenOwnerProfile}>
           <Ripple />
-          <Text class="title" size="large">
+          <Text class="_profileTitle">
             <Trans>Owner</Trans>
           </Text>
           <Row>

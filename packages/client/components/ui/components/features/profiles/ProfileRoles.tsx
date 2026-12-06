@@ -31,7 +31,7 @@ export function ProfileRoles(props: { member?: ServerMember }) {
       <ProfileCard isLink onClick={openRoles}>
         <Ripple />
 
-        <Text class="title" size="large">
+        <Text class="_profileTitle">
           <Trans>Roles</Trans>
         </Text>
         <div use:invisibleScrollable>

@@ -38,6 +38,16 @@ export const typography = cva({
         fontWeight: 400,
         fontSize: "11px",
       },
+
+      // zz: block titles in profile cards (small caps label, fits long words)
+      _profileTitle: {
+        fontSize: "11px",
+        lineHeight: "16px",
+        fontWeight: 700,
+        letterSpacing: "0.06em",
+        textTransform: "uppercase",
+        color: "var(--md-sys-color-on-surface-variant)",
+      },
     },
     size: {
       large: {},

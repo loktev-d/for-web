@@ -73,7 +73,7 @@ export function ProfileMutuals(props: { user: User; member?: ServerMember }) {
         <ProfileCard isLink onClick={openFriends}>
           <Ripple />
 
-          <Text class="title" size="large">
+          <Text class="_profileTitle">
             Mutuals
           </Text>
           <Grid>
@@ -93,7 +93,7 @@ export function ProfileMutuals(props: { user: User; member?: ServerMember }) {
         <ProfileCard isLink onClick={openGroups}>
           <Ripple />
 
-          <Text class="title" size="large">
+          <Text class="_profileTitle">
             Groups
           </Text>
           <Grid>
