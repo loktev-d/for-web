@@ -10,12 +10,10 @@ import { useModals } from "@revolt/modal";
 
 import { SettingsConfiguration } from ".";
 import { SidebarButton } from "./_layout/SidebarButton";
-import { ChannelPermissionsEditor } from "./channel/permissions/ChannelPermissionsEditor";
 import Overview from "./server/Overview";
 import { ListServerBans } from "./server/bans/ListBans";
 import { EmojiList } from "./server/emojis/EmojiList";
 import { ListServerInvites } from "./server/invites/ListServerInvites";
-import { ServerRoleEditor } from "./server/roles/ServerRoleEditor";
 import { ServerRoleOverview } from "./server/roles/ServerRoleOverview";
 import { Discoverable } from "./shared/Discoverable";
 import { BackCard } from "./user/_AccountCard";
@@ -52,14 +50,10 @@ const Config: SettingsConfiguration<Server> = {
       return null;
     }
 
+    // zz: roles are picked inside the Roles page; old deep links open it on
+    // the given role
     if (id?.startsWith("roles/")) {
-      if (id === "roles/default") {
-        return (
-          <ChannelPermissionsEditor type="server_default" context={server} />
-        );
-      }
-
-      return <ServerRoleEditor context={server} roleId={id.substring(6)} />;
+      return <ServerRoleOverview context={server} initial={id.substring(6)} />;
     }
 
     switch (id) {
