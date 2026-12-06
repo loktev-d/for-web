@@ -1,14 +1,19 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
-import { Column, Dialog, DialogProps, Form2 } from "@revolt/ui";
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm } from "./_form";
+
 /**
  * Modal for renaming session
+ *
+ * zz: redesigned input
  */
 export function RenameSessionModal(
   props: DialogProps & Modals & { type: "rename_session" },
@@ -16,27 +21,31 @@ export function RenameSessionModal(
   const { t } = useLingui();
   const { showError } = useModals();
 
-  const group = createFormGroup({
-    // eslint-disable-next-line solid/reactivity
-    name: createFormControl(props.session.name, { required: true }),
-  });
+  // eslint-disable-next-line solid/reactivity
+  const [name, setName] = createSignal(props.session.name);
+  const [pending, setPending] = createSignal(false);
+
+  const canSubmit = () => !!name() && !pending();
 
   async function onSubmit() {
+    if (!canSubmit()) return;
+    setPending(true);
     try {
-      await props.session.rename(group.controls.name.value);
+      await props.session.rename(name());
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Rename Session</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Cancel</Trans> },
         {
@@ -45,22 +54,25 @@ export function RenameSessionModal(
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: !canSubmit(),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Form2.TextField
-            //TODO: the length should probably be limited here, I couldn't find the server-side validator
+      <DialogForm onSubmit={onSubmit}>
+        {/* TODO: the length should probably be limited here, I couldn't find the server-side validator */}
+        <DialogField label={<Trans>Name</Trans>}>
+          <TextInput
             name="name"
-            control={group.controls.name}
-            label={t`Name`}
+            autofocus
+            autocomplete="off"
+            required
             placeholder={t`Enter a new name for this session`}
+            value={name()}
+            onInput={(e) => setName(e.currentTarget.value)}
           />
-        </Column>
-      </form>
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }

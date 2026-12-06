@@ -1,14 +1,19 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
-import { Column, Dialog, DialogProps, Form2, useSnackbar } from "@revolt/ui";
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps, useSnackbar } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm } from "./_form";
+
 /**
  * Change account password
+ *
+ * zz: redesigned inputs
  */
 export function EditPasswordModal(
   props: DialogProps & Modals & { type: "edit_password" },
@@ -18,32 +23,33 @@ export function EditPasswordModal(
 
   const snackbar = useSnackbar();
 
-  const group = createFormGroup({
-    password: createFormControl("", { required: true }),
-    currentPassword: createFormControl("", { required: true }),
-  });
+  const [password, setPassword] = createSignal("");
+  const [currentPassword, setCurrentPassword] = createSignal("");
+  const [pending, setPending] = createSignal(false);
+
+  const canSubmit = () => !!password() && !!currentPassword() && !pending();
 
   async function onSubmit() {
+    if (!canSubmit()) return;
+    setPending(true);
     try {
-      await props.client.account.changePassword(
-        group.controls.password.value,
-        group.controls.currentPassword.value,
-      );
+      await props.client.account.changePassword(password(), currentPassword());
 
       snackbar.show({ message: t`Password changed successfully.` });
       props.onClose();
     } catch (err) {
       showError(err);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Change login password</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Close</Trans> },
         {
@@ -52,29 +58,36 @@ export function EditPasswordModal(
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: !canSubmit(),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Form2.TextField
+      <DialogForm onSubmit={onSubmit}>
+        <DialogField label={<Trans>New Password</Trans>}>
+          <TextInput
             name="password"
-            control={group.controls.password}
-            label={t`New Password`}
             type="password"
+            autofocus
+            autocomplete="new-password"
+            required
             placeholder={t`Enter a new password.`}
+            value={password()}
+            onInput={(e) => setPassword(e.currentTarget.value)}
           />
-          <Form2.TextField
+        </DialogField>
+        <DialogField label={<Trans>Current Password</Trans>}>
+          <TextInput
             name="currentPassword"
-            control={group.controls.currentPassword}
-            label={t`Current Password`}
             type="password"
+            autocomplete="current-password"
+            required
             placeholder={t`Enter your current password...`}
+            value={currentPassword()}
+            onInput={(e) => setCurrentPassword(e.currentTarget.value)}
           />
-        </Column>
-      </form>
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }

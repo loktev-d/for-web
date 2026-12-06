@@ -1,50 +1,32 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 import { QRCodeSVG } from "solid-qr-code";
 
-import { Trans, useLingui } from "@lingui/solid/macro";
-import { styled } from "styled-system/jsx";
+import { Trans } from "@lingui/solid/macro";
+import { css } from "styled-system/css";
 
-import { Column, Dialog, DialogProps, Form2, Text } from "@revolt/ui";
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
-/**
- * Wrapper element for the raw TOTP code
- */
-const Code = styled("code", {
-  base: {
-    userSelect: "all",
-  },
-});
-
-/**
- * Wrapper element for the QR code
- */
-const Qr = styled("div", {
-  base: {
-    borderRadius: "4px",
-    padding: "8px",
-    background: "white",
-    width: "156px",
-    height: "156px",
-    display: "grid",
-    placeItems: "center",
-  },
-});
+import { DialogField, DialogForm, DialogText } from "./_form";
 
 /**
  * Modal to display QR code and secret key for MFA and accept the correct code
+ *
+ * zz: redesigned: QR on a centred white 156px tile, the secret in a
+ * lowest-surface code block under it, then the code input
  */
 export function MFAEnableTOTPModal(
   props: DialogProps & Modals & { type: "mfa_enable_totp" },
 ) {
-  const { t } = useLingui();
   const { showError } = useModals();
 
-  const group = createFormGroup({
-    code: createFormControl("", { required: true }),
-  });
+  const [code, setCode] = createSignal("");
+  const [pending, setPending] = createSignal(false);
+
+  const canSubmit = () => !!code() && !pending();
 
   /**
    * Generate OTP URI
@@ -53,16 +35,17 @@ export function MFAEnableTOTPModal(
     `otpauth://totp/Stoat:${props.identifier}?secret=${props.secret}&issuer=Stoat`;
 
   async function onSubmit() {
+    if (!canSubmit()) return;
+    setPending(true);
     try {
-      const code = group.controls.code.value.trim().replace(/\s/g, "");
-      await props.callback(code);
+      await props.callback(code().trim().replace(/\s/g, ""));
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
@@ -72,6 +55,7 @@ export function MFAEnableTOTPModal(
         props.onClose();
       }}
       title={<Trans>Enable authenticator app</Trans>}
+      minWidth={440}
       actions={[
         {
           text: <Trans>Cancel</Trans>,
@@ -85,42 +69,87 @@ export function MFAEnableTOTPModal(
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: !canSubmit(),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Text>
-            <Trans>
-              Please scan or use the token below in your authenticator app.
-            </Trans>
-          </Text>
+      <DialogForm onSubmit={onSubmit}>
+        <DialogText>
+          <Trans>
+            Please scan or use the token below in your authenticator app.
+          </Trans>
+        </DialogText>
 
-          <Column align>
-            <Qr>
-              <QRCodeSVG
-                value={uri()}
-                backgroundColor="white"
-                foregroundColor="black"
-                level="medium"
-                height={140}
-                width={140}
-                backgroundAlpha={1}
-                foregroundAlpha={1}
-              />
-            </Qr>
-            <Code>{props.secret}</Code>
-          </Column>
+        <div class={qrBlock}>
+          <div class={qr}>
+            <QRCodeSVG
+              value={uri()}
+              backgroundColor="white"
+              foregroundColor="black"
+              level="medium"
+              height={140}
+              width={140}
+              backgroundAlpha={1}
+              foregroundAlpha={1}
+            />
+          </div>
+          <code class={secret}>{props.secret}</code>
+        </div>
 
-          <Form2.TextField
+        <DialogField label={<Trans>Enter Code</Trans>}>
+          <TextInput
             name="code"
-            control={group.controls.code}
-            label={t`Enter Code`}
+            autofocus
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            required
+            placeholder="123456"
+            class={codeInput}
+            value={code()}
+            onInput={(e) => setCode(e.currentTarget.value)}
           />
-        </Column>
-      </form>
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }
+
+const qrBlock = css({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  gap: "10px",
+});
+
+/** white quiet zone around the code, 156px, radius 8 like the inputs */
+const qr = css({
+  display: "grid",
+  placeItems: "center",
+  width: "156px",
+  height: "156px",
+  borderRadius: "8px",
+  background: "white",
+});
+
+/** secret key, selectable in one click */
+const secret = css({
+  maxWidth: "100%",
+  boxSizing: "border-box",
+  padding: "8px 12px",
+  borderRadius: "8px",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  color: "var(--md-sys-color-on-surface)",
+  fontFamily: "var(--fonts-monospace)",
+  fontSize: "13px",
+  letterSpacing: "0.04em",
+  wordBreak: "break-all",
+  textAlign: "center",
+  userSelect: "all",
+});
+
+const codeInput = css({
+  fontVariantNumeric: "tabular-nums",
+  letterSpacing: "0.1em",
+});
