@@ -1865,7 +1865,7 @@ msgstr "Показывать участников с этой ролью отд�
 #: src/interface/Home.tsx src/interface/navigation/channels/HomeSidebar.tsx
 #: src/interface/navigation/servers/ServerList.tsx
 msgid "Home"
-msgstr "Домашняя страница"
+msgstr "Главная"
 
 #: src/interface/channels/AgeGate.tsx
 msgid "I confirm that I am at least 18 years old."
@@ -5207,3 +5207,83 @@ msgstr "в Стояке с {0}"
 #: components/modal/modals/MobileProfileSheet.tsx
 msgid "on the server since {0}"
 msgstr "на сервере с {0}"
+
+#: src/interface/Home.tsx
+msgid "Good morning, {0}"
+msgstr "Доброе утро, {0}"
+
+#: src/interface/Home.tsx
+msgid "Good afternoon, {0}"
+msgstr "Добрый день, {0}"
+
+#: src/interface/Home.tsx
+msgid "Good evening, {0}"
+msgstr "Добрый вечер, {0}"
+
+#: src/interface/Home.tsx
+msgid "Good night, {0}"
+msgstr "Доброй ночи, {0}"
+
+#: src/interface/Home.tsx
+msgid "{0, plural, one {# friend online} other {# friends online}}"
+msgstr "{0, plural, one {# друг в сети} few {# друга в сети} many {# друзей в сети} other {# друга в сети}}"
+
+#: src/interface/Home.tsx
+msgid "nobody in voice"
+msgstr "в голосе никого"
+
+#: src/interface/Home.tsx
+msgid "{0, plural, one {people in voice in # channel} other {people in voice in # channels}}"
+msgstr "{0, plural, one {в голосе сидят в # канале} few {в голосе сидят в # каналах} many {в голосе сидят в # каналах} other {в голосе сидят в # канала}}"
+
+#: src/interface/Home.tsx
+msgid "Unread"
+msgstr "Непрочитанное"
+
+#: src/interface/Home.tsx
+msgid "Nobody is online"
+msgstr "Никого нет в сети"
+
+#: src/interface/Home.tsx
+msgid "All caught up"
+msgstr "Всё прочитано"
+
+#: src/interface/Home.tsx
+msgid "Create a server"
+msgstr "Создать сервер"
+
+#: src/interface/Home.tsx
+msgid "Add a friend"
+msgstr "Добавить друга"
+
+#: src/interface/Home.tsx
+msgid "{h} h {m} min"
+msgstr "{h} ч {m} мин"
+
+#: src/interface/Home.tsx
+msgid "{m} min"
+msgstr "{m} мин"
+
+#: src/interface/Home.tsx
+msgid "Group"
+msgstr "Группа"
+
+#: src/interface/Home.tsx
+msgid "{0} is sharing their screen · {time}"
+msgstr "{0} показывает экран · {time}"
+
+#: src/interface/Home.tsx
+msgid "Hop in"
+msgstr "Зайти"
+
+#: src/interface/Home.tsx
+msgid "Nobody in voice"
+msgstr "В голосе никого"
+
+#: src/interface/Home.tsx
+msgid "When someone joins a voice channel, it shows up here."
+msgstr "Когда кто-нибудь зайдёт в голосовой канал, он появится здесь."
+
+#: src/interface/Home.tsx
+msgid "in voice · {0}"
+msgstr "в голосе · {0}"

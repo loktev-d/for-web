@@ -94,6 +94,14 @@ export const HomeSidebar = (props: Props) => {
         </button>
 
         <NavRow
+          href="/app"
+          icon="home"
+          selected={Instance.relPath(location.pathname) === "/app"}
+        >
+          <Trans>Home</Trans>
+        </NavRow>
+
+        <NavRow
           href="/friends"
           icon="group"
           selected={Instance.relPath(location.pathname) === "/friends"}
