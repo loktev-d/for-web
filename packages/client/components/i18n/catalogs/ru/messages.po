@@ -5006,6 +5006,7 @@ msgstr "Перетащите, чтобы изменить порядок"
 
 msgid "Grants {granted} permissions and denies {denied} permissions"
 msgstr "Разрешает {granted} и запрещает {denied}"
+
 msgid "Edit Profile"
 msgstr "Изменить профиль"
 
@@ -5104,6 +5105,7 @@ msgstr "Дата и время"
 
 msgid "Material You"
 msgstr "Material You"
+
 msgid "Back to channels"
 msgstr "Назад к каналам"
 
@@ -5290,6 +5292,7 @@ msgstr "в голосе · {0}"
 
 msgid "Yesterday, {time}"
 msgstr "Вчера, {time}"
+
 msgid "Active invites"
 msgstr "Действующие приглашения"
 
@@ -5313,6 +5316,7 @@ msgstr "Показать ещё"
 
 msgid "Unknown User"
 msgstr "Неизвестный пользователь"
+
 msgid "Age restriction"
 msgstr "Возрастное ограничение"
 
