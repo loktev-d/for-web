@@ -1,11 +1,4 @@
-import {
-  For,
-  Show,
-  createMemo,
-  createSignal,
-  onCleanup,
-  onMount,
-} from "solid-js";
+import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 
 import { Plural, Trans, useLingui } from "@lingui/solid/macro";
 import type { Channel, User } from "@stoat/lib";
@@ -13,7 +6,6 @@ import { css } from "styled-system/css";
 
 import { UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
-import { CONFIGURATION } from "@revolt/common";
 import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
 import { useVoice } from "@revolt/rtc";
@@ -37,14 +29,6 @@ export function HomePage() {
   const [now, setNow] = createSignal(Date.now());
   const tick = setInterval(() => setNow(Date.now()), 60_000);
   onCleanup(() => clearInterval(tick));
-
-  // is our server answering?
-  const [serverUp, setServerUp] = createSignal<boolean>();
-  onMount(() => {
-    fetch(CONFIGURATION.DEFAULT_API_URL, { cache: "no-store" })
-      .then((res) => setServerUp(res.ok))
-      .catch(() => setServerUp(false));
-  });
 
   const name = () => client().user?.displayName ?? "";
 
@@ -99,21 +83,6 @@ export function HomePage() {
           <Symbol size={22}>home</Symbol>
         </HeaderIcon>
         <Trans>Home</Trans>
-        <Show when={serverUp() !== undefined}>
-          <span class={serverStatus}>
-            <span
-              class={statusDot}
-              style={{
-                background: serverUp()
-                  ? "var(--brand-presence-online)"
-                  : "var(--md-sys-color-error)",
-              }}
-            />
-            {serverUp()
-              ? t`${CONFIGURATION.DEFAULT_HOST} is up`
-              : t`${CONFIGURATION.DEFAULT_HOST} is not answering`}
-          </span>
-        </Show>
       </Header>
 
       <div use:scrollable={{ class: scroller }}>
@@ -523,23 +492,6 @@ const base = css({
   flexDirection: "column",
   color: "var(--md-sys-color-on-surface)",
   background: "var(--md-sys-color-surface-container-high)",
-});
-
-const serverStatus = css({
-  marginInlineStart: "auto",
-  display: "flex",
-  alignItems: "center",
-  gap: "8px",
-  fontSize: "12px",
-  fontWeight: 400,
-  color: "var(--md-sys-color-on-surface-variant)",
-});
-
-const statusDot = css({
-  width: "8px",
-  height: "8px",
-  borderRadius: "50%",
-  flexShrink: 0,
 });
 
 const scroller = css({
