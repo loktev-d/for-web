@@ -1,13 +1,18 @@
-import { For, Show, createMemo } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
 
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { Channel } from "@stoat/lib";
-import { styled } from "styled-system/jsx";
+import { cx } from "styled-system/css";
 
-import { CategoryButton, Column, Text, typography } from "@revolt/ui";
-import { Symbol } from "@revolt/ui/components/utils/Symbol";
+import {
+  RoleRow,
+  editorColumn,
+  listColumn,
+  listEditorLayout,
+  wideSettingsPage,
+} from "../../server/controls";
 
-import { useSettingsNavigation } from "../../Settings";
+import { ChannelPermissionsEditor } from "./ChannelPermissionsEditor";
 
 /**
  * Count set bits
@@ -26,138 +31,93 @@ function countBits(v: bigint) {
 }
 
 /**
- * Menu to select what permission set to change
+ * zz: channel permissions laid out like the Roles page: roles on the left,
+ * the overrides of the selected one on the right
  */
-export function ChannelPermissionsOverview(props: { context: Channel }) {
-  const { navigate } = useSettingsNavigation();
+export function ChannelPermissionsOverview(props: {
+  context: Channel;
+  /** role to open first ("default" for everyone) */
+  initial?: string;
+}) {
+  const { t } = useLingui();
 
-  const roles = createMemo(() => {
-    const ordered = props.context.server?.orderedRoles;
+  const [selected, setSelected] = createSignal(props.initial ?? "default");
 
-    return {
-      overrides: ordered?.filter(
-        (role) =>
-          countBits(props.context.rolePermissions?.[role.id]?.a || 0n) > 0 ||
-          countBits(props.context.rolePermissions?.[role.id]?.d || 0n) > 0,
-      ),
-      withoutOverrides: ordered?.filter(
-        (role) =>
-          countBits(props.context.rolePermissions?.[role.id]?.a || 0n) === 0 &&
-          countBits(props.context.rolePermissions?.[role.id]?.d || 0n) === 0,
-      ),
-    };
+  // fall back when the selected role goes away
+  createEffect(() => {
+    const id = selected();
+    if (id !== "default" && !props.context.server?.roles.has(id)) {
+      setSelected("default");
+    }
   });
 
-  return (
-    <Column gap="lg">
-      <CategoryButton
-        icon={<Symbol size={20}>public</Symbol>}
-        action="chevron"
-        description={
-          <Trans>Permissions available when no role overrides apply</Trans>
-        }
-        onClick={() => navigate("permissions/default")}
+  /**
+   * "+granted −denied" for roles that override anything here
+   */
+  function summary(roleId: string) {
+    const granted = countBits(
+      BigInt(props.context.rolePermissions?.[roleId]?.a || 0),
+    );
+    const denied = countBits(
+      BigInt(props.context.rolePermissions?.[roleId]?.d || 0),
+    );
+
+    if (!granted && !denied) return undefined;
+
+    return (
+      <span
+        title={t`Grants ${granted} permissions and denies ${denied} permissions`}
       >
-        <Trans>Everyone</Trans>
-      </CategoryButton>
+        +{granted} −{denied}
+      </span>
+    );
+  }
 
-      <Column gap="sm">
-        <Text class="label">
-          <Trans>Role Overrides</Trans>
-        </Text>
-        <Show
-          when={roles().overrides?.length}
-          fallback={
-            <EmptyState>
-              <Trans>No role overrides have been configured.</Trans>
-            </EmptyState>
-          }
-        >
-          <For each={roles().overrides}>
-            {(role) => (
-              <CategoryButton
-                icon={
-                  <RoleIcon
-                    style={{
-                      background: role.colour ?? "transparent",
-                      border: role.colour
-                        ? undefined
-                        : "2px dashed var(--md-sys-color-on-surface-variant)",
-                    }}
-                  />
-                }
-                iconBackground={!!role.colour}
-                action="chevron"
-                onClick={() => navigate(`permissions/${role.id}`)}
-                description={
-                  <Trans>
-                    Grants{" "}
-                    {countBits(props.context.rolePermissions![role.id].a)}{" "}
-                    permissions and denies{" "}
-                    {countBits(props.context.rolePermissions![role.id].d)}{" "}
-                    permissions
-                  </Trans>
-                }
-              >
-                {role.name}
-              </CategoryButton>
-            )}
-          </For>
-        </Show>
-      </Column>
+  return (
+    <div class={cx(wideSettingsPage, listEditorLayout)}>
+      <div class={listColumn}>
+        <For each={props.context.server?.orderedRoles}>
+          {(role) => (
+            <RoleRow
+              colour={role.colour}
+              name={role.name}
+              trailing={summary(role.id)}
+              selected={selected() === role.id}
+              onClick={() => setSelected(role.id)}
+            />
+          )}
+        </For>
+        <RoleRow
+          colour="#7e838d"
+          name={<Trans>All members</Trans>}
+          selected={selected() === "default"}
+          onClick={() => setSelected("default")}
+        />
+      </div>
 
-      <Column gap="sm">
-        <Text class="label">
-          <Trans>Roles with No Overrides</Trans>
-        </Text>
-        <Show
-          when={roles().withoutOverrides?.length}
-          fallback={
-            <EmptyState>
-              <Trans>All roles have overrides.</Trans>
-            </EmptyState>
-          }
-        >
-          <For each={roles().withoutOverrides}>
-            {(role) => (
-              <CategoryButton
-                icon={
-                  <RoleIcon
-                    style={{
-                      background: role.colour ?? "transparent",
-                      border: role.colour
-                        ? undefined
-                        : "2px dashed var(--md-sys-color-on-surface-variant)",
-                    }}
-                  />
-                }
-                iconBackground={!!role.colour}
-                action="chevron"
-                onClick={() => navigate(`permissions/${role.id}`)}
-                description={<Trans>No permissions set yet</Trans>}
-              >
-                {role.name}
-              </CategoryButton>
-            )}
-          </For>
+      <div class={editorColumn}>
+        <Show when={selected()} keyed>
+          {(id) => (
+            <Show
+              when={id !== "default"}
+              fallback={
+                <ChannelPermissionsEditor
+                  type="channel_default"
+                  context={props.context}
+                  spanBar
+                />
+              }
+            >
+              <ChannelPermissionsEditor
+                type="channel_role"
+                context={props.context}
+                roleId={id}
+                spanBar
+              />
+            </Show>
+          )}
         </Show>
-      </Column>
-    </Column>
+      </div>
+    </div>
   );
 }
-
-const RoleIcon = styled("div", {
-  base: {
-    width: "100%",
-    height: "100%",
-    aspectRatio: "1/1",
-    borderRadius: "100%",
-  },
-});
-
-const EmptyState = styled("span", {
-  base: {
-    color: "var(--md-sys-color-on-surface-variant)",
-    ...typography.raw({ class: "body", size: "medium" }),
-  },
-});

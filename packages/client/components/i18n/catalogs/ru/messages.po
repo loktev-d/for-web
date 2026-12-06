@@ -4976,3 +4976,33 @@ msgstr "{0} работает"
 
 msgid "{0} is not answering"
 msgstr "{0} не отвечает"
+
+msgid "New role"
+msgstr "Новая роль"
+
+msgid "All members"
+msgstr "Все участники"
+
+msgid "Title"
+msgstr "Название"
+
+msgid "Colour"
+msgstr "Цвет"
+
+msgid "No colour"
+msgstr "Без цвета"
+
+msgid "Allow"
+msgstr "Разрешить"
+
+msgid "Deny"
+msgstr "Запретить"
+
+msgid "You have unsaved changes"
+msgstr "Есть несохранённые изменения"
+
+msgid "Drag to reorder"
+msgstr "Перетащите, чтобы изменить порядок"
+
+msgid "Grants {granted} permissions and denies {denied} permissions"
+msgstr "Разрешает {granted} и запрещает {denied}"

@@ -55,18 +55,13 @@ const Config: SettingsConfiguration<Channel> = {
       return <ViewWebhook webhook={webhook!} />;
     }
 
+    // zz: roles are picked inside the Permissions page; old deep links open
+    // it on the given role
     if (id?.startsWith("permissions/")) {
-      if (id === "permissions/default") {
-        return (
-          <ChannelPermissionsEditor type="channel_default" context={channel} />
-        );
-      }
-
       return (
-        <ChannelPermissionsEditor
-          type="channel_role"
+        <ChannelPermissionsOverview
           context={channel}
-          roleId={id.substring(12)}
+          initial={id.substring(12)}
         />
       );
     }

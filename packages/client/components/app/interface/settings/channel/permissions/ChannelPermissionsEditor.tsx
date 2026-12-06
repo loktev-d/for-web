@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch, createSignal } from "solid-js";
+import { For, JSX, Show, createSignal } from "solid-js";
 
 import { useLingui } from "@lingui/solid/macro";
 import {
@@ -8,10 +8,13 @@ import {
   Server,
 } from "@stoat/lib";
 import { css } from "styled-system/css";
-import { styled } from "styled-system/jsx";
 
-import { Button, Checkbox2, Text, Switch as UiSwitch } from "@revolt/ui";
-import { typography } from "@revolt/ui/components/design/Text";
+import {
+  PermissionHeading,
+  PermissionRow,
+  PermissionState,
+  UnsavedBar,
+} from "../../server/controls";
 
 type Props = (
   | { type: "server_default"; context: Server }
@@ -28,6 +31,10 @@ type Props = (
     reset: () => void;
   };
   saveLabel?: string;
+  /** rendered under the permissions, above the unsaved changes bar */
+  children?: JSX.Element;
+  /** stretch the unsaved changes bar over the list column on the left */
+  spanBar?: boolean;
 };
 
 type Context = API.Channel["channel_type"] | "Server";
@@ -477,205 +484,92 @@ export function ChannelPermissionsEditor(props: Props) {
     return desc[context] ?? desc.Any;
   }
 
+  /**
+   * Permission state of an entry
+   */
+  function state(entry: (typeof Permissions)[number]): PermissionState {
+    if ((value()[0] & entry.value) == entry.value) return "allow";
+    if ((value()[1] & entry.value) == entry.value) return "deny";
+    return "neutral";
+  }
+
+  function setState(
+    entry: (typeof Permissions)[number],
+    target: PermissionState,
+  ) {
+    let allow = value()[0] & ~entry.value;
+    let deny = value()[1] & ~entry.value;
+
+    if (target === "allow") allow |= entry.value;
+    if (target === "deny") deny |= entry.value;
+
+    setValue([allow, deny]);
+  }
+
+  /**
+   * zz: server roles get the mockup's switch (with a deny toggle on hover),
+   * channel overrides keep allow / inherit / deny
+   */
+  const mode = () =>
+    props.type === "server_role"
+      ? "role"
+      : props.type === "channel_default" || props.type === "channel_role"
+        ? "override"
+        : "switch";
+
   return (
-    <div
-      class={css({
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--gap-lg)",
-      })}
-    >
-      <For each={Permissions}>
-        {(entry) => (
-          <Show when={description(entry)}>
-            <Show when={entry.heading}>
-              <span
-                class={css({
-                  marginTop: "var(--gap-lg)",
-                  marginBottom: "var(--gap-sm)",
-                })}
-              >
-                <Text class="label">{entry.heading}</Text>
-              </span>
+    <div class={editor}>
+      <div class={list}>
+        <For each={Permissions}>
+          {(entry) => (
+            <Show when={description(entry)}>
+              <Show when={entry.heading}>
+                <PermissionHeading>{entry.heading}</PermissionHeading>
+              </Show>
+              <PermissionRow
+                name={entry.key}
+                title={entry.title}
+                description={description(entry) as string}
+                mode={mode()}
+                value={state(entry)}
+                onChange={(target) => setState(entry, target)}
+                disabled={
+                  (props.context.permission & entry.value) !== entry.value
+                }
+              />
             </Show>
+          )}
+        </For>
+      </div>
 
-            <Switch
-              fallback={
-                <ChannelPermissionToggle
-                  key={entry.key}
-                  title={entry.title}
-                  description={description(entry) as string}
-                  value={(value()[0] & entry.value) == entry.value}
-                  onChange={() =>
-                    setValue((v) => [v[0] ^ BigInt(entry.value), v[1]])
-                  }
-                  havePermission={
-                    (props.context.permission & entry.value) === entry.value
-                  }
-                />
-              }
-            >
-              <Match
-                when={[
-                  "channel_default",
-                  "channel_role",
-                  "server_role",
-                ].includes(props.type)}
-              >
-                <ChannelPermissionOverride
-                  key={entry.key}
-                  title={entry.title}
-                  description={description(entry) as string}
-                  value={
-                    (value()[0] & entry.value) == entry.value
-                      ? "allow"
-                      : (value()[1] & entry.value) == entry.value
-                        ? "deny"
-                        : "neutral"
-                  }
-                  onChange={(target) => {
-                    let allow = value()[0] & ~entry.value;
-                    let deny = value()[1] & ~entry.value;
+      {props.children}
 
-                    if (target === "allow") allow |= entry.value;
-                    if (target === "deny") deny |= entry.value;
-
-                    setValue([allow, deny]);
-                  }}
-                  havePermission={
-                    (props.context.permission & entry.value) === entry.value
-                  }
-                />
-              </Match>
-            </Switch>
-          </Show>
-        )}
-      </For>
-
-      <StickyPanel>
-        <ActionRow>
-          <Button
-            isDisabled={!hasChanges() || savePending()}
-            variant="text"
-            size="sm"
-            onPress={reset}
-          >
-            Reset
-          </Button>
-          <Button
-            isDisabled={
-              !hasChanges() ||
-              savePending() ||
-              (props.additionalActions?.isDirty() &&
-                !props.additionalActions.canSave())
-            }
-            size="sm"
-            onPress={save}
-          >
-            {savePending()
-              ? t`Saving…`
-              : (props.saveLabel ?? t`Save permissions`)}
-          </Button>
-        </ActionRow>
-      </StickyPanel>
+      <Show when={hasChanges() || savePending()}>
+        <UnsavedBar
+          span={props.spanBar}
+          pending={savePending()}
+          canSave={
+            !(
+              props.additionalActions?.isDirty() &&
+              !props.additionalActions.canSave()
+            )
+          }
+          saveLabel={props.saveLabel}
+          onReset={reset}
+          onSave={save}
+        />
+      </Show>
     </div>
   );
 }
 
-const StickyPanel = styled("div", {
-  base: {
-    position: "sticky",
-    width: "100%",
-    padding: "var(--gap-md)",
-    bottom: "var(--gap-lg)",
-    borderRadius: "var(--borderRadius-xl)",
-    background: "var(--md-sys-color-surface-container)",
-  },
+const editor = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "26px",
 });
 
-const ActionRow = styled("div", {
-  base: {
-    width: "100%",
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: "var(--gap-md)",
-  },
+const list = css({
+  display: "flex",
+  flexDirection: "column",
 });
-
-const PermissionDescription = styled("span", {
-  base: {
-    ...typography.raw({ class: "label", size: "large" }),
-    color: "var(--md-sys-color-on-surface-variant)",
-  },
-});
-
-function ChannelPermissionToggle(props: {
-  key: string;
-  title: string;
-  description: string;
-
-  value: boolean;
-  onChange: (value: boolean) => void;
-
-  havePermission: boolean;
-}) {
-  return (
-    <Checkbox2
-      name={props.key}
-      checked={props.value}
-      onChange={(event) => props.onChange(event.currentTarget.checked)}
-      disabled={!props.havePermission}
-    >
-      <div
-        class={css({
-          marginStart: "var(--gap-md)",
-          display: "flex",
-          flexDirection: "column",
-        })}
-      >
-        <Text class="title" size="medium">
-          {props.title}
-        </Text>
-        <PermissionDescription>{props.description}</PermissionDescription>
-      </div>
-    </Checkbox2>
-  );
-}
-
-function ChannelPermissionOverride(props: {
-  key: string;
-  title: string;
-  description: string;
-
-  value: "allow" | "deny" | "neutral";
-  onChange: (value: "allow" | "deny" | "neutral") => void;
-
-  havePermission: boolean;
-}) {
-  return (
-    <div
-      class={css({
-        gap: "var(--gap-md)",
-        display: "flex",
-      })}
-    >
-      <div
-        class={css({
-          flexGrow: 1,
-          display: "flex",
-          flexDirection: "column",
-        })}
-      >
-        <Text class="title" size="medium">
-          {props.title}
-        </Text>
-        <PermissionDescription>{props.description}</PermissionDescription>
-      </div>
-      <UiSwitch.Override
-        disabled={!props.havePermission}
-        value={props.value}
-        onChange={props.onChange}
-      />
-    </div>
-  );
-}

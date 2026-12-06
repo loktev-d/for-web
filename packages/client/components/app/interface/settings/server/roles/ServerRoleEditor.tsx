@@ -1,118 +1,47 @@
-import { For, createMemo } from "solid-js";
+import { Show, createMemo } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { API, Server, ServerRole } from "@stoat/lib";
 import { createFormControl, createFormGroup } from "solid-forms";
-import { styled } from "styled-system/jsx";
+import { css } from "styled-system/css";
 
 import { useClient } from "@revolt/client";
+import { useError } from "@revolt/i18n";
 import { useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
-import { useState } from "@revolt/state";
-import {
-  CategoryButton,
-  ColourPicker,
-  ColouredText,
-  Column,
-  Form2,
-  Text,
-  typography,
-} from "@revolt/ui";
+import { Form2 } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
-import { createMaterialColourVariables } from "@revolt/ui/themes";
 
 import { cropProcess } from "@revolt/modal/modals/CropProcess";
-import { useSettingsNavigation } from "../../Settings";
+
 import { ChannelPermissionsEditor } from "../../channel/permissions/ChannelPermissionsEditor";
-
-function RoleColourPicker(props: {
-  colour: string | null;
-  roleName: string;
-  onChange: (colour: string | null) => void;
-}) {
-  const { t } = useLingui();
-  const state = useState();
-
-  const colourPreviews = createMemo(() => {
-    const theme = state.theme.activeTheme;
-
-    return [
-      {
-        label: t`Light`,
-        colours: createMaterialColourVariables(
-          { ...theme, darkMode: false },
-          "",
-        ),
-      },
-      {
-        label: t`Dark`,
-        colours: createMaterialColourVariables(
-          { ...theme, darkMode: true },
-          "",
-        ),
-      },
-    ];
-  });
-
-  return (
-    <RoleColourControls>
-      <ColourPicker
-        label={<Trans>Role Colour</Trans>}
-        colour={props.colour}
-        swatchLabel={(colour) => t`Set role colour to ${colour}`}
-        onChange={props.onChange}
-      />
-
-      <ColourPreview>
-        <Text class="label">
-          <Trans>Preview</Trans>
-        </Text>
-        <For each={colourPreviews()}>
-          {(preview) => (
-            <PreviewSurface
-              role="group"
-              aria-label={preview.label}
-              style={{
-                background: preview.colours["surface-container-lowest"],
-                color: preview.colours["on-surface"],
-                "border-color": preview.colours["outline-variant"],
-              }}
-            >
-              <PreviewMessage>
-                <PreviewAvatar
-                  style={{
-                    background: preview.colours["surface-container-highest"],
-                  }}
-                />
-                <PreviewMessageContent>
-                  <PreviewUsername>
-                    <ColouredText
-                      colour={props.colour ?? preview.colours["on-surface"]}
-                    >
-                      {props.roleName.trim() || t`Role Name`}
-                    </ColouredText>
-                  </PreviewUsername>
-                  <PreviewBody>
-                    <Trans>Stoat rocks!</Trans>
-                  </PreviewBody>
-                </PreviewMessageContent>
-              </PreviewMessage>
-            </PreviewSurface>
-          )}
-        </For>
-      </ColourPreview>
-    </RoleColourControls>
-  );
-}
+import {
+  Field,
+  FieldGrid,
+  SettingsSection,
+  SwitchRow,
+} from "../../user/voice/controls";
+import {
+  ColourSwatches,
+  FieldGroup,
+  ghostButton,
+  textInput,
+} from "../controls";
 
 /**
- * Role editor
+ * zz: role editor laid out as the ServerSettings mockup:
+ * name + colour, the permission switches, then icon / hoist / actions
  */
-export function ServerRoleEditor(props: { context: Server; roleId: string }) {
+export function ServerRoleEditor(props: {
+  context: Server;
+  roleId: string;
+  /** called once the role is gone */
+  onDeleted?: () => void;
+}) {
   const { t } = useLingui();
   const client = useClient();
+  const err = useError();
   const { openModal } = useModals();
-  const { navigate } = useSettingsNavigation();
   const instance = useInstance();
 
   const role = createMemo(
@@ -131,9 +60,25 @@ export function ServerRoleEditor(props: { context: Server; roleId: string }) {
   });
   /* eslint-enable solid/reactivity */
 
+  function setName(name: string) {
+    editGroup.controls.name.setValue(name);
+    editGroup.controls.name.markDirty(true);
+  }
+
   function selectColour(colour: string | null) {
     editGroup.controls.colour.setValue(colour);
     editGroup.controls.colour.markDirty(true);
+  }
+
+  function setHoist(hoist: boolean) {
+    editGroup.controls.hoist.setValue(hoist);
+    editGroup.controls.hoist.markDirty(true);
+  }
+
+  /** name must be 1-32 characters, as in the old text field */
+  function nameValid() {
+    const length = editGroup.controls.name.value.trim().length;
+    return length >= 1 && length <= 32;
   }
 
   async function onSubmit() {
@@ -182,168 +127,124 @@ export function ServerRoleEditor(props: { context: Server; roleId: string }) {
   const submit = Form2.useSubmitHandler(editGroup, onSubmit, onReset);
 
   return (
-    <Column>
+    <>
       <form onSubmit={(event) => event.preventDefault()}>
-        <Column gap="lg">
-          <Form2.TextField
-            minlength={1}
-            maxlength={32}
-            counter
-            name="name"
-            control={editGroup.controls.name}
-            label={t`Role Name`}
-          />
-          <RoleColourPicker
-            colour={editGroup.controls.colour.value}
-            roleName={editGroup.controls.name.value}
-            onChange={selectColour}
-          />
-
-          <Form2.FileInput
-            control={editGroup.controls.icon}
-            accept="image/*"
-            label={t`Role Icon`}
-            imageJustify={false}
-            maxSize={instance.limits().file_upload_size_limits["icons"]}
-            process={cropProcess({
-              ratio: 1,
-              ratioLabel: t`Square`,
-              openModal,
-              allowModeToggle: false,
-              dialogTitle: t`Crop Role Icon`,
-            })}
-          />
-          <Column>
-            <Text class="label">
-              <Trans>Hoist Role</Trans>
-            </Text>
-            <Form2.Checkbox control={editGroup.controls.hoist}>
-              <Trans>
-                Display users with this role separately in the member list
-              </Trans>
-            </Form2.Checkbox>
-          </Column>
-        </Column>
+        <FieldGrid>
+          <Field label={<Trans>Title</Trans>}>
+            <input
+              class={textInput}
+              name="name"
+              minlength={1}
+              maxlength={32}
+              value={editGroup.controls.name.value}
+              placeholder={t`Role Name`}
+              onInput={(event) => setName(event.currentTarget.value)}
+            />
+          </Field>
+          <FieldGroup label={<Trans>Colour</Trans>}>
+            <ColourSwatches
+              colour={editGroup.controls.colour.value}
+              onChange={selectColour}
+            />
+          </FieldGroup>
+        </FieldGrid>
+        <Show when={editGroup.errors?.error}>
+          <div class={errorText}>{err(editGroup.errors!.error)}</div>
+        </Show>
       </form>
-      <Divider />
+
       <ChannelPermissionsEditor
         type="server_role"
         context={props.context}
         roleId={props.roleId}
         saveLabel={t`Save`}
+        spanBar
         additionalActions={{
           isDirty: () => editGroup.isDirty,
           isPending: () => editGroup.isPending,
-          canSave: () => Form2.canSubmit(editGroup),
+          canSave: () => Form2.canSubmit(editGroup) && nameValid(),
           save: () => submit(new Event("submit")),
           reset: () => Form2.reset(editGroup, onReset),
         }}
-      />
-      <Column>
-        <CategoryButton
-          action="chevron"
-          icon={<Symbol size={20}>content_copy</Symbol>}
-          onClick={() => navigator.clipboard.writeText(`${props.roleId}`)}
-        >
-          <Trans>Copy role ID</Trans>
-        </CategoryButton>
-        <CategoryButton
-          action="chevron"
-          icon={<Symbol size={20}>delete</Symbol>}
-          onClick={() =>
-            openModal({
-              type: "delete_role",
-              role: role(),
-              cb: () => navigate("roles"),
-            })
-          }
-        >
-          <Trans>Delete Role</Trans>
-        </CategoryButton>
-      </Column>
-    </Column>
+      >
+        <SettingsSection list title={<Trans>Appearance</Trans>}>
+          <SwitchRow
+            title={<Trans>Hoist Role</Trans>}
+            description={
+              <Trans>
+                Display users with this role separately in the member list
+              </Trans>
+            }
+            checked={editGroup.controls.hoist.value}
+            onChange={setHoist}
+          />
+          <div class={iconField}>
+            <Form2.FileInput
+              control={editGroup.controls.icon}
+              accept="image/*"
+              label={t`Role Icon`}
+              imageJustify={false}
+              maxSize={instance.limits().file_upload_size_limits["icons"]}
+              process={cropProcess({
+                ratio: 1,
+                ratioLabel: t`Square`,
+                openModal,
+                allowModeToggle: false,
+                dialogTitle: t`Crop Role Icon`,
+              })}
+            />
+          </div>
+        </SettingsSection>
+
+        <div class={actions}>
+          <button
+            type="button"
+            class={ghostButton}
+            onClick={() => navigator.clipboard.writeText(`${props.roleId}`)}
+          >
+            <Symbol size={18}>content_copy</Symbol>
+            <Trans>Copy role ID</Trans>
+          </button>
+          <button
+            type="button"
+            class={ghostButton}
+            data-danger="true"
+            onClick={() =>
+              openModal({
+                type: "delete_role",
+                role: role(),
+                cb: () => props.onDeleted?.(),
+              })
+            }
+          >
+            <Symbol size={18}>delete</Symbol>
+            <Trans>Delete Role</Trans>
+          </button>
+        </div>
+      </ChannelPermissionsEditor>
+    </>
   );
 }
 
-export const Divider = styled("div", {
-  base: {
-    height: "1px",
-    margin: "var(--gap-sm) 0",
-    background: "var(--md-sys-color-outline-variant)",
-  },
+const errorText = css({
+  marginTop: "8px",
+  fontSize: "12px",
+  color: "var(--md-sys-color-error)",
 });
 
-const RoleColourControls = styled("div", {
-  base: {
-    width: "100%",
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "stretch",
-    gap: "var(--gap-lg)",
-  },
+const iconField = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "6px",
+  paddingTop: "12px",
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
 });
 
-const ColourPreview = styled("div", {
-  base: {
-    width: "220px",
-    maxWidth: "100%",
-    flex: "0 1 220px",
-    display: "grid",
-    gridTemplateRows: "auto repeat(2, minmax(0, 1fr))",
-    gap: "var(--gap-md)",
-  },
-});
-
-const PreviewSurface = styled("div", {
-  base: {
-    minHeight: "72px",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    padding: "var(--gap-md)",
-    paddingInline: "var(--gap-l)",
-    border: "1px solid",
-    borderRadius: "var(--borderRadius-md)",
-  },
-});
-
-const PreviewMessage = styled("div", {
-  base: {
-    minWidth: 0,
-    display: "flex",
-    alignItems: "center",
-    gap: "var(--gap-md)",
-  },
-});
-
-const PreviewAvatar = styled("span", {
-  base: {
-    width: "28px",
-    height: "28px",
-    flexShrink: 0,
-    borderRadius: "50%",
-  },
-});
-
-const PreviewMessageContent = styled("div", {
-  base: {
-    minWidth: 0,
-    display: "flex",
-    flexDirection: "column",
-  },
-});
-
-const PreviewUsername = styled("span", {
-  base: {
-    overflow: "hidden",
-    whiteSpace: "nowrap",
-    textOverflow: "ellipsis",
-    ...typography.raw({ class: "label", size: "large" }),
-  },
-});
-
-const PreviewBody = styled("span", {
-  base: {
-    ...typography.raw({ class: "_messages" }),
-  },
+const actions = css({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "8px",
+  // line the button text up with the column edge
+  marginInline: "-14px",
 });
