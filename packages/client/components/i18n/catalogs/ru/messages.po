@@ -5348,11 +5348,13 @@ msgstr "Название, иконку и баннер можно поменят
 
 msgid "Channel Type"
 msgstr "Тип канала"
+
 msgid "Bots are not verified by Stoat."
 msgstr "Stoat не проверяет ботов."
 
 msgid "The bot will not be granted any permissions."
 msgstr "Бот не получит никаких прав."
+
 msgid "Crop mode"
 msgstr "Режим обрезки"
 
