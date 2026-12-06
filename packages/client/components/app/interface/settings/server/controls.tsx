@@ -5,6 +5,8 @@ import { css } from "styled-system/css";
 
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
+import { phoneRow } from "../user/voice/controls";
+
 /**
  * zz: role list / role editor controls from the ServerSettings mockup
  */
@@ -40,6 +42,17 @@ export const listColumn = css({
     gap: "4px",
   },
   _tablet: { width: "auto" },
+  // zz: phone: the roles form one grouped card (MobileSettings mockup)
+  _phone: {
+    gap: 0,
+    "& > [data-drop-zone]": { gap: 0 },
+    // the drop zone's last row runs on into "All members"
+    "& > [data-drop-zone]:has(+ [data-row]) > [data-row]:last-child": {
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0,
+      borderBottom: "1px solid var(--md-sys-color-surface-container-highest)",
+    },
+  },
 });
 
 export const editorColumn = css({
@@ -90,7 +103,7 @@ export function RoleRow(
   const { t } = useLingui();
 
   return (
-    <div class={roleRowWrap} {...rest}>
+    <div class={`${roleRowWrap} ${phoneRow}`} data-row="flush" {...rest}>
       <Show when={local.dragHandle}>
         <span
           class={dragHandle}
@@ -150,6 +163,7 @@ export const textInput = css({
     borderColor:
       "color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))",
   },
+  _phone: { height: "44px", borderRadius: "10px", fontSize: "15px" },
 });
 
 /**
@@ -251,7 +265,11 @@ export function PermissionRow(props: {
   const { t } = useLingui();
 
   return (
-    <div class={permissionRow} data-disabled={props.disabled}>
+    <div
+      class={`${permissionRow} ${phoneRow}`}
+      data-row="flush"
+      data-disabled={props.disabled}
+    >
       <Switch
         fallback={
           <>
@@ -384,7 +402,7 @@ export function UnsavedBar(props: {
       </span>
       <button
         type="button"
-        class={ghostButton}
+        class={`${ghostButton} ${unsavedButton}`}
         disabled={props.pending}
         onClick={() => props.onReset()}
       >
@@ -392,7 +410,7 @@ export function UnsavedBar(props: {
       </button>
       <button
         type="button"
-        class={primaryButton}
+        class={`${primaryButton} ${unsavedButton}`}
         disabled={props.pending || !props.canSave}
         onClick={() => props.onSave()}
       >
@@ -455,12 +473,32 @@ const newRole = css({
     color: "var(--md-sys-color-on-surface)",
     borderColor: "var(--md-sys-color-outline)",
   },
+  _phone: {
+    height: "44px",
+    marginBottom: "8px",
+    borderRadius: "10px",
+    fontSize: "15px",
+  },
 });
 
 const roleRowWrap = css({
   position: "relative",
   "&:hover > [aria-label=drag-handle], & > [aria-label=drag-handle]:focus-visible":
     { opacity: 1 },
+  // zz: phone: the draggable roles and "All members" make one card, though
+  // the drop zone splits them into two runs of rows
+  _phone: {
+    "&:has(> button[aria-pressed=true])": {
+      background: "var(--md-sys-color-surface-container-highest)",
+    },
+    // [data-row] again to outweigh phoneRow's first-of-run corners;
+    // panda only types selectors that start or end with "&"
+    // @ts-expect-error parent selector
+    "[data-drop-zone]:has(> [data-row]) + &[data-row]": {
+      borderTopLeftRadius: 0,
+      borderTopRightRadius: 0,
+    },
+  },
 });
 
 const dragHandle = css({
@@ -497,6 +535,16 @@ const roleRow = css({
   },
   "&[aria-pressed=true]": {
     background: "var(--md-sys-color-surface-container-highest)",
+  },
+  // zz: phone: a 52px card row; the wrap draws the card
+  _phone: {
+    height: "52px",
+    gap: "12px",
+    padding: 0,
+    borderRadius: 0,
+    fontSize: "15px",
+    "&:hover": { background: "transparent" },
+    "&[aria-pressed=true]": { background: "transparent" },
   },
 });
 
@@ -592,6 +640,11 @@ const permissionHeading = css({
   textTransform: "uppercase",
   color: "var(--md-sys-color-on-surface-variant)",
   "&:not(:first-child)": { marginTop: "26px" },
+  // zz: MobileSettings mockup group title over a card of rows
+  _phone: {
+    margin: "0 4px 8px",
+    "&:not(:first-child)": { marginTop: "22px" },
+  },
 });
 
 const permissionRow = css({
@@ -618,6 +671,7 @@ const permissionButton = css({
   lineHeight: "normal",
   cursor: "pointer",
   "&:disabled, &[data-static]": { cursor: "default" },
+  _phone: { gap: "14px", minHeight: "60px", paddingBlock: "8px" },
 });
 
 const permissionText = css({
@@ -628,7 +682,11 @@ const permissionText = css({
   minWidth: 0,
 });
 
-const permissionTitle = css({ fontSize: "14px", fontWeight: 500 });
+const permissionTitle = css({
+  fontSize: "14px",
+  fontWeight: 500,
+  _phone: { fontSize: "15px", fontWeight: 400 },
+});
 
 const permissionDescription = css({
   fontSize: "12px",
@@ -648,6 +706,13 @@ const track = css({
     left: "19px",
     background: "var(--md-sys-color-on-primary)",
   },
+  // zz: MobileSettings mockup switch: 48x28, 22px knob
+  _phone: {
+    width: "48px",
+    height: "28px",
+    borderRadius: "14px",
+    "&[data-on=true] > span": { left: "23px" },
+  },
 });
 
 const knob = css({
@@ -659,10 +724,15 @@ const knob = css({
   borderRadius: "50%",
   background: "var(--md-sys-color-on-surface-variant)",
   transition: "left var(--transitions-fast)",
+  _phone: { width: "22px", height: "22px" },
 });
 
 /** keeps room in the row for the absolutely placed deny toggle */
-const denySpacer = css({ width: "28px", flexShrink: 0 });
+const denySpacer = css({
+  width: "28px",
+  flexShrink: 0,
+  _phone: { width: "32px" },
+});
 
 const denyButton = css({
   position: "absolute",
@@ -693,6 +763,8 @@ const denyButton = css({
   },
   "&:disabled": { cursor: "default" },
   "@media (hover: none)": { opacity: 1 },
+  // phone: row padding (14px) + track (48px) + gap (14px)
+  _phone: { right: "76px", width: "32px", height: "32px" },
 });
 
 const segmented = css({
@@ -703,11 +775,14 @@ const segmented = css({
   borderRadius: "8px",
   border: "1px solid #3a3d44",
   background: "var(--md-sys-color-surface-container-lowest)",
+  _phone: { borderRadius: "10px" },
 });
 
 const segment = css({
   width: "30px",
   height: "24px",
+  // zz: phone: bigger touch targets
+  _phone: { width: "36px", height: "32px", borderRadius: "8px" },
   display: "grid",
   placeItems: "center",
   padding: 0,
@@ -750,9 +825,23 @@ const unsavedBar = css({
   color: "var(--md-sys-color-on-surface)",
   "&[data-span=true]": { marginInlineStart: "-264px" },
   _tablet: { "&[data-span=true]": { marginInlineStart: "0px" } },
+  // zz: phone: full width over the bottom inset, 13px text that wraps
+  _phone: {
+    bottom: "calc(12px + var(--inset-bottom))",
+    marginTop: "16px",
+    gap: "6px",
+    padding: "8px 8px 8px 14px",
+    borderRadius: "14px",
+    fontSize: "13px",
+  },
 });
 
 const unsavedText = css({ flexGrow: 1, minWidth: 0 });
+
+// zz: phone: unsaved bar buttons stay on one line
+const unsavedButton = css({
+  _phone: { flexShrink: 0, height: "40px", borderRadius: "10px" },
+});
 
 /* ------------------------------------------------------------------ */
 /* zz: rows and fields for the other server settings pages            */
@@ -769,7 +858,7 @@ export function EntityRow(props: {
   trailing?: JSX.Element;
 }) {
   return (
-    <div class={entityRow}>
+    <div class={`${entityRow} ${phoneRow}`} data-row>
       <span class={entityMedia}>{props.media}</span>
       <span class={entityText}>
         <span class={entityTitle}>{props.title}</span>
@@ -834,6 +923,7 @@ const entityText = css({
 const entityTitle = css({
   fontSize: "14px",
   fontWeight: 500,
+  _phone: { fontSize: "15px", fontWeight: 400 },
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
@@ -872,6 +962,7 @@ const textArea = css({
   lineHeight: 1.45,
   outline: 0,
   resize: "vertical",
+  _phone: { borderRadius: "10px", fontSize: "15px" },
   "&:focus-visible": {
     borderColor:
       "color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))",

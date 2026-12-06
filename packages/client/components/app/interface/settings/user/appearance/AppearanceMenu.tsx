@@ -373,13 +373,14 @@ const preview = css({
   borderRadius: "12px",
   background: "var(--md-sys-color-surface-container-lowest)",
   border: "1px solid var(--md-sys-color-outline-variant)",
+  _phone: { borderRadius: "14px" },
 });
 
 const shapeGroup = css({
   display: "grid",
   gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
   gap: "12px",
-  _phone: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
+  _phone: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" },
 });
 
 // same frame as a ChoiceGroup option, with the shape on top
@@ -400,6 +401,17 @@ const shapeChoice = css({
   "&[aria-checked=true]": {
     borderColor: "var(--md-sys-color-primary)",
     background: "#2a2416",
+  },
+  // zz: phone: tiles like the ChoiceGroup options there
+  _phone: {
+    borderRadius: "14px",
+    borderColor: "transparent",
+    background: "var(--md-sys-color-surface-container-high)",
+    "&:hover": { background: "var(--md-sys-color-surface-container-high)" },
+    "&[aria-checked=true]": {
+      borderColor: "var(--md-sys-color-primary)",
+      background: "#2a2416",
+    },
   },
 });
 

@@ -390,4 +390,5 @@ const sections = css({
   display: "flex",
   flexDirection: "column",
   gap: "26px",
+  _phone: { gap: "22px" },
 });

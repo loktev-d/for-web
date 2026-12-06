@@ -74,6 +74,11 @@ const box = css({
   borderRadius: "12px",
   background: "var(--md-sys-color-surface-container-lowest)",
   overflow: "hidden",
+  // zz: phone: a grouped card like the rest (MobileSettings mockup)
+  _phone: {
+    borderRadius: "14px",
+    background: "var(--md-sys-color-surface-container-high)",
+  },
 });
 
 const banner = css({
@@ -102,6 +107,7 @@ const avatarRing = css({
   display: "flex",
   padding: "5px",
   background: "var(--md-sys-color-surface-container-lowest)",
+  _phone: { background: "var(--md-sys-color-surface-container-high)" },
 });
 
 const names = css({

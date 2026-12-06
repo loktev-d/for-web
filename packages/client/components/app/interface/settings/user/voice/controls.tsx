@@ -89,7 +89,9 @@ export function SwitchRow(props: {
     <button
       type="button"
       role="switch"
-      class={switchRow}
+      class={`${switchRow} ${phoneRow}`}
+      data-row
+      data-desc={!!props.description}
       aria-checked={props.checked}
       onClick={() => props.onChange(!props.checked)}
     >
@@ -112,6 +114,44 @@ const section = css({
   gap: "12px",
   "&[data-list=true]": { gap: "2px" },
   "&[data-list=true] > h2": { marginBottom: "8px" },
+  // zz: MobileSettings mockup: title 8px over its card, rows of a run touch
+  _phone: {
+    gap: 0,
+    "&[data-list=true]": { gap: 0 },
+    "&[data-list=true] > h2": { marginBottom: 0 },
+    "& > * + *": { marginTop: "12px" },
+    "& > h2 + *": { marginTop: "8px" },
+    "& > [data-row] + [data-row]": { marginTop: 0 },
+  },
+});
+
+/**
+ * zz: phone rows (MobileSettings mockup): rows that follow each other form
+ * one grouped card, radius 14 on surface-container-high, 52px rows (60px
+ * with a description) padded 14px, 1px dividers between them. Rows carry
+ * `data-row` for this; the last row of a run drops its divider.
+ */
+export const phoneRow = css({
+  _phone: {
+    boxSizing: "border-box",
+    minHeight: "52px",
+    paddingInline: "14px",
+    paddingBlock: "8px",
+    background: "var(--md-sys-color-surface-container-high)",
+    borderBottom: "1px solid var(--md-sys-color-surface-container-highest)",
+    "&[data-desc=true]": { minHeight: "60px" },
+    // rows with their own vertical padding inside
+    "&[data-row=flush]": { paddingBlock: 0 },
+    "&:not([data-row] + [data-row])": {
+      borderTopLeftRadius: "14px",
+      borderTopRightRadius: "14px",
+    },
+    "&:not(:has(+ [data-row]))": {
+      borderBottomLeftRadius: "14px",
+      borderBottomRightRadius: "14px",
+      borderBottom: 0,
+    },
+  },
 });
 
 const sectionTitle = css({
@@ -121,13 +161,55 @@ const sectionTitle = css({
   letterSpacing: "0.06em",
   textTransform: "uppercase",
   color: "var(--md-sys-color-on-surface-variant)",
+  _phone: { marginInline: "4px" },
 });
 
 const grid = css({
   display: "grid",
   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   gap: "12px",
-  _phone: { gridTemplateColumns: "minmax(0, 1fr)" },
+  _phone: {
+    gridTemplateColumns: "minmax(0, 1fr)",
+    // zz: labelled fields become one grouped card; a select sits right of
+    // its label, as the mockup's "device" row
+    "&:has(> label)": {
+      gap: 0,
+      borderRadius: "14px",
+      overflow: "hidden",
+      background: "var(--md-sys-color-surface-container-high)",
+    },
+    "&:has(> label) > *": {
+      padding: "12px 14px",
+      borderBottom: "1px solid var(--md-sys-color-surface-container-highest)",
+    },
+    "&:has(> label) > *:last-child": { borderBottom: 0 },
+    "&:has(> label) > label:has(select)": {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: "12px",
+      minHeight: "52px",
+      boxSizing: "border-box",
+      paddingBlock: "4px",
+      fontSize: "15px",
+      color: "var(--md-sys-color-on-surface)",
+    },
+    "&:has(> label) > label:has(select) > *": {
+      flexShrink: 1,
+      minWidth: 0,
+      maxWidth: "60%",
+    },
+    "&:has(> label) > label select": {
+      height: "44px",
+      padding: 0,
+      border: 0,
+      background: "transparent",
+      color: "var(--md-sys-color-on-surface-variant)",
+      fontSize: "15px",
+      textAlign: "right",
+      textOverflow: "ellipsis",
+    },
+  },
 });
 
 const field = css({
@@ -143,6 +225,7 @@ const select = css({
   height: "40px",
   padding: "0 10px",
   borderRadius: "8px",
+  _phone: { height: "44px", borderRadius: "10px", fontSize: "15px" },
   border: "1px solid var(--md-sys-color-outline-variant)",
   background: "var(--md-sys-color-surface-container-lowest)",
   color: "var(--md-sys-color-on-surface)",
@@ -159,6 +242,7 @@ const select = css({
 const range = css({
   height: "40px",
   margin: 0,
+  _phone: { height: "32px" },
   accentColor: "var(--md-sys-color-primary)",
   cursor: "pointer",
 });
@@ -177,6 +261,7 @@ const switchRow = css({
   // mockup rows use the browser's normal line height
   lineHeight: "normal",
   cursor: "pointer",
+  _phone: { gap: "14px" },
 });
 
 const switchText = css({
@@ -187,7 +272,12 @@ const switchText = css({
   minWidth: 0,
 });
 
-const switchTitle = css({ fontSize: "14px", fontWeight: 500 });
+const switchTitle = css({
+  fontSize: "14px",
+  fontWeight: 500,
+  // zz: MobileSettings mockup row labels: 15px, regular
+  _phone: { fontSize: "15px", fontWeight: 400 },
+});
 
 const switchDescription = css({
   fontSize: "12px",
@@ -207,6 +297,13 @@ const track = css({
     left: "19px",
     background: "var(--md-sys-color-on-primary)",
   },
+  // zz: MobileSettings mockup switch: 48x28, 22px knob
+  _phone: {
+    width: "48px",
+    height: "28px",
+    borderRadius: "14px",
+    "&[data-on=true] > span": { left: "23px" },
+  },
 });
 
 const knob = css({
@@ -218,6 +315,7 @@ const knob = css({
   borderRadius: "50%",
   background: "var(--md-sys-color-on-surface-variant)",
   transition: "left var(--transitions-fast)",
+  _phone: { width: "22px", height: "22px" },
 });
 
 /* ------------------------------------------------------------------ */
@@ -317,7 +415,7 @@ export function RowText(props: {
   description?: JSX.Element;
 }) {
   return (
-    <span class={switchText}>
+    <span class={switchText} data-text>
       <span class={switchTitle}>{props.title}</span>
       {props.description && (
         <span class={switchDescription}>{props.description}</span>
@@ -354,10 +452,23 @@ export function ListRow(props: {
   );
 
   return (
-    <Show when={props.onClick} fallback={<div class={listRow}>{inner()}</div>}>
+    <Show
+      when={props.onClick}
+      fallback={
+        <div
+          class={`${listRow} ${phoneRow}`}
+          data-row
+          data-desc={!!props.description}
+        >
+          {inner()}
+        </div>
+      }
+    >
       <button
         type="button"
-        class={listRow}
+        class={`${listRow} ${phoneRow}`}
+        data-row
+        data-desc={!!props.description}
         data-clickable
         disabled={props.disabled}
         onClick={() => props.onClick?.()}
@@ -408,6 +519,7 @@ export function ChoiceGroup<T extends string>(props: {
       role="radiogroup"
       aria-label={props.label}
       class={choiceGroup}
+      data-compact={compact()}
       style={{
         "grid-template-columns": `repeat(${props.columns ?? 2}, minmax(0, 1fr))`,
       }}
@@ -463,6 +575,8 @@ const page = css({
   display: "flex",
   flexDirection: "column",
   gap: "26px",
+  // zz: MobileSettings mockup: 22px between groups
+  _phone: { gap: "22px" },
 });
 
 const textInput = css({
@@ -483,6 +597,7 @@ const textInput = css({
   },
   "&:user-invalid": { borderColor: "var(--md-sys-color-error)" },
   "&:disabled": { opacity: 0.5 },
+  _phone: { height: "44px", borderRadius: "10px", fontSize: "15px" },
 });
 
 const actionButton = css({
@@ -526,6 +641,12 @@ const actionButton = css({
     padding: "0 14px",
     fontSize: "13px",
   },
+  // zz: MobileSettings mockup button: 44px, radius 10
+  _phone: {
+    height: "44px",
+    borderRadius: "10px",
+    "&[data-size=sm]": { height: "36px", borderRadius: "10px" },
+  },
 });
 
 const iconAction = css({
@@ -543,6 +664,7 @@ const iconAction = css({
   cursor: "pointer",
   "&:hover:not(:disabled)": { color: "var(--md-sys-color-on-surface)" },
   "&:disabled": { opacity: 0.5, cursor: "default" },
+  _phone: { width: "36px", height: "36px", borderRadius: "10px" },
 });
 
 const buttonRow = css({
@@ -550,6 +672,8 @@ const buttonRow = css({
   flexWrap: "wrap",
   alignItems: "center",
   gap: "10px",
+  // zz: phone: buttons share the row, wrapping as they need
+  _phone: { "& > button": { flexGrow: 1 } },
 });
 
 const hint = css({
@@ -568,6 +692,11 @@ const card = css({
   padding: "14px",
   borderRadius: "12px",
   background: "var(--md-sys-color-surface-container)",
+  // zz: MobileSettings mockup grouped card
+  _phone: {
+    borderRadius: "14px",
+    background: "var(--md-sys-color-surface-container-high)",
+  },
 });
 
 const listRow = css({
@@ -584,6 +713,15 @@ const listRow = css({
   lineHeight: "normal",
   "&[data-clickable]": { cursor: "pointer" },
   "&[data-clickable]:disabled": { opacity: 0.5, cursor: "default" },
+  // zz: phone: trailing buttons that leave the text under 150px drop to
+  // their own line, on the right
+  _phone: {
+    flexWrap: "wrap",
+    columnGap: "14px",
+    rowGap: "8px",
+    "& > [data-text]": { flexBasis: "150px" },
+    "& > [data-text] + *": { marginLeft: "auto" },
+  },
 });
 
 const rowIcon = css({
@@ -622,7 +760,14 @@ const toggleButton = css({
 const choiceGroup = css({
   display: "grid",
   gap: "12px",
-  _phone: { gridTemplateColumns: "minmax(0, 1fr) !important" },
+  _phone: {
+    gap: "8px",
+    gridTemplateColumns: "minmax(0, 1fr) !important",
+    // zz: short options without descriptions fit two to a line
+    "&[data-compact=true]": {
+      gridTemplateColumns: "repeat(2, minmax(0, 1fr)) !important",
+    },
+  },
 });
 
 const choice = css({
@@ -652,6 +797,18 @@ const choice = css({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: "8px",
+  },
+  // zz: phone: options are grouped-card tiles, 44px when compact
+  _phone: {
+    borderRadius: "14px",
+    borderColor: "transparent",
+    background: "var(--md-sys-color-surface-container-high)",
+    fontSize: "15px",
+    "&[data-compact=true]": { height: "44px", borderRadius: "10px" },
+    "&[aria-checked=true]": {
+      borderColor: "var(--md-sys-color-primary)",
+      background: "#2a2416",
+    },
   },
 });
 

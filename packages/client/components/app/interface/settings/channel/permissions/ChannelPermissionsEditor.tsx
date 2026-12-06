@@ -567,6 +567,8 @@ const editor = css({
   display: "flex",
   flexDirection: "column",
   gap: "26px",
+  // zz: MobileSettings mockup: 22px between groups
+  _phone: { gap: "22px" },
 });
 
 const list = css({

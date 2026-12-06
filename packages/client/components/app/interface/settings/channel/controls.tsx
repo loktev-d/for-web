@@ -71,6 +71,7 @@ const textArea = css({
   },
   "&:user-invalid": { borderColor: "var(--md-sys-color-error)" },
   "&:disabled": { opacity: 0.5 },
+  _phone: { minHeight: "44px", borderRadius: "10px", fontSize: "15px" },
 });
 
 // same label look as Field: 13px, 6px above the control
@@ -92,6 +93,8 @@ const listCard = css({
   "& > *:last-child": { borderBottom: 0 },
   // ListRow's picture slot is 40px; avatars here are 32px
   "& [data-bare=true]": { width: "32px", height: "32px" },
+  // zz: phone: the rows draw the grouped card themselves
+  _phone: { padding: 0, borderRadius: 0, background: "transparent" },
 });
 
 const inputRow = css({
