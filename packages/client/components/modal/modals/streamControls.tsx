@@ -110,9 +110,6 @@ export function StreamDialog(props: {
         {props.children}
 
         <div class={footer}>
-          <span class={note}>
-            <Trans>H.264 video, usually encoded by the graphics card</Trans>
-          </span>
           <button
             type="button"
             class={secondaryButton}
@@ -284,12 +281,6 @@ const footer = css({
   padding: "16px 20px 18px",
 });
 
-const note = css({
-  fontSize: "12px",
-  color: "var(--md-sys-color-outline)",
-  marginRight: "auto",
-});
-
 const baseButton = {
   height: "40px",
   border: 0,
@@ -301,6 +292,7 @@ const baseButton = {
 
 const secondaryButton = css({
   ...baseButton,
+  marginLeft: "auto",
   paddingInline: "16px",
   color: "var(--md-sys-color-on-surface)",
   background: "var(--md-sys-color-surface-container-highest)",

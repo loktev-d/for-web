@@ -21,8 +21,7 @@ export type ScreenShareQualityName =
   | "low"
   | "low60"
   | "high"
-  | "high60"
-  | "text";
+  | "high60";
 
 /**
  * Array of available screen share quality names.
@@ -32,7 +31,6 @@ export const ScreenShareQualityNames: ScreenShareQualityName[] = [
   "low60",
   "high",
   "high60",
-  "text",
 ];
 
 export interface TypeVoice {

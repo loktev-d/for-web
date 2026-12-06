@@ -104,7 +104,6 @@ export function DevelopmentPage() {
               { name: "low60", fullName: "720p 60FPS" },
               { name: "high", fullName: "1080p 30FPS" },
               { name: "high60", fullName: "1080p 60FPS" },
-              { name: "text", fullName: "Source 5FPS" },
             ],
             sources: [
               { idx: 0, name: "Europa Universalis IV", isFullScreen: false },
