@@ -21,6 +21,8 @@ export interface DialogAction {
   text: JSX.Element;
   onClick?: () => void | Promise<unknown> | true | false;
   isDisabled?: boolean;
+  /** zz: red button for destructive actions (Overlays mockup "Удалить") */
+  danger?: boolean;
 }
 
 type Props = DialogProps & {
@@ -192,6 +194,7 @@ export function Dialog(props: Props) {
                             !!action.onClick &&
                             index() === props.actions!.length - 1
                           }
+                          data-danger={!!action.danger}
                           disabled={action.isDisabled || props.isDisabled}
                           onClick={() => {
                             if (action.isDisabled) return;
@@ -491,6 +494,11 @@ const dialogButton = css({
     fontWeight: 600,
     color: "var(--md-sys-color-on-primary)",
     background: "var(--md-sys-color-primary)",
+  },
+  "&[data-danger=true]": {
+    fontWeight: 600,
+    color: "#fff",
+    background: "#e5484d",
   },
   _phone: { height: "44px", borderRadius: "10px" },
 });
