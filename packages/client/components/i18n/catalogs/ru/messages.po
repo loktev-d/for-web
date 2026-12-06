@@ -5313,3 +5313,17 @@ msgstr "Показать ещё"
 
 msgid "Unknown User"
 msgstr "Неизвестный пользователь"
+msgid "Age restriction"
+msgstr "Возрастное ограничение"
+
+msgid "Webhook URL"
+msgstr "URL вебхука"
+
+msgid "Copy"
+msgstr "Скопировать"
+
+msgid "Webhook URL copied to clipboard"
+msgstr "URL вебхука скопирован в буфер обмена"
+
+msgid "Delete webhook"
+msgstr "Удалить вебхук"
