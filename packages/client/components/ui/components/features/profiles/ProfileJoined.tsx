@@ -27,7 +27,9 @@ export function ProfileJoined(props: { user: User; member?: ServerMember }) {
           timeLocale()[1]
             .formats.L?.replace("MM", "MMM")
             .replaceAll("/", " ")
-            .replaceAll("-", " "),
+            .replaceAll("-", " ")
+            // zz: "DD.MM.YYYY" locales (ru, de) - MMM already ends with "."
+            .replaceAll(".", " "),
         )}
       </Text>
       <Show when={props.member}>
@@ -40,7 +42,9 @@ export function ProfileJoined(props: { user: User; member?: ServerMember }) {
             timeLocale()[1]
               .formats.L?.replace("MM", "MMM")
               .replaceAll("/", " ")
-              .replaceAll("-", " "),
+              .replaceAll("-", " ")
+              // zz: "DD.MM.YYYY" locales (ru, de) - MMM already ends with "."
+              .replaceAll(".", " "),
           )}
         </Text>
       </Show>
