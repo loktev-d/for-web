@@ -216,6 +216,9 @@ export function UserProfileModal(
 }
 
 const frame = css({
+  // clip the banner to the dialog corners (14px minus the 1px hairline)
+  borderRadius: "13px",
+  overflow: "hidden",
   display: "flex",
   flexDirection: "column",
   color: "var(--md-sys-color-on-surface)",

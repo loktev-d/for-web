@@ -479,7 +479,7 @@ const heroRow = css({
   gap: "16px",
   padding: "0 16px",
   marginTop: "-38px",
-  "&[data-full=true]": { padding: "0 28px", marginTop: "-56px" },
+  "&[data-full=true]": { padding: "0 28px", marginTop: "-40px" },
 });
 
 const ring = css({
@@ -506,7 +506,7 @@ const nameBlock = css({
   gap: "2px",
   minWidth: 0,
   padding: "10px 16px 0",
-  "&[data-full=true]": { padding: "0 0 8px", flexGrow: 1 },
+  "&[data-full=true]": { padding: "0 0 4px", flexGrow: 1 },
 });
 
 const displayName = css({
