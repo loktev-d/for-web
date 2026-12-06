@@ -19,152 +19,152 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
   const { limits } = useInstance();
 
   // zz: the full call view uses the Call mockup toolbar
-  if (props.size === "sm") return <CallToolbar />;
-
   return (
-    <Actions>
-      <Show when={props.size === "xs"}>
+    <Show when={props.size === "xs"} fallback={<CallToolbar />}>
+      <Actions>
+        <Show when={props.size === "xs"}>
+          <IconButton
+            variant="standard"
+            size={props.size}
+            onPress={() => {
+              navigate(voice.channel()?.path ?? "");
+              state.appDrawer()?.setShown(true);
+            }}
+            use:floating={{
+              tooltip: {
+                placement: "top",
+                content: t`Return to voice channel`,
+              },
+            }}
+          >
+            <Symbol>arrow_top_left</Symbol>
+          </IconButton>
+        </Show>
+        <Show when={props.size !== "xs" && voice.layout() === "collapsed"}>
+          <IconButton
+            variant="standard"
+            size={props.size}
+            onPress={() => voice.toggleLayout("collapsed")}
+            use:floating={{
+              tooltip: {
+                placement: "top",
+                content: t`Restore call window`,
+              },
+            }}
+          >
+            <Symbol>unfold_more</Symbol>
+          </IconButton>
+        </Show>
         <IconButton
-          variant="standard"
           size={props.size}
+          variant="filled"
+          // zz: neutral while talking, red tint when muted
+          selected={false}
+          style={voice.microphone() ? undefined : MUTED}
+          onPress={() => voice.toggleMute()}
+          use:floating={{
+            tooltip: {
+              placement: "top",
+              content: voice.speakingPermission
+                ? voice.microphone()
+                  ? t`Mute`
+                  : t`Unmute`
+                : t`Missing permission`,
+            },
+          }}
+          isDisabled={!voice.speakingPermission}
+        >
+          <Show when={voice.microphone()} fallback={<Symbol>mic_off</Symbol>}>
+            <Symbol>mic</Symbol>
+          </Show>
+        </IconButton>
+        <IconButton
+          size={props.size}
+          variant="filled"
+          selected={false}
+          style={voice.deafen() || !voice.listenPermission ? MUTED : undefined}
+          onPress={() => voice.toggleDeafen()}
+          use:floating={{
+            tooltip: {
+              placement: "top",
+              content: voice.listenPermission
+                ? voice.deafen()
+                  ? t`Undeafen`
+                  : t`Deafen`
+                : t`Missing permission`,
+            },
+          }}
+          isDisabled={!voice.listenPermission}
+        >
+          <Show
+            when={voice.deafen() || !voice.listenPermission}
+            fallback={<Symbol>headset</Symbol>}
+          >
+            <Symbol>headset_off</Symbol>
+          </Show>
+        </IconButton>
+        <IconButton
+          size={props.size}
+          selected={limits().video && voice.video()}
+          variant="filled"
           onPress={() => {
-            navigate(voice.channel()?.path ?? "");
-            state.appDrawer()?.setShown(true);
+            if (limits().video) voice.toggleCamera();
           }}
           use:floating={{
             tooltip: {
               placement: "top",
-              content: t`Return to voice channel`,
+              content: limits().video
+                ? voice.video()
+                  ? t`Stop camera`
+                  : t`Start camera`
+                : t`Coming soon! 👀`,
             },
           }}
+          isDisabled={!limits().video}
         >
-          <Symbol>arrow_top_left</Symbol>
+          <Symbol>camera_video</Symbol>
         </IconButton>
-      </Show>
-      <Show when={props.size !== "xs" && voice.layout() === "collapsed"}>
         <IconButton
-          variant="standard"
           size={props.size}
-          onPress={() => voice.toggleLayout("collapsed")}
+          variant="filled"
+          selected={limits().video && voice.screenshare()}
+          onPress={() => {
+            if (limits().video) voice.toggleScreenshare();
+          }}
           use:floating={{
             tooltip: {
               placement: "top",
-              content: t`Restore call window`,
+              content: limits().video
+                ? voice.screenshare()
+                  ? t`Stop sharing`
+                  : t`Share screen`
+                : t`Coming soon! 👀`,
+            },
+          }}
+          isDisabled={!limits().video}
+        >
+          <Show
+            when={!limits().video || voice.screenshare()}
+            fallback={<Symbol>stop_screen_share</Symbol>}
+          >
+            <Symbol>screen_share</Symbol>
+          </Show>
+        </IconButton>
+        <Button
+          size={props.size}
+          variant="_error"
+          onPress={() => voice.disconnect()}
+          use:floating={{
+            tooltip: {
+              placement: "top",
+              content: t`End call`,
             },
           }}
         >
-          <Symbol>unfold_more</Symbol>
-        </IconButton>
-      </Show>
-      <IconButton
-        size={props.size}
-        variant="filled"
-        // zz: neutral while talking, red tint when muted
-        selected={false}
-        style={voice.microphone() ? undefined : MUTED}
-        onPress={() => voice.toggleMute()}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: voice.speakingPermission
-              ? voice.microphone()
-                ? t`Mute`
-                : t`Unmute`
-              : t`Missing permission`,
-          },
-        }}
-        isDisabled={!voice.speakingPermission}
-      >
-        <Show when={voice.microphone()} fallback={<Symbol>mic_off</Symbol>}>
-          <Symbol>mic</Symbol>
-        </Show>
-      </IconButton>
-      <IconButton
-        size={props.size}
-        variant="filled"
-        selected={false}
-        style={voice.deafen() || !voice.listenPermission ? MUTED : undefined}
-        onPress={() => voice.toggleDeafen()}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: voice.listenPermission
-              ? voice.deafen()
-                ? t`Undeafen`
-                : t`Deafen`
-              : t`Missing permission`,
-          },
-        }}
-        isDisabled={!voice.listenPermission}
-      >
-        <Show
-          when={voice.deafen() || !voice.listenPermission}
-          fallback={<Symbol>headset</Symbol>}
-        >
-          <Symbol>headset_off</Symbol>
-        </Show>
-      </IconButton>
-      <IconButton
-        size={props.size}
-        selected={limits().video && voice.video()}
-        variant="filled"
-        onPress={() => {
-          if (limits().video) voice.toggleCamera();
-        }}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: limits().video
-              ? voice.video()
-                ? t`Stop camera`
-                : t`Start camera`
-              : t`Coming soon! 👀`,
-          },
-        }}
-        isDisabled={!limits().video}
-      >
-        <Symbol>camera_video</Symbol>
-      </IconButton>
-      <IconButton
-        size={props.size}
-        variant="filled"
-        selected={limits().video && voice.screenshare()}
-        onPress={() => {
-          if (limits().video) voice.toggleScreenshare();
-        }}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: limits().video
-              ? voice.screenshare()
-                ? t`Stop sharing`
-                : t`Share screen`
-              : t`Coming soon! 👀`,
-          },
-        }}
-        isDisabled={!limits().video}
-      >
-        <Show
-          when={!limits().video || voice.screenshare()}
-          fallback={<Symbol>stop_screen_share</Symbol>}
-        >
-          <Symbol>screen_share</Symbol>
-        </Show>
-      </IconButton>
-      <Button
-        size={props.size}
-        variant="_error"
-        onPress={() => voice.disconnect()}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: t`End call`,
-          },
-        }}
-      >
-        <Symbol>call_end</Symbol>
-      </Button>
-    </Actions>
+          <Symbol>call_end</Symbol>
+        </Button>
+      </Actions>
+    </Show>
   );
 }
 
