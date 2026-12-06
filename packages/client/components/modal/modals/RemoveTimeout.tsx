@@ -1,13 +1,19 @@
 import { Trans } from "@lingui/solid/macro";
 import { useMutation } from "@tanstack/solid-query";
 
-import { Avatar, Column, Dialog, DialogProps, Text } from "@revolt/ui";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+import { DialogBody, DialogTarget } from "./_target";
+
 /**
  * Remove a server member's timeout
+ *
+ * zz: member in a quote block; lifting a timeout is not destructive,
+ * so the action stays primary (amber)
  */
 export function RemoveTimeoutModal(
   props: DialogProps & Modals & { type: "remove_timeout" },
@@ -24,6 +30,7 @@ export function RemoveTimeoutModal(
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Remove Timeout</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Cancel</Trans> },
         {
@@ -33,15 +40,18 @@ export function RemoveTimeoutModal(
       ]}
       isDisabled={removeTimeout.isPending}
     >
-      <Column align>
-        <Avatar src={props.member.user?.animatedAvatarURL} size={64} />
-        <Text>
+      <DialogBody>
+        <DialogTarget
+          src={props.member.user?.animatedAvatarURL}
+          name={props.member.user?.username}
+        />
+        <DialogText>
           <Trans>
             {props.member.user?.username}'s timeout will be removed and they
             will be able to interact with the server again.
           </Trans>
-        </Text>
-      </Column>
+        </DialogText>
+      </DialogBody>
     </Dialog>
   );
 }

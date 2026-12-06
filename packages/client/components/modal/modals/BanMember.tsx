@@ -1,23 +1,25 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
-import { useDurationFormat } from "@revolt/i18n/durations";
 import {
-  Avatar,
-  Column,
-  Dialog,
-  DialogProps,
-  Form2,
-  MenuItem,
-  Text,
-} from "@revolt/ui";
+  SelectField,
+  TextInput,
+} from "@revolt/app/interface/settings/user/voice/controls";
+import { useDurationFormat } from "@revolt/i18n/durations";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm, DialogText } from "./_form";
+import { DialogTarget } from "./_target";
+
 /**
  * Ban a server member with reason
+ *
+ * zz: redesigned: member in a quote block, reason input, native select
+ * for the message history to delete; red Ban button
  */
 export function BanMemberModal(
   props: DialogProps & Modals & { type: "ban_member" },
@@ -26,32 +28,33 @@ export function BanMemberModal(
   const { showError } = useModals();
   const duration = useDurationFormat();
 
-  const group = createFormGroup({
-    reason: createFormControl(""),
-    deleteMessageSeconds: createFormControl("0"),
-  });
+  const [reason, setReason] = createSignal("");
+  const [deleteSeconds, setDeleteSeconds] = createSignal("0");
+  const [pending, setPending] = createSignal(false);
+
   async function onSubmit() {
+    if (pending()) return;
+    setPending(true);
     try {
       await props.member.ban({
-        reason: group.controls.reason.value,
-        delete_message_seconds: Number(
-          group.controls.deleteMessageSeconds.value,
-        ),
+        reason: reason(),
+        delete_message_seconds: Number(deleteSeconds()),
       });
 
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Ban Member</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Cancel</Trans> },
         {
@@ -60,40 +63,45 @@ export function BanMemberModal(
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: pending(),
+          danger: true,
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column align>
-          <Avatar src={props.member.user?.animatedAvatarURL} size={64} />
-          <Text>
-            <Trans>You are about to ban {props.member.user?.username}</Trans>
-          </Text>
-          <Form2.TextField
-            maxlength={1024}
-            counter
+      <DialogForm onSubmit={onSubmit}>
+        <DialogTarget
+          src={props.member.user?.animatedAvatarURL}
+          name={props.member.user?.username}
+        />
+        <DialogText>
+          <Trans>You are about to ban {props.member.user?.username}</Trans>
+        </DialogText>
+        <DialogField label={<Trans>Reason</Trans>}>
+          <TextInput
             name="reason"
-            control={group.controls.reason}
-            label={t`Reason`}
+            autofocus
+            maxlength={1024}
             placeholder={t`User broke a certain rule…`}
+            value={reason()}
+            onInput={(e) => setReason(e.currentTarget.value)}
           />
-          <Form2.Select
-            label={t`Delete Message History`}
-            control={group.controls.deleteMessageSeconds}
-          >
-            <MenuItem value="0">
-              <Trans>Don't delete messages</Trans>
-            </MenuItem>
-            <MenuItem value="3600">{duration({ hours: 1 })}</MenuItem>
-            <MenuItem value="21600">{duration({ hours: 6 })}</MenuItem>
-            <MenuItem value="86400">{duration({ days: 1 })}</MenuItem>
-            <MenuItem value="259200">{duration({ days: 3 })}</MenuItem>
-            <MenuItem value="604800">{duration({ days: 7 })}</MenuItem>
-          </Form2.Select>
-        </Column>
-      </form>
+        </DialogField>
+        <DialogField label={<Trans>Delete Message History</Trans>}>
+          <SelectField
+            value={deleteSeconds()}
+            onChange={setDeleteSeconds}
+            options={[
+              { value: "0", title: t`Don't delete messages` },
+              { value: "3600", title: duration({ hours: 1 }) },
+              { value: "21600", title: duration({ hours: 6 }) },
+              { value: "86400", title: duration({ days: 1 }) },
+              { value: "259200", title: duration({ days: 3 }) },
+              { value: "604800", title: duration({ days: 7 }) },
+            ]}
+          />
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }

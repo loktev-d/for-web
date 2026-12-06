@@ -7,6 +7,8 @@ import { Dialog, DialogProps } from "@revolt/ui";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogText } from "./_form";
+
 /**
  * Modal to delete a bot
  */
@@ -40,11 +42,14 @@ export function DeleteBotModal(
         {
           text: <Trans>Delete</Trans>,
           onClick: () => deleteBot.mutateAsync(),
+          danger: true,
         },
       ]}
       isDisabled={deleteBot.isPending}
     >
-      <Trans>Once it's deleted, there's no going back.</Trans>
+      <DialogText>
+        <Trans>Once it's deleted, there's no going back.</Trans>
+      </DialogText>
     </Dialog>
   );
 }
