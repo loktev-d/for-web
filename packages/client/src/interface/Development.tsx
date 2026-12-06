@@ -101,6 +101,7 @@ export function DevelopmentPage() {
             callback: (...args) => console.info("[zz] picker", args),
             qualities: [
               { name: "low", fullName: "720p 30FPS" },
+              { name: "low60", fullName: "720p 60FPS" },
               { name: "high", fullName: "1080p 30FPS" },
               { name: "high60", fullName: "1080p 60FPS" },
               { name: "text", fullName: "Source 5FPS" },

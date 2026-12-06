@@ -89,7 +89,10 @@ export function Dialog(props: Props) {
                     props.minWidth && !fullscreen()
                       ? `${props.minWidth}px`
                       : undefined,
-                  padding: props.padding ? `${props.padding}px` : undefined,
+                  padding:
+                    props.padding !== undefined
+                      ? `${props.padding}px`
+                      : undefined,
                 }}
                 fullscreen={fullscreen()}
                 onClick={(e) => e.stopPropagation()}
@@ -325,7 +328,10 @@ const Container = styled("div", {
     padding: "24px",
     minWidth: "280px",
     maxWidth: "560px",
-    borderRadius: "28px",
+    // zz: Stoyak dialogs: smaller corners, hairline, deep shadow
+    borderRadius: "14px",
+    border: "1px solid var(--md-sys-color-surface-container-highest)",
+    boxShadow: "0 24px 64px rgba(0, 0, 0, 0.5)",
 
     display: "flex",
     flexDirection: "column",

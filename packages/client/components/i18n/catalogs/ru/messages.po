@@ -4687,3 +4687,49 @@ msgstr "Запомнить и больше не спрашивать"
 msgid "This browser can't share sound from this source"
 msgstr "Браузер не может передать звук этого источника"
 
+
+#. zz: Stoyak stream dialogs
+#: components/modal/modals/streamControls.tsx
+msgid "What to show"
+msgstr "Что показать"
+
+#: components/modal/modals/streamControls.tsx
+msgid "Whole screen"
+msgstr "Весь экран"
+
+#: components/modal/modals/streamControls.tsx
+msgid "App window"
+msgstr "Окно приложения"
+
+#: components/modal/modals/streamControls.tsx
+msgid "Computer sound, without this call"
+msgstr "Звук компьютера, без этого звонка"
+
+#: components/modal/modals/streamControls.tsx
+msgid "All computer sound, without this call"
+msgstr "Весь звук компьютера, без этого звонка"
+
+#: components/modal/modals/streamControls.tsx
+msgid "Frame rate"
+msgstr "Кадры"
+
+#: components/modal/modals/streamControls.tsx
+msgid "Sound"
+msgstr "Звук"
+
+#: components/modal/modals/streamControls.tsx
+msgid "No sound"
+msgstr "Без звука"
+
+#: components/modal/modals/streamControls.tsx
+msgid "The browser can't share sound from this source"
+msgstr "Браузер не может передать звук этого источника"
+
+#: components/modal/modals/streamControls.tsx
+msgid "H.264 video, usually encoded by the graphics card"
+msgstr "Видео в H.264, обычно кодирует видеокарта"
+
+#: components/modal/modals/streamControls.tsx
+msgid "Sound of what you share"
+msgstr "Звук того, что показываешь"
+

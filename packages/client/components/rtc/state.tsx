@@ -469,6 +469,14 @@ export class Voice {
         contentHint: "motion",
         encoding: ScreenSharePresets.h720fps30.encoding,
       },
+      // zz: 720p at 60 fps for fast games on weaker uplinks
+      low60: {
+        name: "low60",
+        resolution: { width: 1280, height: 720, frameRate: 60 },
+        fullName: `720p 60FPS`,
+        contentHint: "motion",
+        encoding: { maxBitrate: 3_000_000, maxFramerate: 60 },
+      },
     };
 
     const limit = this.limits().video_resolution;

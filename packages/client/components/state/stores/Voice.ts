@@ -17,13 +17,19 @@ const NoiseSuppresionStates: NoiseSuppresionState[] = [
  * Possible screen share qualities. Low is 720p@30fps, high 1080p@30fps,
  * high60 1080p@60fps (games) and text is source@5fps.
  */
-export type ScreenShareQualityName = "low" | "high" | "high60" | "text";
+export type ScreenShareQualityName =
+  | "low"
+  | "low60"
+  | "high"
+  | "high60"
+  | "text";
 
 /**
  * Array of available screen share quality names.
  */
 export const ScreenShareQualityNames: ScreenShareQualityName[] = [
   "low",
+  "low60",
   "high",
   "high60",
   "text",

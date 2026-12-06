@@ -3,20 +3,23 @@ import { createSignal } from "solid-js";
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { VideoTrack } from "solid-livekit-components";
 import { css } from "styled-system/css";
-import { styled } from "styled-system/jsx";
 
 import { useState } from "@revolt/state";
-import { ScreenShareQualityName } from "@revolt/state/stores/Voice";
-import { Dialog, DialogProps } from "@revolt/ui";
+import { DialogProps } from "@revolt/ui";
 
 import { Modals } from "../types";
 
-import { CheckRow, QualityPills, SoundSwitch } from "./streamControls";
+import {
+  CheckRow,
+  StreamDialog,
+  StreamSettings,
+  createQuality,
+} from "./streamControls";
 
 /**
  * Stream settings after the browser's own picker
  *
- * zz: restyled to match the Stoyak stream picker
+ * zz: same frame and settings panel as the Stoyak stream picker
  */
 export function ScreenShareSettingsModal(
   props: DialogProps & Modals & { type: "screen_share_settings" },
@@ -24,95 +27,75 @@ export function ScreenShareSettingsModal(
   const { voice } = useState();
   const { t } = useLingui();
 
-  const [quality, setQuality] = createSignal<ScreenShareQualityName>(
-    voice.screenShareQuality || "low",
+  const quality = createQuality(
+    () => props.qualities,
+    voice.screenShareQuality,
   );
+  // eslint-disable-next-line solid/reactivity
   const [audio, setAudio] = createSignal(props.audio && voice.screenShareAudio);
   const [dontAsk, setDontAsk] = createSignal(false);
 
-  function onSubmit() {
+  function cancel() {
+    props.onCancel();
+    props.onClose();
+  }
+
+  function start() {
     if (dontAsk()) {
-      voice.screenShareQuality = quality();
+      voice.screenShareQuality = quality.name();
       voice.screenShareQualityAsk = false;
       voice.screenShareAudio = audio();
     }
 
-    props.callback(quality(), audio() && props.audio);
+    props.callback(quality.name(), audio() && props.audio);
     props.onClose();
   }
 
   return (
-    <Dialog
-      minWidth={560}
+    <StreamDialog
       show={props.show}
-      onClose={() => {
-        props.onCancel();
-        props.onClose();
-      }}
-      title={t`Stream settings`}
-      actions={[
-        { text: <Trans>Cancel</Trans> },
-        {
-          text: <Trans>Go live</Trans>,
-          onClick: () => {
-            onSubmit();
-            return false;
-          },
-        },
-      ]}
+      title={<Trans>Stream settings</Trans>}
+      onCancel={cancel}
+      onStart={start}
     >
-      <Body>
-        <div class={preview}>
-          <VideoTrack
-            trackRef={props.trackReference}
-            style={{
-              width: "100%",
-              height: "100%",
-              "object-fit": "contain",
-              display: "block",
-            }}
-          />
-          <span class={previewBadge}>
-            <Trans>Preview</Trans>
-          </span>
-        </div>
-
-        <QualityPills
-          qualities={props.qualities}
-          value={quality()}
-          onChange={setQuality}
+      <div class={preview}>
+        <VideoTrack
+          trackRef={props.trackReference}
+          style={{
+            width: "100%",
+            height: "100%",
+            "object-fit": "contain",
+            display: "block",
+          }}
         />
+        <span class={previewBadge}>
+          <Trans>Preview</Trans>
+        </span>
+      </div>
 
-        <SoundSwitch
-          on={audio()}
-          unavailable={!props.audio}
-          onToggle={() => setAudio((v) => !v)}
-        />
+      <StreamSettings
+        quality={quality}
+        audio={audio()}
+        audioUnavailable={!props.audio}
+        onToggleAudio={() => setAudio((v) => !v)}
+        audioLabel={t`Sound of what you share`}
+      />
 
-        <CheckRow on={dontAsk()} onToggle={() => setDontAsk((v) => !v)}>
-          <Trans>Remember and don't ask again</Trans>
-        </CheckRow>
-      </Body>
-    </Dialog>
+      <CheckRow on={dontAsk()} onToggle={() => setDontAsk((v) => !v)}>
+        <Trans>Remember and don't ask again</Trans>
+      </CheckRow>
+    </StreamDialog>
   );
 }
 
-const Body = styled("div", {
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-    minWidth: 0,
-  },
-});
-
 const preview = css({
   position: "relative",
+  margin: "2px 20px 14px",
   aspectRatio: "16 / 9",
-  maxHeight: "300px",
+  maxHeight: "320px",
   borderRadius: "10px",
   overflow: "hidden",
-  background: "var(--md-sys-color-surface-container-lowest)",
+  background: "#000",
   border: "1px solid var(--md-sys-color-outline-variant)",
 });
 
