@@ -191,13 +191,15 @@ const grid = css({
       minHeight: "52px",
       boxSizing: "border-box",
       paddingBlock: "4px",
+      whiteSpace: "nowrap",
       fontSize: "15px",
       color: "var(--md-sys-color-on-surface)",
     },
-    "&:has(> label) > label:has(select) > *": {
-      flexShrink: 1,
+    // zz: the label text keeps one line, the select takes the rest and ellipsizes
+    "&:has(> label) > label:has(select) > select": {
+      flex: "1 1 0",
+      width: 0,
       minWidth: 0,
-      maxWidth: "60%",
     },
     "&:has(> label) > label select": {
       height: "44px",
