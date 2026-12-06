@@ -111,8 +111,12 @@ export function SidebarPanel() {
                   {connected() ? t`Voice connected` : t`Connecting…`}
                 </span>
                 <span class={sub}>
-                  {channel().name}
-                  <Show when={ping()}> · {ping()} ms</Show>
+                  {/* zz: the other person's name in a private call */}
+                  {channel().displayName}
+                  <Show when={ping()}>
+                    {channel().displayName ? " · " : ""}
+                    {ping()} ms
+                  </Show>
                 </span>
               </a>
               <button
