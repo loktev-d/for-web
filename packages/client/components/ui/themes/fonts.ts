@@ -1,4 +1,10 @@
 export const FONTS = {
+  // zz: Stoyak default (good Cyrillic, variable weight)
+  "Onest Variable": {
+    load: async () => {
+      await import("@fontsource-variable/onest/index.css");
+    },
+  },
   Inter: {
     load: async () => {
       // default

@@ -77,34 +77,10 @@ export function AppearanceMenu() {
         <Row gap="xs" justify="stretch">
           <Button
             group="connected-start"
-            groupActive={state.theme.mode === "light"}
-            onPress={() => state.theme.setMode("light")}
+            groupActive={state.theme.preset === "stoyak"}
+            onPress={() => state.theme.setPreset("stoyak")}
           >
-            <Trans>Light</Trans>
-          </Button>
-          <Button
-            group="connected"
-            groupActive={state.theme.mode === "dark"}
-            onPress={() => state.theme.setMode("dark")}
-          >
-            <Trans>Dark</Trans>
-          </Button>
-          <Button
-            group="connected-end"
-            groupActive={state.theme.mode === "system"}
-            onPress={() => state.theme.setMode("system")}
-          >
-            <Trans>System</Trans>
-          </Button>
-        </Row>
-
-        {/* <Row gap="xs justify="stretch">
-          <Button
-            group="connected-start"
-            groupActive={state.theme.preset === "stoat"}
-            onPress={() => state.theme.setPreset("stoat")}
-          >
-            <Trans>Stoat</Trans>
+            Stoyak
           </Button>
           <Button
             group="connected-end"
@@ -113,7 +89,34 @@ export function AppearanceMenu() {
           >
             <Trans>Material You</Trans>
           </Button>
-        </Row> */}
+        </Row>
+
+        {/* zz: the Stoyak palette is dark only */}
+        <Show when={state.theme.preset === "you"}>
+          <Row gap="xs" justify="stretch">
+            <Button
+              group="connected-start"
+              groupActive={state.theme.mode === "light"}
+              onPress={() => state.theme.setMode("light")}
+            >
+              <Trans>Light</Trans>
+            </Button>
+            <Button
+              group="connected"
+              groupActive={state.theme.mode === "dark"}
+              onPress={() => state.theme.setMode("dark")}
+            >
+              <Trans>Dark</Trans>
+            </Button>
+            <Button
+              group="connected-end"
+              groupActive={state.theme.mode === "system"}
+              onPress={() => state.theme.setMode("system")}
+            >
+              <Trans>System</Trans>
+            </Button>
+          </Row>
+        </Show>
 
         <Show when={state.theme.preset === "you"}>
           <Row align justify wrap>

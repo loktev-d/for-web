@@ -135,8 +135,9 @@ const iconButton2 = cva({
       },
     },
     shape: {
+      // zz: Stoyak icon buttons are rounded squares
       round: {
-        borderRadius: "var(--borderRadius-full)",
+        borderRadius: "var(--borderRadius-sm)",
       },
       square: {},
     },

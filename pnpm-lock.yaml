@@ -73,6 +73,9 @@ importers:
       '@fontsource-variable/ibm-plex-sans':
         specifier: ^5.2.6
         version: 5.2.6
+      '@fontsource-variable/onest':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/plus-jakarta-sans':
         specifier: ^5.2.6
         version: 5.2.6
@@ -2480,6 +2483,9 @@ packages:
 
   '@fontsource-variable/ibm-plex-sans@5.2.6':
     resolution: {integrity: sha512-hnuya7tsdaEiub463GFrhKDnmViTFKkJb9S+H+Fk6sMnr5dL/5DlAxeCZyXMK8WfjHktDiaEOIWPRZBQVKV0dw==}
+
+  '@fontsource-variable/onest@5.3.1':
+    resolution: {integrity: sha512-xaaw6G4HDB2/RczsWLD/2bnib4ykmQlTlBUN3GOEOiyErilZukQWVJG95h9zwAy0i8KY+QzDa+COPfqhI72Acw==}
 
   '@fontsource-variable/plus-jakarta-sans@5.2.6':
     resolution: {integrity: sha512-w0954jYDlHvzABXY5NgkBtitBiHcULblm1cScowZrRV5V6KtgB17Ubw3knFr82P3qvN48kgQk5DLPhB27OlTnQ==}
@@ -9616,6 +9622,8 @@ snapshots:
   '@fontsource-variable/google-sans-flex@5.3.1': {}
 
   '@fontsource-variable/ibm-plex-sans@5.2.6': {}
+
+  '@fontsource-variable/onest@5.3.1': {}
 
   '@fontsource-variable/plus-jakarta-sans@5.2.6': {}
 

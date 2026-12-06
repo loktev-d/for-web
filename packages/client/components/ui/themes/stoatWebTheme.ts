@@ -30,15 +30,22 @@ export function createStoatWebVariables(theme: SelectedTheme) {
     "--transitions-medium": ".2s ease",
 
     // brand
-    "--brand-presence-online": "#3ABF7E",
-    "--brand-presence-idle": "#F39F00",
-    "--brand-presence-busy": "#F84848",
+    "--brand-presence-online": "#46C46E",
+    "--brand-presence-idle": "#E0A33B",
+    "--brand-presence-busy": "#F05252",
     "--brand-presence-focus": "#4799F0",
     "--brand-presence-invisible": "#A5A5A5",
 
     // font
     "--fonts-primary": `"${theme.interfaceFont}", "Inter", sans-serif`,
     "--fonts-monospace": `"${theme.monospaceFont}", "Jetbrains Mono", sans-serif`,
+
+    // zz: calmer corners for MDUI components (text fields, menus, dialogs)
+    "--mdui-shape-corner-extra-small": "6px",
+    "--mdui-shape-corner-small": "8px",
+    "--mdui-shape-corner-medium": "12px",
+    "--mdui-shape-corner-large": "14px",
+    "--mdui-shape-corner-extra-large": "16px",
 
     // load constants
     ...reduceWithPrefix(themeConstants.borderRadius, "--borderRadius-"),
@@ -69,11 +76,12 @@ const themeConstants = {
     xs: "4px",
     sm: "8px",
     md: "12px",
-    lg: "16px",
-    li: "20px",
-    xl: "28px",
-    xli: "32px",
-    xxl: "48px",
+    // zz: Stoyak keeps corners small (6/8/12, panels 14-16)
+    lg: "14px",
+    li: "16px",
+    xl: "16px",
+    xli: "20px",
+    xxl: "24px",
     full: "calc(infinity * 1px)",
     circle: "100%",
   },

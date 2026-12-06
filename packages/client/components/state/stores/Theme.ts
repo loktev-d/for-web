@@ -15,7 +15,12 @@ export type TypeTheme = {
   /**
    * Base theme preset
    */
-  preset: "you";
+  preset: "you" | "stoyak";
+
+  /**
+   * zz: set once the Stoyak defaults were applied over older saved settings
+   */
+  zzStoyak?: boolean;
 
   /**
    * Light/dark mode
@@ -88,7 +93,7 @@ export type SelectedTheme = Pick<
   | "messageSize"
   | "messageGroupSpacing"
 > & {
-  preset: "you";
+  preset: "you" | "stoyak";
   darkMode: boolean;
 
   accent: string;
@@ -142,15 +147,16 @@ export class Theme extends AbstractStore<"theme", TypeTheme> {
    */
   default(): TypeTheme {
     return {
-      preset: "you",
+      preset: "stoyak",
+      zzStoyak: true,
       mode: "system",
 
       m3Accent: "#5470ec",
       m3Contrast: 0.0,
       m3Variant: "tonal_spot",
 
-      interfaceFont: "Inter",
-      monospaceFont: "Fira Code",
+      interfaceFont: "Onest Variable",
+      monospaceFont: "JetBrains Mono",
 
       blur: true,
       messageSize: 14,
@@ -169,7 +175,7 @@ export class Theme extends AbstractStore<"theme", TypeTheme> {
       data.mode = input.mode!;
     }
 
-    if (["you", "neutral"].includes(input.preset!)) {
+    if (["you", "stoyak"].includes(input.preset!)) {
       data.preset = input.preset!;
     }
 
@@ -230,6 +236,16 @@ export class Theme extends AbstractStore<"theme", TypeTheme> {
       data.avatarRadius = clamp(input.avatarRadius, 0, 50);
     }
 
+    // zz: settings saved before Stoyak existed always held the upstream
+    // defaults, move them over once; later choices are kept as they are
+    if (!input.zzStoyak) {
+      data.preset = "stoyak";
+      if (data.interfaceFont === "Inter") data.interfaceFont = "Onest Variable";
+      if (data.monospaceFont === "Fira Code")
+        data.monospaceFont = "JetBrains Mono";
+    }
+    data.zzStoyak = true;
+
     return data;
   }
 
@@ -240,7 +256,23 @@ export class Theme extends AbstractStore<"theme", TypeTheme> {
     const opts = this.get();
 
     switch (opts.preset) {
+      case "stoyak":
+        return {
+          blur: opts.blur,
+          interfaceFont: opts.interfaceFont,
+          monospaceFont: opts.monospaceFont,
+          messageSize: opts.messageSize,
+          messageGroupSpacing: opts.messageGroupSpacing,
+          preset: "stoyak",
+          // the palette is dark only
+          darkMode: true,
+
+          accent: opts.m3Accent,
+          contrast: opts.m3Contrast,
+          variant: opts.m3Variant,
+        };
       case "you":
+      default:
         return {
           blur: opts.blur,
           interfaceFont: opts.interfaceFont,

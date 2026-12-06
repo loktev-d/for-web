@@ -39,13 +39,13 @@ body {
 /* The page itself never scrolls, colours here are just until the theme loads */
 html {
   overflow: hidden;
-  background: #191919;
+  background: #0e0f12;
   color-scheme: dark;
 }
 
 body {
   margin: 0;
-  background: #191919;
+  background: #0e0f12;
   font-family: var(--fonts-primary);
 }
 
@@ -60,7 +60,7 @@ body {
   overflow-x: clip;
   /* Keep the app's z-indexes below #floating, as position: fixed used to */
   isolation: isolate;
-  background: #191919;
+  background: #0e0f12;
 }
 
 /* HighlightJs */

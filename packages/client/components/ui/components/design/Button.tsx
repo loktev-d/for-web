@@ -287,30 +287,31 @@ const button = cva({
     /**
      * Expressive sizes
      */
+    // zz: Stoyak buttons are rounded rectangles, not pills
     size: {
       xs: {
         height: "32px",
-        "--max-radius": "16px",
+        "--max-radius": "8px",
         "--padding-inline": "12px",
       },
       sm: {
         height: "40px",
-        "--max-radius": "20px",
+        "--max-radius": "8px",
         "--padding-inline": "16px",
       },
       md: {
         height: "56px",
-        "--max-radius": "28px",
+        "--max-radius": "12px",
         "--padding-inline": "24px",
       },
       lg: {
         height: "96px",
-        "--max-radius": "48px",
+        "--max-radius": "16px",
         "--padding-inline": "48px",
       },
       xl: {
         height: "136px",
-        "--max-radius": "68px",
+        "--max-radius": "20px",
         "--padding-inline": "64px",
       },
 
@@ -318,7 +319,7 @@ const button = cva({
       icon: {
         width: "36px",
         height: "36px",
-        "--max-radius": "18px",
+        "--max-radius": "8px",
       },
       /**
        * @deprecated

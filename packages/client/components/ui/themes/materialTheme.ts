@@ -40,10 +40,78 @@ export function createMaterialColourVariables<P extends string>(
         }),
         {} as addPrefixToObject<MaterialColours, P>,
       );
+    case "stoyak":
+      return Object.entries(STOYAK_COLOURS).reduce(
+        (d, [key, value]) => ({
+          ...d,
+          [`${prefix}${key}`]: value,
+        }),
+        {} as addPrefixToObject<MaterialColours, P>,
+      );
     default:
       return {} as never;
   }
 }
+
+/**
+ * zz: Stoyak palette (graphite surfaces, amber accent), dark only.
+ * Mapped onto Material roles so every existing component picks it up:
+ * lowest = window frame / server rail, low = sidebars, high = chat,
+ * container = menus and hover, highest = inputs and selected rows.
+ */
+const STOYAK_COLOURS: MaterialColours = {
+  primary: "#f5b544",
+  "on-primary": "#1a1206",
+  "primary-container": "#4a3a1c",
+  "on-primary-container": "#ffd283",
+  secondary: "#c9ccd2",
+  "on-secondary": "#17181c",
+  "secondary-container": "#23252b",
+  "on-secondary-container": "#ecedef",
+  tertiary: "#46c46e",
+  "on-tertiary": "#06170c",
+  "tertiary-container": "#1d3a27",
+  "on-tertiary-container": "#a6e8bc",
+  error: "#f05252",
+  "on-error": "#ffffff",
+  "error-container": "#4a1f1f",
+  "on-error-container": "#ffb4b4",
+
+  "primary-fixed": "#ffd283",
+  "primary-fixed-dim": "#f5b544",
+  "on-primary-fixed": "#1a1206",
+  "on-primary-fixed-variant": "#4a3a1c",
+  "secondary-fixed": "#ecedef",
+  "secondary-fixed-dim": "#c9ccd2",
+  "on-secondary-fixed": "#17181c",
+  "on-secondary-fixed-variant": "#2a2d33",
+  "tertiary-fixed": "#a6e8bc",
+  "tertiary-fixed-dim": "#46c46e",
+  "on-tertiary-fixed": "#06170c",
+  "on-tertiary-fixed-variant": "#1d3a27",
+
+  "surface-dim": "#0b0c0e",
+  surface: "#121316",
+  "surface-bright": "#2a2d33",
+
+  "surface-container-lowest": "#0e0f12",
+  "surface-container-low": "#121316",
+  "surface-container": "#1f2126",
+  "surface-container-high": "#17181c",
+  "surface-container-highest": "#23252b",
+
+  "on-surface": "#ecedef",
+  "on-surface-variant": "#a9adb6",
+  outline: "#7e838d",
+  "outline-variant": "#2a2d33",
+
+  "inverse-surface": "#ecedef",
+  "inverse-on-surface": "#17181c",
+  "inverse-primary": "#8a5e10",
+
+  scrim: "#000000",
+  shadow: "#000000",
+};
 
 /**
  * Create R,G,B triplets for MDUI variables
