@@ -164,7 +164,7 @@ const iconButton2 = cva({
         width: "48px",
         aspectRatio: "unset",
         height: "100% !important",
-        borderEndRadius: "var(--borderRadius-xl)",
+        borderRadius: "12px",
       },
     },
   },

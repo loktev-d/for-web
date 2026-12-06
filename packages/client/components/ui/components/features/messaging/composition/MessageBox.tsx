@@ -102,21 +102,27 @@ const Base = styled("div", {
     flexGrow: 1,
     minWidth: 0,
 
-    padding: "var(--gap-sm) var(--gap-md)",
-    borderStartRadius: "var(--borderRadius-xl)",
+    // zz: one calm rounded box with a hairline, amber edge while typing
+    padding: "var(--gap-sm) var(--gap-sm)",
+    minHeight: "48px",
+    alignItems: "center",
+    borderRadius: "12px",
+    border: "1px solid var(--md-sys-color-outline-variant)",
+    transition: "border-color var(--transitions-fast)",
 
     display: "flex",
-    background: "var(--md-sys-color-surface-container-high)",
+    background: "var(--md-sys-color-surface-container)",
     color: "var(--md-sys-color-on-surface)",
+
+    "&:focus-within": {
+      borderColor:
+        "color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))",
+    },
   },
   variants: {
     hasActionsAppend: {
-      true: {
-        borderEndRadius: "var(--borderRadius-md)",
-      },
-      false: {
-        borderEndRadius: "var(--borderRadius-xl)",
-      },
+      true: {},
+      false: {},
     },
   },
   defaultVariants: {

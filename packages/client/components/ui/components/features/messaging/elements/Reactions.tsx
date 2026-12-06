@@ -123,7 +123,7 @@ export function Reactions(props: Props) {
         >
           <AddReaction class="add">
             <Ripple />
-            <Symbol>add</Symbol>
+            <Symbol size={16}>add_reaction</Symbol>
           </AddReaction>
         </div>
       </List>
@@ -217,32 +217,43 @@ const ReactionBase = styled("div", {
     display: "flex",
     overflow: "hidden",
     flexDirection: "row",
-    gap: "var(--gap-md)",
+    // zz: compact pills, own reaction tinted amber
+    alignItems: "center",
+    gap: "6px",
     cursor: "pointer",
     userSelect: "none",
     verticalAlign: "middle",
-    padding: "var(--gap-md)",
-    borderRadius: "var(--borderRadius-md)",
+    height: "26px",
+    paddingInline: "8px",
+    borderRadius: "13px",
+    border: "1px solid var(--md-sys-color-outline-variant)",
+    fontSize: "13px",
 
     transition: "var(--transitions-fast) all",
-    fontWeight: 600,
+    fontWeight: 500,
     fontFeatureSettings: "'tnum' 1",
 
     "& img": {
-      width: "1.2em",
-      height: "1.2em",
+      width: "16px",
+      height: "16px",
       objectFit: "contain",
     },
   },
   variants: {
     active: {
       true: {
-        color: "var(--md-sys-color-on-secondary-container)",
-        background: "var(--md-sys-color-secondary-container)",
+        color: "var(--md-sys-color-on-primary-container)",
+        borderColor:
+          "color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent)",
+        background:
+          "color-mix(in srgb, var(--md-sys-color-primary) 12%, var(--md-sys-color-surface-container-high))",
       },
       false: {
-        color: "var(--md-sys-color-on-surface)",
-        background: "var(--md-sys-color-surface-container-low)",
+        color: "var(--md-sys-color-on-surface-variant)",
+        background: "var(--md-sys-color-surface-container)",
+        "&:hover": {
+          borderColor: "var(--md-sys-color-outline)",
+        },
       },
     },
   },
@@ -261,11 +272,10 @@ const AddReaction = styled(ReactionBase, {
 
     opacity: 0,
     justifyContent: "center",
-    fontSize: "var(--emoji-size)",
-    background: "var(--md-sys-color-surface-bright)",
-    height: "33px",
-    aspectRatio: "1/1",
-    padding: "var(--gap-sm)",
+    color: "var(--md-sys-color-outline)",
+    background: "transparent",
+    width: "30px",
+    paddingInline: 0,
   },
 });
 

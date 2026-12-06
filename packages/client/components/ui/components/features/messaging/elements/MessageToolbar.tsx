@@ -93,19 +93,24 @@ export function MessageToolbar() {
 
 const Base = styled("div", {
   base: {
-    top: "-18px",
+    // zz: floating pill with soft shadow, like the mockup
+    top: "-16px",
     right: "16px",
     position: "absolute",
+    zIndex: 2,
 
     alignItems: "center",
+    gap: "2px",
+    padding: "3px",
 
     display: "none",
     overflow: "hidden",
-    borderRadius: "var(--borderRadius-xs)",
-    boxShadow: "var(--md-sys-elevation-2)",
+    borderRadius: "10px",
+    border: "1px solid var(--md-sys-color-surface-bright)",
+    boxShadow: "0 6px 16px rgba(0, 0, 0, 0.35)",
 
-    color: "var(--md-sys-color-on-secondary-container)",
-    background: "var(--md-sys-color-secondary-container)",
+    color: "var(--md-sys-color-on-surface-variant)",
+    background: "var(--md-sys-color-surface-container-highest)",
   },
 });
 
@@ -113,6 +118,14 @@ const tool = cva({
   base: {
     cursor: "pointer",
     position: "relative",
-    padding: "var(--gap-sm)",
+    width: "32px",
+    height: "32px",
+    display: "grid",
+    placeItems: "center",
+    borderRadius: "7px",
+    "&:hover": {
+      color: "var(--md-sys-color-on-surface)",
+      background: "var(--md-sys-color-surface-bright)",
+    },
   },
 });

@@ -132,7 +132,7 @@ const base = cva({
 
     padding: "2px 0",
     background: "transparent",
-    borderRadius: "var(--borderRadius-md)",
+    borderRadius: "var(--borderRadius-sm)",
     minHeight: "1em",
 
     transition: "background-color var(--transitions-fast)",
@@ -152,12 +152,13 @@ const base = cva({
       },
     },
     mentioned: {
+      // zz: mentions get a quiet amber wash and a bar on the left
       true: {
-        background: "var(--md-sys-color-primary-container)",
-        color: "var(--md-sys-color-on-primary-container)",
+        background:
+          "color-mix(in srgb, var(--md-sys-color-primary) 9%, transparent) !important",
+        boxShadow: "inset 2px 0 0 var(--md-sys-color-primary)",
 
         "& :is(.msginfo, .msgreply)": {
-          color: "var(--md-sys-color-on-primary-container)",
           "&.msgreply::before": {
             borderInlineStartColor:
               "color-mix(in srgb, var(--md-sys-color-on-surface-variant), transparent 75%)",
@@ -493,8 +494,11 @@ export function MessageContainer(props: Props) {
         </Info>
         <Body editing={props.editing}>
           <Show when={!props.tail && !props.compact}>
-            <Row gap="sm" align>
-              <OverflowingText>{props.username}</OverflowingText>
+            <Row gap="md" align>
+              {/* zz: names read as headers */}
+              <OverflowingText style={{ "font-weight": 600 }}>
+                {props.username}
+              </OverflowingText>
               <NonBreakingText class={"msginfo " + infoText()}>
                 {props.info}
               </NonBreakingText>

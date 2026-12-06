@@ -195,8 +195,8 @@ export const mention = cva({
     alignItems: "center",
     display: "inline-flex",
 
-    fontWeight: 600,
-    borderRadius: "var(--borderRadius-lg)",
+    fontWeight: 500,
+    borderRadius: "6px", // zz
 
     color: "var(--md-sys-color-on-primary-container)",
     background: "var(--md-sys-color-primary-container)",
