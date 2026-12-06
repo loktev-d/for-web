@@ -2,6 +2,7 @@
  * Configure contexts and render App
  */
 import "./sentry";
+import "./zzDefaultAvatar";
 
 import { JSX, onMount } from "solid-js";
 import { render } from "solid-js/web";
