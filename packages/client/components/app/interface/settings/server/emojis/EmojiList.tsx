@@ -1,5 +1,5 @@
 import { createFormControl, createFormGroup } from "solid-forms";
-import { For, Match, Switch } from "solid-js";
+import { For, Match, Show, Switch } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { Server } from "@stoat/lib";
@@ -10,20 +10,25 @@ import { useError } from "@revolt/i18n";
 import { useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
 import { cropProcess } from "@revolt/modal/modals/CropProcess";
+import { Avatar, CircularProgress, Form2, Symbol } from "@revolt/ui";
+
 import {
-  Avatar,
-  Button,
-  CircularProgress,
-  Column,
-  Form2,
-  List,
-  Row,
-  Symbol,
-  Text,
-} from "@revolt/ui";
+  ActionButton,
+  ButtonRow,
+  Card,
+  Field,
+  Hint,
+  IconAction,
+  SettingsPage,
+  SettingsSection,
+  TextInput,
+} from "../../user/voice/controls";
+import { EntityRow, fieldLabel } from "../controls";
 
 /**
  * Emoji list
+ *
+ * zz: upload card on top, then 52px rows with the 32px emoji
  */
 export function EmojiList(props: { server: Server }) {
   const err = useError();
@@ -73,16 +78,21 @@ export function EmojiList(props: { server: Server }) {
 
   const submit = Form2.useSubmitHandler(editGroup, onSubmit, onReset);
 
+  const emojis = () =>
+    props.server.emojis.toSorted((b, a) => a.id.localeCompare(b.id));
+
   return (
-    <Column gap="lg">
+    <SettingsPage>
       <form onSubmit={submit}>
-        <Column>
-          <Row align>
-            <Column>
+        <Card>
+          <div class={uploadLayout}>
+            <div class={fieldLabel}>
+              <span>
+                <Trans>Emoji</Trans>
+              </span>
               <Form2.FileInput
                 control={editGroup.controls.file}
                 accept="image/*"
-                label={t`Emoji`}
                 imageJustify={false}
                 allowRemoval={false}
                 hideErrors={true}
@@ -94,116 +104,147 @@ export function EmojiList(props: { server: Server }) {
                   dialogTitle: t`Crop Emoji`,
                 })}
               />
-            </Column>
-            <Column grow>
-              <Form2.TextField
-                minlength={1}
-                maxlength={32}
-                counter
-                name="name"
-                control={editGroup.controls.name}
-                label={t`Emoji Name`}
-                pattern="[a-z0-9_]{1,32}"
-                helper={t`Lowercase letters, numbers and underscores only.`}
-                helper-on-focus={true}
-                autocomplete="off"
-              />
-
-              <Row align>
-                <Form2.Submit group={editGroup}>
+            </div>
+            <div class={uploadFields}>
+              <Field label={<Trans>Emoji Name</Trans>}>
+                <TextInput
+                  name="name"
+                  minlength={1}
+                  maxlength={32}
+                  pattern="[a-z0-9_]{1,32}"
+                  autocomplete="off"
+                  required
+                  disabled={editGroup.controls.name.isDisabled}
+                  value={editGroup.controls.name.value}
+                  onInput={(e) => {
+                    editGroup.controls.name.setErrors(
+                      e.currentTarget.checkValidity()
+                        ? null
+                        : { invalid: true },
+                    );
+                    editGroup.controls.name.setValue(e.currentTarget.value);
+                    editGroup.controls.name.markDirty(true);
+                  }}
+                />
+              </Field>
+              <Hint>
+                <Trans>Lowercase letters, numbers and underscores only.</Trans>
+              </Hint>
+              <ButtonRow>
+                <ActionButton
+                  type="submit"
+                  variant="primary"
+                  disabled={!Form2.canSubmit(editGroup)}
+                >
                   <Trans>Create</Trans>
-                </Form2.Submit>
+                </ActionButton>
                 <Switch
                   fallback={
-                    <Trans>
-                      {instance.globalLimits.server_emoji -
-                        props.server.emojis.length}{" "}
-                      emoji slots remaining
-                    </Trans>
+                    <span class={note}>
+                      <Trans>
+                        {instance.globalLimits.server_emoji -
+                          props.server.emojis.length}{" "}
+                        emoji slots remaining
+                      </Trans>
+                    </span>
                   }
                 >
                   <Match when={editGroup.errors?.error}>
-                    {err(editGroup.errors!.error)}
+                    <span class={note} data-error>
+                      {err(editGroup.errors!.error)}
+                    </span>
                   </Match>
                   <Match when={editGroup.isPending}>
                     <CircularProgress />
                   </Match>
                 </Switch>
-              </Row>
-            </Column>
-          </Row>
-        </Column>
+              </ButtonRow>
+            </div>
+          </div>
+        </Card>
       </form>
 
-      <List>
-        <For
-          each={props.server.emojis.toSorted((b, a) =>
-            a.id.localeCompare(b.id),
-          )}
-        >
-          {(emoji) => (
-            <List.Item
-              onClick={() => openModal({ type: "emoji_preview", emoji })}
-            >
-              <Row align>
-                <Column gap="none">
-                  <Row align>
-                    <Avatar src={emoji.url} size={32} shape="rounded-square" />
-                  </Row>
-                </Column>
-                <Column gap="none" grow>
-                  <span class={css({ flex: 1 })}>:{emoji.name}:</span>
-                  <span
-                    class={css({
-                      flex: 1,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "var(--gap-sm)",
-                    })}
+      <Show when={emojis().length}>
+        <SettingsSection list title={<Trans>Emojis</Trans>}>
+          <For each={emojis()}>
+            {(emoji) => (
+              <EntityRow
+                media={
+                  <button
+                    type="button"
+                    class={preview}
+                    aria-label={`:${emoji.name}:`}
+                    onClick={() => openModal({ type: "emoji_preview", emoji })}
                   >
+                    <img src={emoji.url} alt={`:${emoji.name}:`} />
+                  </button>
+                }
+                title={`:${emoji.name}:`}
+                description={
+                  <Show when={emoji.creator}>
                     <Avatar
-                      size={12}
+                      size={14}
                       fallback={emoji.creator?.displayName}
                       src={emoji.creator?.animatedAvatarURL}
                     />
-                    <Text class="label">{emoji.creator?.displayName}</Text>
-                  </span>
-                </Column>
-                <Column gap="none">
-                  <Row>
-                    <Button
-                      size="icon"
-                      variant="text"
-                      use:floating={{
-                        tooltip: {
-                          placement: "bottom",
-                          content: t`Edit Emoji`,
-                        },
-                      }}
-                      onPress={() => openModal({ type: "edit_emoji", emoji })}
+                    {emoji.creator?.displayName}
+                  </Show>
+                }
+                trailing={
+                  <>
+                    <IconAction
+                      label={t`Edit Emoji`}
+                      onClick={() => openModal({ type: "edit_emoji", emoji })}
                     >
-                      <Symbol>edit</Symbol>
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="text"
-                      use:floating={{
-                        tooltip: {
-                          placement: "bottom",
-                          content: t`Delete Emoji`,
-                        },
-                      }}
-                      onPress={() => openModal({ type: "delete_emoji", emoji })}
+                      <Symbol size={18}>edit</Symbol>
+                    </IconAction>
+                    <IconAction
+                      label={t`Delete Emoji`}
+                      onClick={() => openModal({ type: "delete_emoji", emoji })}
                     >
-                      <Symbol>delete</Symbol>
-                    </Button>
-                  </Row>
-                </Column>
-              </Row>
-            </List.Item>
-          )}
-        </For>
-      </List>
-    </Column>
+                      <Symbol size={18}>delete</Symbol>
+                    </IconAction>
+                  </>
+                }
+              />
+            )}
+          </For>
+        </SettingsSection>
+      </Show>
+    </SettingsPage>
   );
 }
+
+const uploadLayout = css({
+  display: "flex",
+  gap: "16px",
+  alignItems: "flex-start",
+  _phone: { flexDirection: "column", alignItems: "stretch" },
+});
+
+const uploadFields = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "10px",
+  flexGrow: 1,
+  minWidth: 0,
+});
+
+const note = css({
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
+  "&[data-error]": { color: "var(--md-sys-color-error)" },
+});
+
+// the emoji itself opens the preview
+const preview = css({
+  display: "flex",
+  width: "32px",
+  height: "32px",
+  padding: 0,
+  border: 0,
+  borderRadius: "6px",
+  background: "transparent",
+  cursor: "pointer",
+  "& > img": { width: "100%", height: "100%", objectFit: "contain" },
+});

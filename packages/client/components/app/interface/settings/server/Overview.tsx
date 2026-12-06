@@ -1,29 +1,37 @@
-import { createFormControl, createFormGroup } from "solid-forms";
-import { For, Show, createEffect, on } from "solid-js";
+import { IFormControl, createFormControl, createFormGroup } from "solid-forms";
+import { JSX, Show, createEffect, on } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import type { API } from "@stoat/lib";
+import { css } from "styled-system/css";
 
 import { useClient } from "@revolt/client";
+import { useError } from "@revolt/i18n";
 import { useInstance } from "@revolt/instance";
-import {
-  CircularProgress,
-  Column,
-  Form2,
-  MenuItem,
-  Row,
-  Text,
-} from "@revolt/ui";
+import { CircularProgress, Form2 } from "@revolt/ui";
 
 import { useModals } from "@revolt/modal";
 import { cropProcess } from "@revolt/modal/modals/CropProcess";
 import { ServerSettingsProps } from "../ServerSettings";
+import {
+  ActionButton,
+  ButtonRow,
+  Field,
+  FieldGrid,
+  Hint,
+  SelectField,
+  SettingsSection,
+  TextInput,
+} from "../user/voice/controls";
+
+import { TextArea, fieldLabel } from "./controls";
 
 /**
  * Server overview
  */
 export default function ServerOverview(props: ServerSettingsProps) {
   const { t } = useLingui();
+  const err = useError();
   const client = useClient();
   const instance = useInstance();
   const { openModal } = useModals();
@@ -218,14 +226,57 @@ export default function ServerOverview(props: ServerSettingsProps) {
 
   const submit = Form2.useSubmitHandler(editGroup, onSubmit, onReset);
 
+  /** input handler for a text control, as Form2.TextField does */
+  function onText(control: IFormControl<string>) {
+    return (
+      e: InputEvent & {
+        currentTarget: HTMLInputElement | HTMLTextAreaElement;
+      },
+    ) => {
+      control.setErrors(
+        e.currentTarget.checkValidity() ? null : { invalid: true },
+      );
+      control.setValue(e.currentTarget.value);
+      control.markDirty(true);
+    };
+  }
+
+  const channelOptions = () => [
+    { value: "none", title: t`Disabled` },
+    ...channels().map((entry) => ({
+      value: entry.value,
+      title: entry.item.name,
+    })),
+  ];
+
+  /** one system message channel picker */
+  const SystemChannel = (local: {
+    label: JSX.Element;
+    control: IFormControl<string>;
+  }) => (
+    <Field label={local.label}>
+      <SelectField
+        value={local.control.value}
+        options={channelOptions()}
+        onChange={(value) => {
+          local.control.setValue(value);
+          local.control.markDirty(true);
+        }}
+      />
+    </Field>
+  );
+
+  // zz: laid out like the redesigned profile editor
   return (
-    <Column gap="xl">
-      <form onSubmit={submit}>
-        <Column>
+    <form onSubmit={submit} class={form}>
+      <FieldGrid>
+        <div class={fieldLabel}>
+          <span>
+            <Trans>Server Icon</Trans>
+          </span>
           <Form2.FileInput
             control={editGroup.controls.icon}
             accept="image/*"
-            label={t`Server Icon`}
             imageJustify={false}
             maxSize={instance.limits().file_upload_size_limits["icons"]}
             process={cropProcess({
@@ -237,10 +288,14 @@ export default function ServerOverview(props: ServerSettingsProps) {
               dialogTitle: t`Crop Server Icon`,
             })}
           />
+        </div>
+        <div class={fieldLabel}>
+          <span>
+            <Trans>Server Banner</Trans>
+          </span>
           <Form2.FileInput
             control={editGroup.controls.banner}
             accept="image/*"
-            label={t`Server Banner`}
             imageAspect="232/100"
             imageRounded={false}
             imageJustify={false}
@@ -253,98 +308,85 @@ export default function ServerOverview(props: ServerSettingsProps) {
               dialogTitle: t`Crop Server Banner`,
             })}
           />
-          <Form2.TextField
-            minlength={1}
-            maxlength={32}
-            counter
-            name="name"
-            control={editGroup.controls.name}
-            label={t`Server Name`}
+        </div>
+      </FieldGrid>
+
+      <Field label={<Trans>Server Name</Trans>}>
+        <TextInput
+          name="name"
+          minlength={1}
+          maxlength={32}
+          value={editGroup.controls.name.value}
+          required
+          onInput={onText(editGroup.controls.name)}
+        />
+      </Field>
+
+      <Field label={<Trans>Server Description</Trans>}>
+        <TextArea
+          name="description"
+          maxlength={1024}
+          rows={3}
+          value={editGroup.controls.description.value}
+          placeholder={t`This server is about...`}
+          onInput={onText(editGroup.controls.description)}
+        />
+      </Field>
+
+      <SettingsSection title={<Trans>System message channels</Trans>}>
+        <FieldGrid>
+          <SystemChannel
+            label={<Trans>User Joined</Trans>}
+            control={editGroup.controls.sys_user_joined}
           />
-          <Form2.TextField
-            autosize
-            min-rows={2}
-            maxlength={1024}
-            counter
-            name="description"
-            control={editGroup.controls.description}
-            label={t`Server Description`}
-            placeholder={t`This server is about...`}
+          <SystemChannel
+            label={<Trans>User Left</Trans>}
+            control={editGroup.controls.sys_user_left}
           />
-          <Text class="title" size="small">
-            <Trans>System message channels</Trans>
-          </Text>
-          <Column>
-            <Form2.Select
-              label={t`User Joined`}
-              control={editGroup.controls.sys_user_joined}
-            >
-              <MenuItem value="none">
-                <Trans>Disabled</Trans>
-              </MenuItem>
-              <For each={channels()}>
-                {(element) => (
-                  <MenuItem value={element.value}>{element.item.name}</MenuItem>
-                )}
-              </For>
-            </Form2.Select>
-          </Column>
-          <Column>
-            <Form2.Select
-              label={t`User Left`}
-              control={editGroup.controls.sys_user_left}
-            >
-              <MenuItem value="none">
-                <Trans>Disabled</Trans>
-              </MenuItem>
-              <For each={channels()}>
-                {(element) => (
-                  <MenuItem value={element.value}>{element.item.name}</MenuItem>
-                )}
-              </For>
-            </Form2.Select>
-          </Column>
-          <Column>
-            <Form2.Select
-              label={t`User Kicked`}
-              control={editGroup.controls.sys_user_kicked}
-            >
-              <MenuItem value="none">
-                <Trans>Disabled</Trans>
-              </MenuItem>
-              <For each={channels()}>
-                {(element) => (
-                  <MenuItem value={element.value}>{element.item.name}</MenuItem>
-                )}
-              </For>
-            </Form2.Select>
-          </Column>
-          <Column>
-            <Form2.Select
-              label={t`User Banned`}
-              control={editGroup.controls.sys_user_banned}
-            >
-              <MenuItem value="none">
-                <Trans>Disabled</Trans>
-              </MenuItem>
-              <For each={channels()}>
-                {(element) => (
-                  <MenuItem value={element.value}>{element.item.name}</MenuItem>
-                )}
-              </For>
-            </Form2.Select>
-          </Column>
-          <Row>
-            <Form2.Reset group={editGroup} onReset={onReset} />
-            <Form2.Submit group={editGroup} requireDirty>
-              <Trans>Save</Trans>
-            </Form2.Submit>
-            <Show when={editGroup.isPending}>
-              <CircularProgress />
-            </Show>
-          </Row>
-        </Column>
-      </form>
-    </Column>
+          <SystemChannel
+            label={<Trans>User Kicked</Trans>}
+            control={editGroup.controls.sys_user_kicked}
+          />
+          <SystemChannel
+            label={<Trans>User Banned</Trans>}
+            control={editGroup.controls.sys_user_banned}
+          />
+        </FieldGrid>
+      </SettingsSection>
+
+      <Show when={editGroup.errors?.error}>
+        <Hint>
+          <span class={errorText}>{err(editGroup.errors!.error)}</span>
+        </Hint>
+      </Show>
+
+      <ButtonRow>
+        <ActionButton
+          type="submit"
+          variant="primary"
+          disabled={!Form2.canSubmit(editGroup) || !editGroup.isDirty}
+        >
+          <Trans>Save</Trans>
+        </ActionButton>
+        <ActionButton
+          variant="quiet"
+          disabled={!editGroup.isDirty}
+          onClick={() => Form2.reset(editGroup, onReset)}
+        >
+          <Trans>Reset</Trans>
+        </ActionButton>
+        <Show when={editGroup.isPending}>
+          <CircularProgress />
+        </Show>
+      </ButtonRow>
+    </form>
   );
 }
+
+const form = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "18px",
+});
+
+const errorText = css({ color: "var(--md-sys-color-error)" });

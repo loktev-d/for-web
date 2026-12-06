@@ -1,22 +1,30 @@
-import { createMemo, createSignal, For, Match, Switch } from "solid-js";
+import { For, Match, Show, Switch, createMemo, createSignal } from "solid-js";
 
-import { useLingui } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { Server, ServerBan } from "@stoat/lib";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 
 import { useModals } from "@revolt/modal";
+import { Avatar, CircularProgress } from "@revolt/ui";
+
 import {
-  Avatar,
-  Button,
-  CircularProgress,
-  DataTable,
-  Row,
-  Symbol,
-  TextField,
-} from "@revolt/ui";
+  ActionButton,
+  ButtonRow,
+  FieldGrid,
+  Hint,
+  SettingsPage,
+  SettingsSection,
+  TextInput,
+} from "../../user/voice/controls";
+import { EntityRow } from "../controls";
+
+/** zz: rows rendered at once, more on "Show more" */
+const PAGE_SIZE = 50;
 
 /**
  * List and invalidate server bans
+ *
+ * zz: two filter inputs, then 52px rows: avatar, name, reason, unban
  */
 export function ListServerBans(props: { server: Server }) {
   const { t } = useLingui();
@@ -42,6 +50,7 @@ export function ListServerBans(props: { server: Server }) {
 
   const [filterName, setFilterName] = createSignal("");
   const [filterDesc, setFilterDesc] = createSignal("");
+  const [shown, setShown] = createSignal(PAGE_SIZE);
 
   const data = createMemo(() => {
     if (query.data) {
@@ -61,74 +70,96 @@ export function ListServerBans(props: { server: Server }) {
   });
 
   return (
-    <DataTable
-      columns={[
-        <TextField
-          label={t`User`}
-          value={filterName()}
-          onChange={(e) => setFilterName(e.currentTarget.value)}
-        />,
-        <TextField
-          label={t`Reason`}
-          value={filterDesc()}
-          onChange={(e) => setFilterDesc(e.currentTarget.value)}
-        />,
-        <></>,
-      ]}
-      itemCount={query.data?.length}
-    >
-      {(page, itemsPerPage) => (
-        <Switch>
-          <Match when={query.isLoading}>
-            <DataTable.Row>
-              <DataTable.Cell colspan={3}>
-                <CircularProgress />
-              </DataTable.Cell>
-            </DataTable.Row>
-          </Match>
-          <Match when={query.data}>
-            <For
-              each={data()!.slice(
-                page * itemsPerPage,
-                page * itemsPerPage + itemsPerPage,
-              )}
+    <SettingsPage>
+      <Switch>
+        <Match when={query.isLoading}>
+          <CircularProgress />
+        </Match>
+        <Match when={query.data?.length === 0}>
+          <Hint>
+            <Trans>No one is banned from this server.</Trans>
+          </Hint>
+        </Match>
+        <Match when={query.data}>
+          <FieldGrid>
+            <TextInput
+              type="search"
+              placeholder={t`User`}
+              aria-label={t`User`}
+              value={filterName()}
+              onInput={(e) => {
+                setFilterName(e.currentTarget.value);
+                setShown(PAGE_SIZE);
+              }}
+            />
+            <TextInput
+              type="search"
+              placeholder={t`Reason`}
+              aria-label={t`Reason`}
+              value={filterDesc()}
+              onInput={(e) => {
+                setFilterDesc(e.currentTarget.value);
+                setShown(PAGE_SIZE);
+              }}
+            />
+          </FieldGrid>
+
+          <SettingsSection
+            list
+            title={<Trans>Banned users · {query.data!.length}</Trans>}
+          >
+            <Show
+              when={data()!.length}
+              fallback={
+                <Hint>
+                  <Trans>Nothing found</Trans>
+                </Hint>
+              }
             >
-              {(item) => (
-                <DataTable.Row>
-                  <DataTable.Cell>
-                    <Row align>
+              <For each={data()!.slice(0, shown())}>
+                {(item) => (
+                  <EntityRow
+                    media={
                       <Avatar
                         src={item.user?.avatar?.previewUrl}
                         fallback={item.user?.username}
                         size={32}
                       />
-                      <span>
-                        {item.user?.username}#{item.user?.discriminator}
-                      </span>
-                    </Row>
-                  </DataTable.Cell>
-                  <DataTable.Cell>{item.reason}</DataTable.Cell>
-                  <DataTable.Cell width="40px">
-                    <Button
-                      size="icon"
-                      variant="filled"
-                      use:floating={{
-                        tooltip: {
-                          placement: "bottom",
-                          content: t`Pardon User`,
-                        },
-                      }}
-                      onPress={() => pardon(item)}
-                    >
-                      <Symbol>delete</Symbol>
-                    </Button>
-                  </DataTable.Cell>
-                </DataTable.Row>
-              )}
-            </For>
-          </Match>
-        </Switch>
-      )}
-    </DataTable>
+                    }
+                    title={
+                      <Show when={item.user} fallback={item.id.user}>
+                        {item.user!.username}#{item.user!.discriminator}
+                      </Show>
+                    }
+                    description={item.reason || t`No reason given`}
+                    trailing={
+                      <ActionButton
+                        size="sm"
+                        variant="quiet"
+                        title={t`Pardon User`}
+                        onClick={() => pardon(item)}
+                      >
+                        <Trans>Unban</Trans>
+                      </ActionButton>
+                    }
+                  />
+                )}
+              </For>
+            </Show>
+          </SettingsSection>
+
+          <Show when={data()!.length > shown()}>
+            <ButtonRow>
+              <ActionButton
+                variant="quiet"
+                onClick={() => setShown((count) => count + PAGE_SIZE)}
+              >
+                <Trans>Show more</Trans>
+              </ActionButton>
+            </ButtonRow>
+          </Show>
+        </Match>
+      </Switch>
+    </SettingsPage>
   );
 }

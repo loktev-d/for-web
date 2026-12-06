@@ -5287,3 +5287,27 @@ msgstr "Когда кто-нибудь зайдёт в голосовой кан
 #: src/interface/Home.tsx
 msgid "in voice · {0}"
 msgstr "в голосе · {0}"
+
+msgid "Active invites"
+msgstr "Действующие приглашения"
+
+msgid "No invites yet."
+msgstr "Приглашений пока нет."
+
+msgid "No one is banned from this server."
+msgstr "На этом сервере никто не забанен."
+
+msgid "Banned users · {0}"
+msgstr "Забаненные · {0}"
+
+msgid "No reason given"
+msgstr "Причина не указана"
+
+msgid "Unban"
+msgstr "Разбанить"
+
+msgid "Show more"
+msgstr "Показать ещё"
+
+msgid "Unknown User"
+msgstr "Неизвестный пользователь"
