@@ -5287,3 +5287,18 @@ msgstr "Когда кто-нибудь зайдёт в голосовой кан
 #: src/interface/Home.tsx
 msgid "in voice · {0}"
 msgstr "в голосе · {0}"
+
+msgid "Age restriction"
+msgstr "Возрастное ограничение"
+
+msgid "Webhook URL"
+msgstr "URL вебхука"
+
+msgid "Copy"
+msgstr "Скопировать"
+
+msgid "Webhook URL copied to clipboard"
+msgstr "URL вебхука скопирован в буфер обмена"
+
+msgid "Delete webhook"
+msgstr "Удалить вебхук"

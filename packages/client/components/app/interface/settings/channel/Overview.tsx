@@ -1,32 +1,42 @@
-import { createFormControl, createFormGroup } from "solid-forms";
-import { Match, Show, Switch } from "solid-js";
+import { IFormControl, createFormControl, createFormGroup } from "solid-forms";
+import { Show } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import type { API } from "@stoat/lib";
+import { css } from "styled-system/css";
 
 import { useClient } from "@revolt/client";
+import { useError } from "@revolt/i18n";
 import { useDurationFormat } from "@revolt/i18n/durations";
 import { useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
-import {
-  Button,
-  CircularProgress,
-  Column,
-  Form2,
-  MenuItem,
-  Row,
-  Text,
-} from "@revolt/ui";
+import { Form2 } from "@revolt/ui";
 
 import { cropProcess } from "@revolt/modal/modals/CropProcess";
 import { ChannelSettingsProps } from "../ChannelSettings";
+import { UnsavedBar } from "../server/controls";
+import {
+  Field,
+  FieldGrid,
+  ListRow,
+  SelectField,
+  SettingsPage,
+  SettingsSection,
+  TextInput,
+  Toggle,
+} from "../user/voice/controls";
+
+import { FileField, TextArea } from "./controls";
 
 /**
- * Channel overview
+ * zz: channel overview in the redesigned settings look: icon, name and
+ * slowmode, description, then the age gate; changes go through the
+ * unsaved changes bar (ServerSettings mockup)
  */
 export default function ChannelOverview(props: ChannelSettingsProps) {
   const { t } = useLingui();
   const client = useClient();
+  const err = useError();
   const { openModal } = useModals();
   const instance = useInstance();
   const duration = useDurationFormat();
@@ -77,19 +87,11 @@ export default function ChannelOverview(props: ChannelSettingsProps) {
       if (!editGroup.controls.icon.value) {
         changes.remove!.push("Icon");
       } else if (Array.isArray(editGroup.controls.icon.value)) {
-        const body = new FormData();
-        body.append("file", editGroup.controls.icon.value[0]);
-
-        const [key, value] = client().authenticationHeader;
-        const data: { id: string } = await fetch(`${instance.mediaUrl}/icons`, {
-          method: "POST",
-          body,
-          headers: {
-            [key]: value,
-          },
-        }).then((res) => res.json());
-
-        changes.icon = data.id;
+        changes.icon = await client().uploadFile(
+          "icons",
+          editGroup.controls.icon.value[0],
+          instance.mediaUrl,
+        );
       }
     }
 
@@ -102,103 +104,143 @@ export default function ChannelOverview(props: ChannelSettingsProps) {
 
   const submit = Form2.useSubmitHandler(editGroup, onSubmit, onReset);
 
+  /** input handler for a text control, as Form2.TextField does */
+  function onText(control: IFormControl<string>) {
+    return (
+      e: InputEvent & {
+        currentTarget: HTMLInputElement | HTMLTextAreaElement;
+      },
+    ) => {
+      control.setErrors(
+        e.currentTarget.checkValidity() ? null : { invalid: true },
+      );
+      control.setValue(e.currentTarget.value);
+      control.markDirty(true);
+    };
+  }
+
+  const slowmodeOptions = () => [
+    { value: "0", title: t`Slowmode off` },
+    { value: "5", title: duration({ seconds: 5 }) },
+    { value: "10", title: duration({ seconds: 10 }) },
+    { value: "30", title: duration({ seconds: 30 }) },
+    { value: "60", title: duration({ minutes: 1 }) },
+    { value: "300", title: duration({ minutes: 5 }) },
+    { value: "600", title: duration({ minutes: 10 }) },
+    { value: "1800", title: duration({ minutes: 30 }) },
+    { value: "3600", title: duration({ hours: 1 }) },
+    { value: "7200", title: duration({ hours: 2 }) },
+    { value: "21600", title: duration({ hours: 6 }) },
+  ];
+
   return (
-    <Column gap="xl">
+    <SettingsPage>
       <form onSubmit={submit}>
-        <Column>
-          <Text class="label">
-            <Trans>Channel Info</Trans>
-          </Text>
-          <Form2.FileInput
-            control={editGroup.controls.icon}
-            accept="image/*"
-            label={t`Channel Icon`}
-            imageJustify={false}
-            maxSize={instance.limits().file_upload_size_limits["icons"]}
-            process={cropProcess({
-              ratio: 1,
-              ratioLabel: t`Square`,
-              openModal,
-              allowModeToggle: false,
-              dialogTitle: t`Crop Channel Icon`,
-            })}
-          />
-          <Form2.TextField
-            minlength={1}
-            maxlength={32}
-            counter
-            name="name"
-            control={editGroup.controls.name}
-            label={t`Channel Name`}
-          />
-          <Form2.TextField
-            autosize
-            min-rows={2}
-            maxlength={1024}
-            counter
-            name="description"
-            control={editGroup.controls.description}
-            label={t`Channel Description`}
-            placeholder={t`This channel is about...`}
-          />
-          <Show when={props.channel.type === "TextChannel"}>
-            <Form2.Select
-              label={t`Channel Slowmode`}
-              control={editGroup.controls.slowmode}
-            >
-              <MenuItem value="0">
-                <Trans>Slowmode off</Trans>
-              </MenuItem>
-              <MenuItem value="5">{duration({ seconds: 5 })}</MenuItem>
-              <MenuItem value="10">{duration({ seconds: 10 })}</MenuItem>
-              <MenuItem value="30">{duration({ seconds: 30 })}</MenuItem>
-              <MenuItem value="60">{duration({ minutes: 1 })}</MenuItem>
-              <MenuItem value="300">{duration({ minutes: 5 })}</MenuItem>
-              <MenuItem value="600">{duration({ minutes: 10 })}</MenuItem>
-              <MenuItem value="1800">{duration({ minutes: 30 })}</MenuItem>
-              <MenuItem value="3600">{duration({ hours: 1 })}</MenuItem>
-              <MenuItem value="7200">{duration({ hours: 2 })}</MenuItem>
-              <MenuItem value="21600">{duration({ hours: 6 })}</MenuItem>
-            </Form2.Select>
-          </Show>
-          <Row>
-            <Form2.Reset group={editGroup} onReset={onReset} />
-            <Form2.Submit group={editGroup} requireDirty>
-              <Trans>Save</Trans>
-            </Form2.Submit>
-            <Show when={editGroup.isPending}>
-              <CircularProgress />
+        <SettingsSection title={<Trans>Channel Info</Trans>}>
+          <div class={form}>
+            <FileField label={<Trans>Channel Icon</Trans>}>
+              <Form2.FileInput
+                control={editGroup.controls.icon}
+                accept="image/*"
+                imageJustify={false}
+                maxSize={instance.limits().file_upload_size_limits["icons"]}
+                process={cropProcess({
+                  ratio: 1,
+                  ratioLabel: t`Square`,
+                  openModal,
+                  allowModeToggle: false,
+                  dialogTitle: t`Crop Channel Icon`,
+                })}
+              />
+            </FileField>
+
+            <FieldGrid>
+              <Field label={<Trans>Channel Name</Trans>}>
+                <TextInput
+                  name="name"
+                  required
+                  minlength={1}
+                  maxlength={32}
+                  value={editGroup.controls.name.value}
+                  onInput={onText(editGroup.controls.name)}
+                />
+              </Field>
+              <Show when={props.channel.type === "TextChannel"}>
+                <Field label={<Trans>Channel Slowmode</Trans>}>
+                  <SelectField
+                    value={editGroup.controls.slowmode.value}
+                    options={slowmodeOptions()}
+                    onChange={(value) => {
+                      editGroup.controls.slowmode.setValue(value);
+                      editGroup.controls.slowmode.markDirty(true);
+                    }}
+                  />
+                </Field>
+              </Show>
+            </FieldGrid>
+
+            <Field label={<Trans>Channel Description</Trans>}>
+              <TextArea
+                name="description"
+                rows={3}
+                maxlength={1024}
+                placeholder={t`This channel is about...`}
+                value={editGroup.controls.description.value}
+                onInput={onText(editGroup.controls.description)}
+              />
+            </Field>
+
+            <Show when={editGroup.errors?.error}>
+              <div class={errorText}>{err(editGroup.errors!.error)}</div>
             </Show>
-          </Row>
-        </Column>
+          </div>
+        </SettingsSection>
       </form>
-      <Column>
-        <Text class="label">
-          <Trans>Mark as Mature</Trans>
-        </Text>
-        <Text>
-          <Trans>
-            Users will be asked to confirm their age before opening this
-            channel.
-          </Trans>
-        </Text>
-        <div>
-          <Button
-            onPress={() =>
-              openModal({
-                type: "channel_toggle_mature",
-                channel: props.channel,
-              })
-            }
-          >
-            <Switch fallback={<Trans>Mark as Mature</Trans>}>
-              <Match when={props.channel.mature}>
-                <Trans>Unmark as Mature</Trans>
-              </Match>
-            </Switch>
-          </Button>
-        </div>
-      </Column>
-    </Column>
+
+      <SettingsSection list title={<Trans>Age restriction</Trans>}>
+        <ListRow
+          title={<Trans>Mark as Mature</Trans>}
+          description={
+            <Trans>
+              Users will be asked to confirm their age before opening this
+              channel.
+            </Trans>
+          }
+          trailing={
+            // the confirmation modal does the change
+            <Toggle
+              label={t`Mark as Mature`}
+              checked={!!props.channel.mature}
+              onChange={() =>
+                openModal({
+                  type: "channel_toggle_mature",
+                  channel: props.channel,
+                })
+              }
+            />
+          }
+        />
+      </SettingsSection>
+
+      <Show when={editGroup.isDirty || editGroup.isPending}>
+        <UnsavedBar
+          pending={editGroup.isPending}
+          canSave={Form2.canSubmit(editGroup)}
+          onReset={() => Form2.reset(editGroup, onReset)}
+          onSave={() => submit(new Event("submit"))}
+        />
+      </Show>
+    </SettingsPage>
   );
 }
+
+const form = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "18px",
+});
+
+const errorText = css({
+  fontSize: "12px",
+  color: "var(--md-sys-color-error)",
+});
