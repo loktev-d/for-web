@@ -353,7 +353,7 @@ msgstr "Добавить бота"
 
 #: components/app/menus/UserContextMenu.tsx
 msgid "Add friend"
-msgstr "Добавить в друзья"
+msgstr "Добавить друга"
 
 #: components/modal/modals/AddMembersToGroup.tsx
 #: src/interface/channels/ChannelHeader.tsx
@@ -574,7 +574,7 @@ msgstr "Заблокировать пользователя"
 
 #: src/interface/Friends.tsx
 msgid "Blocked"
-msgstr "Заблокированный"
+msgstr "Заблокированные"
 
 #: components/ui/components/features/messaging/elements/MessageReply.tsx
 msgid "Blocked User"
@@ -2537,7 +2537,7 @@ msgstr "Другое"
 
 #: src/interface/Friends.tsx
 msgid "Outgoing"
-msgstr "Исходящий"
+msgstr "Исходящие"
 
 #: components/app/interface/settings/user/voice/VoiceInputOptions.tsx
 msgid "Output Volume"
@@ -2571,7 +2571,7 @@ msgstr "Пароль успешно изменен."
 
 #: src/interface/Friends.tsx
 msgid "Pending"
-msgstr "Запросы"
+msgstr "Заявки"
 
 #: components/app/interface/settings/ChannelSettings.tsx
 msgid "Permissions"
@@ -4793,3 +4793,39 @@ msgstr "Общие серверы · {0}"
 #: components/modal/modals/UserProfile.tsx
 msgid "Mutual friends · {0}"
 msgstr "Общие друзья · {0}"
+
+#: src/interface/Friends.tsx
+msgid "wants to be your friend"
+msgstr "хочет добавить вас в друзья"
+
+#: src/interface/Friends.tsx
+msgid "Request sent"
+msgstr "Заявка отправлена"
+
+#: src/interface/Friends.tsx
+msgid "Call {0}"
+msgstr "Позвонить {0}"
+
+#: src/interface/Friends.tsx
+msgid "Unblock"
+msgstr "Разблокировать"
+
+#: src/interface/Friends.tsx
+msgid "In voice now"
+msgstr "Сейчас в голосе"
+
+#: src/interface/Friends.tsx
+msgid "Nobody is in voice right now."
+msgstr "В голосе пока никого."
+
+#: src/interface/Friends.tsx
+msgid "You're here"
+msgstr "Ты здесь"
+
+#: src/interface/Friends.tsx
+msgid "Join voice"
+msgstr "Зайти"
+
+#: src/interface/Friends.tsx
+msgid "Write to {0}"
+msgstr "Написать {0}"

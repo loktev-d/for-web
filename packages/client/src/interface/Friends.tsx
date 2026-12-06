@@ -1,310 +1,698 @@
-import {
-  Accessor,
-  JSX,
-  Match,
-  Show,
-  Switch,
-  createMemo,
-  createSignal,
-  splitProps,
-} from "solid-js";
+import { For, JSX, Show, createMemo, createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { VirtualContainer } from "@minht11/solid-virtual-container";
-import type { User } from "@stoat/lib";
-import { styled } from "styled-system/jsx";
+import { useNavigate } from "@solidjs/router";
+import type { Channel, User } from "@stoat/lib";
+import { css } from "styled-system/css";
 
 import { UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { useModals } from "@revolt/modal";
-import {
-  Avatar,
-  Badge,
-  Deferred,
-  Header,
-  IconButton,
-  List,
-  ListItem,
-  ListSubheader,
-  NavigationRail,
-  NavigationRailItem,
-  OverflowingText,
-  UserStatus,
-  main,
-} from "@revolt/ui";
+import { useVoice } from "@revolt/rtc";
+import { Avatar, Header, UserStatus } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
-import { HeaderIcon } from "./common/CommonHeader";
-
 /**
- * Base layout of the friends page
- */
-const Base = styled("div", {
-  base: {
-    width: "100%",
-    display: "flex",
-    flexDirection: "column",
-
-    "& .FriendsList": {
-      height: "100%",
-      paddingInline: "var(--gap-lg)",
-    },
-  },
-});
-
-/**
- * Friends menu
+ * zz: friends page as in the Stoyak Home mockup: tabs in the header,
+ * incoming requests as cards, friend rows with message / call buttons and
+ * a "who is in voice right now" column on the right
  */
 export function Friends() {
   const { t } = useLingui();
   const client = useClient();
   const { openModal } = useModals();
 
-  /**
-   * Reference to the parent scroll container
-   */
-  let scrollTargetElement!: HTMLDivElement;
-
-  /**
-   * Signal required for reacting to ref changes
-   */
-  const targetSignal = () => scrollTargetElement;
-
-  /**
-   * Generate lists of all users
-   */
   const lists = createMemo(() => {
     const list = client()!.users.toList();
+    const byName = (a: User, b: User) =>
+      a.displayName.localeCompare(b.displayName);
 
     const friends = list
       .filter((user) => user.relationship === "Friend")
-      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+      .sort(byName);
 
     return {
       friends,
       online: friends.filter((user) => user.online),
       incoming: list
         .filter((user) => user.relationship === "Incoming")
-        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+        .sort(byName),
       outgoing: list
         .filter((user) => user.relationship === "Outgoing")
-        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+        .sort(byName),
       blocked: list
         .filter((user) => user.relationship === "Blocked")
-        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+        .sort(byName),
     };
   });
 
-  const pending = () => {
-    const incoming = lists().incoming;
-    return incoming.length > 99 ? "99+" : incoming.length;
-  };
+  const [page, setPage] = createSignal<
+    "online" | "all" | "pending" | "blocked"
+  >("online");
 
-  const [page, setPage] = createSignal("online");
+  const Tab = (props: {
+    value: "online" | "all" | "pending" | "blocked";
+    children: JSX.Element;
+  }) => (
+    <button
+      type="button"
+      class={tab}
+      aria-pressed={page() === props.value}
+      onClick={() => setPage(props.value)}
+    >
+      {props.children}
+    </button>
+  );
 
   return (
-    <Base>
+    <div class={base}>
       <Header placement="primary">
-        <HeaderIcon>
-          <Symbol>group</Symbol>
-        </HeaderIcon>
-        <Trans>Friends</Trans>
+        <div class={headerRow}>
+          <span class={headerTitle}>
+            <Trans>Friends</Trans>
+          </span>
+          <Tab value="online">
+            <Trans>Online</Trans>
+          </Tab>
+          <Tab value="all">
+            <Trans>All</Trans>
+          </Tab>
+          <Tab value="pending">
+            <Trans>Pending</Trans>
+            <Show when={lists().incoming.length}>
+              <span class={badge}>{lists().incoming.length}</span>
+            </Show>
+          </Tab>
+          <Tab value="blocked">
+            <Trans>Blocked</Trans>
+          </Tab>
+          <button
+            type="button"
+            class={addButton}
+            onClick={() => openModal({ type: "add_friend", client: client() })}
+          >
+            <Trans>Add friend</Trans>
+          </button>
+        </div>
       </Header>
 
-      <main class={main()}>
-        <div
-          style={{
-            position: "relative",
-            "min-height": 0,
-          }}
-        >
-          <NavigationRail contained value={page} onValue={setPage}>
-            <div style={{ "margin-top": "6px", "margin-bottom": "12px" }}>
-              <IconButton
-                variant="filled"
-                shape="square"
-                onPress={() =>
-                  openModal({
-                    type: "add_friend",
-                    client: client(),
-                  })
-                }
-                use:floating={{
-                  tooltip: {
-                    placement: "right",
-                    content: t`Add a new friend`,
-                  },
-                }}
-              >
-                <Symbol>add</Symbol>
-              </IconButton>
-            </div>
+      <div class={columns}>
+        <div class={list} use:scrollable>
+          <Show when={page() !== "blocked"}>
+            <For each={lists().incoming}>
+              {(user) => <RequestCard user={user} />}
+            </For>
+          </Show>
 
-            <NavigationRailItem
-              icon={<Symbol>waving_hand</Symbol>}
-              value="online"
+          <Show when={page() === "online"}>
+            <Section title={t`Online`} users={lists().online} />
+          </Show>
+          <Show when={page() === "all"}>
+            <Section title={t`All`} users={lists().friends} />
+          </Show>
+          <Show when={page() === "pending"}>
+            <Show
+              when={lists().outgoing.length}
+              fallback={
+                <Show when={!lists().incoming.length}>
+                  <span class={empty}>
+                    <Trans>Nobody here right now!</Trans>
+                  </span>
+                </Show>
+              }
             >
-              <Trans>Online</Trans>
-            </NavigationRailItem>
-            <NavigationRailItem icon={<Symbol>all_inbox</Symbol>} value="all">
-              <Trans>All</Trans>
-            </NavigationRailItem>
-            <NavigationRailItem
-              icon={<Symbol>notifications</Symbol>}
-              value="pending"
-            >
-              <Trans>Pending</Trans>
-              <Show when={pending()}>
-                <Badge slot="badge" variant="large">
-                  {pending()}
-                </Badge>
-              </Show>
-            </NavigationRailItem>
-            <NavigationRailItem icon={<Symbol>block</Symbol>} value="blocked">
-              <Trans>Blocked</Trans>
-            </NavigationRailItem>
-          </NavigationRail>
-
-          <Deferred>
-            <div class="FriendsList" ref={scrollTargetElement} use:scrollable>
-              <Switch
-                fallback={
-                  <People
-                    title={t`Online`}
-                    users={lists().online}
-                    scrollTargetElement={targetSignal}
-                  />
-                }
-              >
-                <Match when={page() === "all"}>
-                  <People
-                    title={t`All`}
-                    users={lists().friends}
-                    scrollTargetElement={targetSignal}
-                  />
-                </Match>
-                <Match when={page() === "pending"}>
-                  <People
-                    title={t`Incoming`}
-                    users={lists().incoming}
-                    scrollTargetElement={targetSignal}
-                  />
-                  <People
-                    title={t`Outgoing`}
-                    users={lists().outgoing}
-                    scrollTargetElement={targetSignal}
-                  />
-                </Match>
-                <Match when={page() === "blocked"}>
-                  <People
-                    title={t`Blocked`}
-                    users={lists().blocked}
-                    scrollTargetElement={targetSignal}
-                  />
-                </Match>
-              </Switch>
-            </div>
-          </Deferred>
+              <Section title={t`Outgoing`} users={lists().outgoing} />
+            </Show>
+          </Show>
+          <Show when={page() === "blocked"}>
+            <Section title={t`Blocked`} users={lists().blocked} />
+          </Show>
         </div>
-      </main>
-    </Base>
+
+        <VoiceNow />
+      </div>
+    </div>
   );
 }
 
 /**
- * List of users
+ * Incoming friend request with accept / decline
  */
-function People(props: {
-  users: User[];
-  title: string;
-  scrollTargetElement: Accessor<HTMLDivElement>;
-}) {
+function RequestCard(props: { user: User }) {
+  const { openModal } = useModals();
+
   return (
-    <List>
-      <ListSubheader>
-        {props.title} {"–"} {props.users.length}
-      </ListSubheader>
-
-      <Show when={props.users.length === 0}>
-        <ListItem disabled>
-          <Trans>Nobody here right now!</Trans>
-        </ListItem>
-      </Show>
-
-      <VirtualContainer
-        items={props.users}
-        scrollTarget={props.scrollTargetElement()}
-        itemSize={{ height: 58 }}
-        // grid rendering:
-        // itemSize={{ height: 60, width: 240 }}
-        // crossAxisCount={(measurements) =>
-        //   Math.floor(measurements.container.cross / measurements.itemSize.cross)
-        // }
-        // width: 100% needs to be removed from listentry below for this to work ^^^
+    <div class={requestCard}>
+      <span
+        class={clickable}
+        onClick={() => openModal({ type: "user_profile", user: props.user })}
       >
-        {(item) => (
-          <ContainerListEntry
-            style={{
-              ...item.style,
-            }}
-          >
-            <Entry
-              role="listitem"
-              tabIndex={item.tabIndex}
-              style={item.style}
-              user={item.item}
-            />
-          </ContainerListEntry>
-        )}
-      </VirtualContainer>
-    </List>
+        <Avatar
+          size={40}
+          src={props.user.animatedAvatarURL}
+          fallback={props.user.displayName}
+        />
+      </span>
+      <div class={rowText}>
+        <span class={rowName}>{props.user.displayName}</span>
+        <span class={rowSub}>
+          <Trans>wants to be your friend</Trans>
+        </span>
+      </div>
+      <button
+        type="button"
+        class={primaryButton}
+        onClick={() => props.user.addFriend()}
+      >
+        <Trans>Accept</Trans>
+      </button>
+      <button
+        type="button"
+        class={secondaryButton}
+        onClick={() => props.user.removeFriend()}
+      >
+        <Trans>Decline</Trans>
+      </button>
+    </div>
   );
 }
 
-const ContainerListEntry = styled("div", {
-  base: {
-    width: "100%",
+/**
+ * Header + rows
+ */
+function Section(props: { title: string; users: User[] }) {
+  return (
+    <>
+      <div class={sectionTitle}>
+        {props.title} — {props.users.length}
+      </div>
+      <For
+        each={props.users}
+        fallback={
+          <span class={empty}>
+            <Trans>Nobody here right now!</Trans>
+          </span>
+        }
+      >
+        {(user) => <FriendRow user={user} />}
+      </For>
+    </>
+  );
+}
+
+/**
+ * One person: avatar, name, status line, round message / call buttons
+ */
+function FriendRow(props: { user: User }) {
+  const { t } = useLingui();
+  const { openModal } = useModals();
+  const navigate = useNavigate();
+  const voice = useVoice();
+
+  const status = () =>
+    props.user.relationship === "Outgoing"
+      ? t`Request sent`
+      : props.user.statusMessage((s) =>
+          s === "Online"
+            ? t`Online`
+            : s === "Busy"
+              ? t`Busy`
+              : s === "Focus"
+                ? t`Focus`
+                : s === "Idle"
+                  ? t`Idle`
+                  : t`Offline`,
+        );
+
+  async function openDm() {
+    const channel = await props.user.openDM().catch(() => undefined);
+    if (channel) navigate(channel.path);
+    return channel;
+  }
+
+  async function call() {
+    const channel = await openDm();
+    if (channel) voice.connect(channel);
+  }
+
+  const RoundButton = (p: {
+    label: string;
+    icon: string;
+    onClick: () => void;
+  }) => (
+    <button
+      type="button"
+      class={roundButton}
+      aria-label={p.label}
+      use:floating={{ tooltip: { placement: "top", content: p.label } }}
+      onClick={(e) => {
+        e.stopPropagation();
+        p.onClick();
+      }}
+    >
+      <Symbol size={20}>{p.icon}</Symbol>
+    </button>
+  );
+
+  return (
+    <div
+      class={friendRow}
+      role="button"
+      tabindex="0"
+      use:floating={{
+        contextMenu: () => <UserContextMenu user={props.user} />,
+      }}
+      onClick={() => openModal({ type: "user_profile", user: props.user })}
+    >
+      <Avatar
+        size={40}
+        src={props.user.animatedAvatarURL}
+        fallback={props.user.displayName}
+        holepunch={
+          props.user.relationship === "Friend" ? "bottom-right" : "none"
+        }
+        overlay={
+          <Show when={props.user.relationship === "Friend"}>
+            <UserStatus.Graphic status={props.user.presence} />
+          </Show>
+        }
+      />
+      <div class={rowText}>
+        <span class={rowName}>{props.user.displayName}</span>
+        <Show when={status()}>
+          <span class={rowSub}>{status()}</span>
+        </Show>
+      </div>
+      <Show when={props.user.relationship === "Friend"}>
+        <RoundButton
+          label={t`Write to ${props.user.displayName}`}
+          icon="chat_bubble"
+          onClick={openDm}
+        />
+        <RoundButton
+          label={t`Call ${props.user.displayName}`}
+          icon="call"
+          onClick={call}
+        />
+      </Show>
+      <Show when={props.user.relationship === "Outgoing"}>
+        <RoundButton
+          label={t`Cancel friend request`}
+          icon="close"
+          onClick={() => props.user.removeFriend()}
+        />
+      </Show>
+      <Show when={props.user.relationship === "Blocked"}>
+        <RoundButton
+          label={t`Unblock`}
+          icon="lock_open"
+          onClick={() => props.user.unblockUser()}
+        />
+      </Show>
+    </div>
+  );
+}
+
+/**
+ * Right column: every voice channel with people in it, with "Join"
+ *
+ * The mockup shows "Now playing" (games); there is no game activity on the
+ * server yet, so this shows who sits in which voice channel and who streams
+ */
+function VoiceNow() {
+  const client = useClient();
+
+  const rooms = createMemo(() =>
+    client()
+      .channels.filter(
+        (channel) => channel.isVoice && channel.voiceParticipants.size > 0,
+      )
+      .sort((a, b) => b.voiceParticipants.size - a.voiceParticipants.size),
+  );
+
+  return (
+    <aside class={aside}>
+      <h2 class={asideTitle}>
+        <Trans>In voice now</Trans>
+      </h2>
+      <For
+        each={rooms()}
+        fallback={
+          <p class={asideNote}>
+            <Trans>Nobody is in voice right now.</Trans>
+          </p>
+        }
+      >
+        {(channel) => <VoiceRoom channel={channel} />}
+      </For>
+    </aside>
+  );
+}
+
+function VoiceRoom(props: { channel: Channel }) {
+  const { t } = useLingui();
+  const client = useClient();
+  const navigate = useNavigate();
+  const voice = useVoice();
+
+  const here = () => voice.channel()?.id === props.channel.id;
+  const where = () =>
+    props.channel.server?.name ??
+    (props.channel.type === "DirectMessage"
+      ? t`Direct Messages`
+      : props.channel.name);
+
+  return (
+    <div class={room}>
+      <For each={[...props.channel.voiceParticipants.values()]}>
+        {(participant) => {
+          const user = () => client().users.get(participant.userId);
+          return (
+            <div class={person}>
+              <Avatar
+                size={32}
+                src={user()?.animatedAvatarURL}
+                fallback={user()?.displayName}
+              />
+              <span class={rowName}>{user()?.displayName}</span>
+              <Show when={participant.isScreensharing()}>
+                <span class={live}>LIVE</span>
+              </Show>
+            </div>
+          );
+        }}
+      </For>
+      <div class={roomBar}>
+        <Symbol size={16} color="var(--brand-presence-online)">
+          volume_up
+        </Symbol>
+        <span class={roomName}>
+          <Show when={props.channel.type !== "DirectMessage"}>
+            {props.channel.name}
+            <span class={rowSub}> · </span>
+          </Show>
+          <span class={rowSub}>{where()}</span>
+        </span>
+        <Show
+          when={!here()}
+          fallback={
+            <span class={joined}>
+              <Trans>You're here</Trans>
+            </span>
+          }
+        >
+          <button
+            type="button"
+            class={joinLink}
+            onClick={() => {
+              navigate(props.channel.path);
+              voice.connect(props.channel);
+            }}
+          >
+            <Trans>Join voice</Trans>
+          </button>
+        </Show>
+      </div>
+    </div>
+  );
+}
+
+const base = css({
+  width: "100%",
+  color: "var(--md-sys-color-on-surface)",
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+  background: "var(--md-sys-color-surface-container-high)",
+});
+
+const headerRow = css({
+  flexGrow: 1,
+  minWidth: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+});
+
+const headerTitle = css({
+  fontSize: "15px",
+  fontWeight: 600,
+  marginRight: "12px",
+});
+
+const tab = css({
+  height: "32px",
+  paddingInline: "12px",
+  display: "flex",
+  alignItems: "center",
+  gap: "6px",
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "13px",
+  fontWeight: 500,
+  color: "var(--md-sys-color-on-surface-variant)",
+  background: "transparent",
+  "&:hover": { color: "var(--md-sys-color-on-surface)" },
+  "&[aria-pressed=true]": {
+    color: "var(--md-sys-color-on-surface)",
+    background: "var(--md-sys-color-surface-container-highest)",
   },
 });
 
-/**
- * Single user entry
- */
-function Entry(
-  props: { user: User } & Omit<
-    JSX.AnchorHTMLAttributes<HTMLAnchorElement>,
-    "href"
-  >,
-) {
-  const { openModal } = useModals();
-  const [local, remote] = splitProps(props, ["user"]);
+const badge = css({
+  minWidth: "18px",
+  height: "18px",
+  paddingInline: "5px",
+  borderRadius: "9px",
+  display: "grid",
+  placeItems: "center",
+  fontSize: "11px",
+  fontWeight: 700,
+  color: "var(--md-sys-color-on-error)",
+  background: "var(--md-sys-color-error)",
+});
 
-  return (
-    <a
-      {...remote}
-      use:floating={{
-        contextMenu: () => <UserContextMenu user={local.user} />,
-      }}
-      onClick={() => openModal({ type: "user_profile", user: local.user })}
-    >
-      <ListItem>
-        <Avatar
-          slot="icon"
-          size={36}
-          src={local.user.animatedAvatarURL}
-          holepunch={
-            props.user.relationship === "Friend" ? "bottom-right" : "none"
-          }
-          overlay={
-            <Show when={props.user.relationship === "Friend"}>
-              <UserStatus.Graphic
-                status={props.user.status?.presence ?? "Online"}
-              />
-            </Show>
-          }
-        />
-        <OverflowingText>{local.user.displayName}</OverflowingText>
-      </ListItem>
-    </a>
-  );
-}
+const baseButton = {
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "13px",
+} as const;
+
+const addButton = css({
+  ...baseButton,
+  marginLeft: "auto",
+  height: "32px",
+  paddingInline: "14px",
+  fontWeight: 600,
+  color: "var(--md-sys-color-on-primary)",
+  background: "var(--md-sys-color-primary)",
+  "&:hover": { background: "var(--md-sys-color-primary-fixed)" },
+});
+
+const primaryButton = css({
+  ...baseButton,
+  height: "34px",
+  paddingInline: "14px",
+  fontWeight: 600,
+  color: "var(--md-sys-color-on-primary)",
+  background: "var(--md-sys-color-primary)",
+  "&:hover": { background: "var(--md-sys-color-primary-fixed)" },
+});
+
+const secondaryButton = css({
+  ...baseButton,
+  height: "34px",
+  paddingInline: "14px",
+  color: "var(--md-sys-color-on-surface)",
+  background: "var(--md-sys-color-surface-container-highest)",
+  "&:hover": { background: "var(--md-sys-color-surface-bright)" },
+});
+
+const columns = css({
+  flexGrow: 1,
+  minHeight: 0,
+  display: "flex",
+});
+
+const list = css({
+  flexGrow: 1,
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+  gap: "4px",
+  padding: "16px 24px",
+});
+
+const requestCard = css({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  padding: "12px 14px",
+  marginBottom: "8px",
+  borderRadius: "12px",
+  background: "var(--md-sys-color-surface-container)",
+});
+
+const clickable = css({ cursor: "pointer", display: "flex" });
+
+const sectionTitle = css({
+  padding: "8px 4px 6px",
+  fontSize: "11px",
+  fontWeight: 700,
+  letterSpacing: "0.06em",
+  textTransform: "uppercase",
+  color: "var(--md-sys-color-outline)",
+});
+
+const friendRow = css({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  padding: "10px",
+  borderRadius: "10px",
+  borderTop: "1px solid var(--md-sys-color-surface-container-highest)",
+  cursor: "pointer",
+  "&:hover": {
+    borderTopColor: "transparent",
+    background: "var(--md-sys-color-surface-container)",
+  },
+  "&:hover + &": { borderTopColor: "transparent" },
+});
+
+const rowText = css({
+  flexGrow: 1,
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+});
+
+const rowName = css({
+  fontWeight: 600,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+const rowSub = css({
+  fontSize: "12px",
+  color: "var(--md-sys-color-on-surface-variant)",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+const roundButton = css({
+  flexShrink: 0,
+  width: "38px",
+  height: "38px",
+  display: "grid",
+  placeItems: "center",
+  border: 0,
+  borderRadius: "50%",
+  cursor: "pointer",
+  color: "var(--md-sys-color-on-surface)",
+  background: "var(--md-sys-color-surface-container-highest)",
+  "&:hover": { background: "var(--md-sys-color-surface-bright)" },
+});
+
+const empty = css({
+  padding: "8px 4px",
+  fontSize: "13px",
+  color: "var(--md-sys-color-outline)",
+});
+
+const aside = css({
+  width: "320px",
+  flexShrink: 0,
+  display: "flex",
+  flexDirection: "column",
+  gap: "12px",
+  padding: "20px 16px",
+  overflowY: "auto",
+  background: "var(--md-sys-color-surface-container-low)",
+  "@media (max-width: 1100px)": { display: "none" },
+});
+
+const asideTitle = css({
+  margin: 0,
+  color: "var(--md-sys-color-on-surface)",
+  fontSize: "16px",
+  fontWeight: 600,
+});
+
+const asideNote = css({
+  margin: 0,
+  fontSize: "13px",
+  lineHeight: 1.5,
+  color: "var(--md-sys-color-outline)",
+});
+
+const room = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "10px",
+  padding: "14px",
+  borderRadius: "12px",
+  background: "var(--md-sys-color-surface-container-high)",
+});
+
+const person = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  minWidth: 0,
+});
+
+const live = css({
+  marginLeft: "auto",
+  padding: "1px 5px",
+  borderRadius: "4px",
+  fontSize: "10px",
+  fontWeight: 700,
+  letterSpacing: "0.04em",
+  color: "white",
+  background: "var(--md-sys-color-error)",
+});
+
+const roomBar = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  padding: "8px 10px",
+  borderRadius: "8px",
+  fontSize: "13px",
+  background: "var(--md-sys-color-surface-container)",
+});
+
+const roomName = css({
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+const joinLink = css({
+  marginLeft: "auto",
+  padding: 0,
+  border: 0,
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "13px",
+  fontWeight: 600,
+  color: "var(--md-sys-color-primary)",
+  background: "transparent",
+  "&:hover": { color: "var(--md-sys-color-on-primary-container)" },
+});
+
+const joined = css({
+  marginLeft: "auto",
+  flexShrink: 0,
+  fontSize: "12px",
+  color: "var(--brand-presence-online)",
+});
