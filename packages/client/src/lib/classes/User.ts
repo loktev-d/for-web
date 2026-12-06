@@ -165,9 +165,13 @@ export class User {
    * URL to the user's default avatar
    */
   get defaultAvatarURL(): string {
+    // zz: default avatars are DiceBear identicons (Caddy redirects
+    // /api/users/<id>/default_avatar to api.dicebear.com). The backend used to
+    // serve the old ones as `immutable` for a year, so `?v=` gives them a fresh
+    // cache key. Bump it if the default avatar style changes again.
     return `${this.#collection.client.options.baseURL}/users/${
       this.id
-    }/default_avatar`;
+    }/default_avatar?v=2`;
   }
 
   /**
