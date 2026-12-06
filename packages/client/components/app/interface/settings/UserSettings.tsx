@@ -8,13 +8,12 @@ import { useClient, useClientLifecycle } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
 import { useUser } from "@revolt/markdown/users";
 import { useModals } from "@revolt/modal";
-import { fetchLatestChangelog } from "@revolt/modal/modals/Changelog";
-import { ColouredText, Column, Symbol, Text } from "@revolt/ui";
 
 import pkg from "../../../../../../package.json";
 
 import { SettingsConfiguration } from ".";
-import { AccountCard, BackCard, UpdateCard } from "./user/_AccountCard";
+import { SidebarButton } from "./_layout/SidebarButton";
+import { BackCard, UpdateCard } from "./user/_AccountCard";
 import { MyAccount } from "./user/Account";
 import AdvancedSettings from "./user/Advanced";
 import { AppearanceMenu } from "./user/appearance";
@@ -96,156 +95,111 @@ const Config: SettingsConfiguration<{ server: Server }> = {
    * @returns List
    */
   list(_, onClose) {
-    const { pop, openModal } = useModals();
+    const { pop } = useModals();
     const { logout } = useClientLifecycle();
     const { limits, config } = useInstance();
 
     return {
       context: null!,
       prepend: (
-        <Column gap="s">
+        <>
           <BackCard onClose={onClose} />
           <UpdateCard />
-          <AccountCard />
-          <div />
-        </Column>
+        </>
       ),
-      append: (
-        <Column gap="none">
-          <Text class="label">
-            <span class={css({ userSelect: "none", fontWeight: "bold" })}>
-              <Trans>Version:</Trans>
-            </span>{" "}
-            <span class={css({ userSelect: "all" })}>{pkg.version}</span>
-          </Text>
-          <Show when={window.native}>
-            <Text class="label">
-              Stoat for Desktop {window.native.versions.desktop()}
-            </Text>
-            <Text class="label">
-              <span
-                class={css({
-                  fontSize: "0.8em",
-                  lineHeight: "0.8em",
-                  opacity: "0.5",
-                })}
-              >
-                {window.native.versions.electron()},{" "}
-                {window.native.versions.node()},{" "}
-                {window.native.versions.chrome()}
-              </span>
-            </Text>
-          </Show>
+      footer: (
+        <>
+          <SidebarButton
+            class={logoutRow}
+            noDrawer
+            onClick={() => {
+              pop();
+              logout();
+            }}
+          >
+            <Trans>Log Out</Trans>
+          </SidebarButton>
+          {/* zz: version line; links to our fork's source (AGPL) */}
+          <a
+            class={versionLine}
+            href="https://github.com/loktev-d/for-web"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Stoyak {pkg.version}
+            <Show when={window.native}>
+              {" · "}desktop {window.native.versions.desktop()}
+            </Show>
+          </a>
           <Show when={config.features.legal_links}>
             {(links) => (
-              <Text class="label">
-                <span
-                  class={css({
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "0.5em",
-                    opacity: "0.5",
-                    "& a": {
-                      color: "inherit",
-                      textDecoration: "none",
-                      "&:hover": { textDecoration: "underline" },
-                    },
-                  })}
-                >
-                  <Show when={links().terms_of_service}>
-                    <a
-                      href={links().terms_of_service}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Trans>Terms</Trans>
-                    </a>
-                  </Show>
-                  <Show when={links().privacy_policy}>
-                    <a
-                      href={links().privacy_policy}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Trans>Privacy</Trans>
-                    </a>
-                  </Show>
-                  <Show when={links().guidelines}>
-                    <a
-                      href={links().guidelines}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Trans>Guidelines</Trans>
-                    </a>
-                  </Show>
-                </span>
-              </Text>
+              <span class={versionLine}>
+                <Show when={links().terms_of_service}>
+                  <a
+                    href={links().terms_of_service}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Trans>Terms</Trans>
+                  </a>{" "}
+                </Show>
+                <Show when={links().privacy_policy}>
+                  <a
+                    href={links().privacy_policy}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Trans>Privacy</Trans>
+                  </a>{" "}
+                </Show>
+                <Show when={links().guidelines}>
+                  <a
+                    href={links().guidelines}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Trans>Guidelines</Trans>
+                  </a>
+                </Show>
+              </span>
             )}
           </Show>
-        </Column>
+        </>
       ),
+      // zz: Settings mockup: "Account" and "App", text-only rows; the
+      // upstream links (feedback, changelog, donate, premium) are gone
       entries: [
         {
-          title: <Trans>User Settings</Trans>,
+          title: <Trans>Account</Trans>,
           entries: [
             {
-              id: "account",
-              icon: <></>,
-              title: <></>,
-              hidden: true,
-            },
-            {
               id: "profile",
-              icon: <Symbol size={20}>account_circle</Symbol>,
+              icon: null,
               title: <Trans>Profile</Trans>,
             },
             {
-              id: "sessions",
-              icon: <Symbol size={20}>verified_user</Symbol>,
-              title: <Trans>Sessions</Trans>,
+              id: "account",
+              icon: null,
+              title: <Trans>Sign-in & Security</Trans>,
             },
-          ],
-        },
-        {
-          title: "Stoat",
-          entries: [
+            {
+              id: "sessions",
+              icon: null,
+              title: <Trans>Devices</Trans>,
+            },
             {
               id: "bots",
-              icon: <Symbol size={20}>smart_toy</Symbol>,
+              icon: null,
               title: <Trans>My Bots</Trans>,
             },
-            {
-              id: "feedback",
-              icon: <Symbol size={20}>rate_review</Symbol>,
-              title: <Trans>Feedback</Trans>,
-            },
           ],
         },
         {
-          title: <Trans>Subscriptions</Trans>,
-          hidden: import.meta.env.PROD,
+          title: <Trans>App</Trans>,
           entries: [
-            {
-              id: "subscribe",
-              icon: <Symbol size={20}>workspace_premium</Symbol>,
-              title: "[premium]",
-            },
-          ],
-        },
-        {
-          title: <Trans>Client Settings</Trans>,
-          entries: [
-            // {
-            //   id: "audio",
-            //   icon: <Symbol size={20}>speaker</Symbol>,
-            //   title: t("app.settings.pages.audio.title"),
-            //   hidden:
-            //     !getController("state").experiments.isEnabled("voice_chat"),
-            // },
             {
               id: "voice",
-              icon: <Symbol size={20}>mic</Symbol>,
+              icon: null,
               title: limits().video ? (
                 <Trans>Voice & Video</Trans>
               ) : (
@@ -253,96 +207,30 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               ),
             },
             {
-              id: "appearance",
-              icon: <Symbol size={20}>palette</Symbol>,
-              title: <Trans>Appearance</Trans>,
-            },
-            // {
-            //   id: "accessibility",
-            //   icon: <Symbol size={20}>accessibility</Symbol>,
-            //   title: t("app.settings.pages.accessibility.title"),
-            // },
-            // {
-            //   id: "plugins",
-            //   icon: <Symbol size={20}>extension</Symbol>,
-            //   title: t("app.settings.pages.plugins.title"),
-            //   hidden: !getController("state").experiments.isEnabled("plugins"),
-            // },
-            {
               id: "notifications",
-              icon: <Symbol size={20}>notifications</Symbol>,
+              icon: null,
               title: <Trans>Notifications</Trans>,
             },
-            // {
-            //   id: "keybinds",
-            //   icon: <Symbol size={20}>keyboard</Symbol>,
-            //   title: t("app.settings.pages.keybinds.title"),
-            // },
+            {
+              id: "appearance",
+              icon: null,
+              title: <Trans>Appearance</Trans>,
+            },
             {
               id: "language",
-              icon: <Symbol size={20}>language</Symbol>,
+              icon: null,
               title: <Trans>Language</Trans>,
             },
-            // {
-            //   id: "sync",
-            //   icon: <Symbol size={20}>sync</Symbol>,
-            //   title: t("app.settings.pages.sync.title"),
-            // },
             {
               id: "native",
               hidden: !window.native,
-              icon: <Symbol size={20}>desktop_windows</Symbol>,
+              icon: null,
               title: <Trans>Desktop</Trans>,
-            },
-            // {
-            //   id: "experiments",
-            //   icon: <Symbol size={20}>science</Symbol>,
-            //   title: <Trans>Experiments</Trans>,
-            // },
-          ],
-        },
-        {
-          entries: [
-            {
-              onClick: async () => {
-                const changelog = await fetchLatestChangelog();
-                if (!changelog) return;
-                openModal({ type: "changelog", changelog });
-              },
-              icon: <Symbol size={20}>campaign</Symbol>,
-              title: <Trans>What's New</Trans>,
-            },
-            {
-              href: "https://github.com/stoatchat",
-              icon: <Symbol size={20}>memory</Symbol>,
-              title: <Trans>Source Code</Trans>,
             },
             {
               id: "advanced",
-              icon: <Symbol size={20}>science</Symbol>,
+              icon: null,
               title: <Trans>Advanced</Trans>,
-            },
-            {
-              href: "https://ko-fi.com/stoatchat",
-              icon: <Symbol size={20}>coffee</Symbol>,
-              title: <Trans>Donate</Trans>,
-            },
-            {
-              id: "logout",
-              icon: (
-                <Symbol size={20} color="var(--md-sys-color-error)">
-                  logout
-                </Symbol>
-              ),
-              title: (
-                <ColouredText colour="var(--md-sys-color-error)">
-                  <Trans>Log Out</Trans>
-                </ColouredText>
-              ),
-              onClick() {
-                pop();
-                logout();
-              },
             },
           ],
         },
@@ -352,3 +240,18 @@ const Config: SettingsConfiguration<{ server: Server }> = {
 };
 
 export default Config;
+
+const logoutRow = css({
+  color: "var(--md-sys-color-error) !important",
+});
+
+const versionLine = css({
+  padding: "6px 10px 0",
+  fontSize: "12px",
+  color: "var(--md-sys-color-outline)",
+  textDecoration: "none",
+  userSelect: "text",
+  "& a": { color: "inherit", textDecoration: "none" },
+  "&:hover, & a:hover": { textDecoration: "underline" },
+  "&:empty": { display: "none" },
+});

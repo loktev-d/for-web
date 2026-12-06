@@ -88,5 +88,6 @@ const settingsOverlay =
       "var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)",
     pointerEvents: "all",
     color: "var(--md-sys-color-on-surface)",
-    background: "var(--md-sys-color-surface-container-highest)",
+    // zz: the content surface; the sidebar paints its own darker column
+    background: "var(--md-sys-color-surface-container-high)",
   });

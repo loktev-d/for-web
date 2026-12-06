@@ -4292,7 +4292,7 @@ msgstr ""
 #: components/app/interface/settings/user/voice/VoiceChannelOptions.tsx
 msgid ""
 "Double-click a voice channel in the channel list to join it straight away."
-msgstr ""
+msgstr "Двойной клик по голосовому каналу в списке сразу подключает к нему."
 
 #: components/app/menus/EmojiContextMenu.tsx
 msgid "Favourite emoji"
@@ -4318,7 +4318,7 @@ msgstr ""
 
 #: components/app/interface/settings/user/voice/VoiceChannelOptions.tsx
 msgid "Join voice channels with a double click"
-msgstr ""
+msgstr "Заходить в голосовой канал двойным кликом"
 
 #: components/app/menus/ServerFolderContextMenu.tsx
 msgid "Mark folder as read"
@@ -4416,7 +4416,7 @@ msgstr ""
 
 #: components/app/interface/settings/user/voice/VoiceChannelOptions.tsx
 msgid "Voice Channels"
-msgstr ""
+msgstr "Голосовые каналы"
 
 #: components/modal/modals/QuickSwitch.tsx
 msgid "Where would you like to go?"
@@ -4895,3 +4895,54 @@ msgstr "Разделы"
 
 msgid "Find emoji"
 msgstr "Найти эмодзи"
+
+msgid "Account"
+msgstr "Аккаунт"
+
+msgid "App"
+msgstr "Приложение"
+
+msgid "Sign-in & Security"
+msgstr "Вход и безопасность"
+
+msgid "Devices"
+msgstr "Устройства"
+
+msgid "Microphone"
+msgstr "Микрофон"
+
+msgid "Input device"
+msgstr "Устройство ввода"
+
+msgid "Microphone volume"
+msgstr "Громкость микрофона"
+
+msgid "Sound processing"
+msgstr "Обработка звука"
+
+msgid "Noise suppression"
+msgstr "Шумодав"
+
+msgid "Removes keyboard, fan and street noise"
+msgstr "Убирает клавиатуру, вентилятор и шум улицы"
+
+msgid "Echo cancellation"
+msgstr "Эхоподавление"
+
+msgid "Needed if you play without headphones"
+msgstr "Нужно, если играете без наушников"
+
+msgid "Auto volume"
+msgstr "Автогромкость"
+
+msgid "Evens out quiet and loud voices"
+msgstr "Выравнивает тихий и громкий голос"
+
+msgid "Speakers"
+msgstr "Динамики"
+
+msgid "Output device"
+msgstr "Устройство вывода"
+
+msgid "Screen sharing"
+msgstr "Демонстрация экрана"

@@ -1,13 +1,15 @@
+import { Show } from "solid-js";
+
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { Channel } from "@stoat/lib";
+import { css } from "styled-system/css";
 
 import { useClient } from "@revolt/client";
 import { TextWithEmoji } from "@revolt/markdown";
 import { useModals } from "@revolt/modal";
-import { ColouredText } from "@revolt/ui";
-import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { SettingsConfiguration } from ".";
+import { SidebarButton } from "./_layout/SidebarButton";
 import ChannelOverview from "./channel/Overview";
 import { ChannelPermissionsEditor } from "./channel/permissions/ChannelPermissionsEditor";
 import { ChannelPermissionsOverview } from "./channel/permissions/ChannelPermissionsOverview";
@@ -99,13 +101,35 @@ const Config: SettingsConfiguration<Channel> = {
     return {
       context: channel,
       prepend: <BackCard onClose={onClose} />,
+      narrow: true,
+      // zz: the danger action sits at the bottom of the sidebar
+      footer: (
+        <Show
+          when={
+            channel.type !== "Group" && channel.havePermission("ManageChannel")
+          }
+        >
+          <SidebarButton
+            class={dangerRow}
+            noDrawer
+            onClick={() => {
+              openModal({
+                type: "delete_channel",
+                channel,
+              });
+            }}
+          >
+            <Trans>Delete Channel</Trans>
+          </SidebarButton>
+        </Show>
+      ),
       entries: [
         {
           title: <TextWithEmoji content={channel.name} />,
           entries: [
             {
               id: "overview",
-              icon: <Symbol size={20}>info</Symbol>,
+              icon: null,
               title: <Trans>Overview</Trans>,
             },
             {
@@ -113,7 +137,7 @@ const Config: SettingsConfiguration<Channel> = {
                 channel.type === "SavedMessages" ||
                 !channel.havePermission("ManagePermissions"),
               id: "permissions",
-              icon: <Symbol size={20}>page_info</Symbol>,
+              icon: null,
               title: <Trans>Permissions</Trans>,
             },
             {
@@ -121,33 +145,8 @@ const Config: SettingsConfiguration<Channel> = {
                 !channel.havePermission("ManageWebhooks") &&
                 import.meta.env.DEV,
               id: "webhooks",
-              icon: <Symbol size={20}>webhook</Symbol>,
+              icon: null,
               title: <Trans>Webhooks</Trans>,
-            },
-          ],
-        },
-        {
-          hidden: !(
-            channel.type !== "Group" && channel.havePermission("ManageChannel")
-          ),
-          entries: [
-            {
-              icon: (
-                <Symbol size={20} color="var(--md-sys-color-error)">
-                  delete
-                </Symbol>
-              ),
-              title: (
-                <ColouredText colour="var(--md-sys-color-error)">
-                  <Trans>Delete Channel</Trans>
-                </ColouredText>
-              ),
-              onClick() {
-                openModal({
-                  type: "delete_channel",
-                  channel,
-                });
-              },
             },
           ],
         },
@@ -164,3 +163,7 @@ export type ChannelSettingsProps = {
    */
   channel: Channel;
 };
+
+const dangerRow = css({
+  color: "var(--md-sys-color-error) !important",
+});

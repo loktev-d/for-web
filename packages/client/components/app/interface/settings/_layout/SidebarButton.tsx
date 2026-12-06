@@ -52,26 +52,33 @@ export const SidebarButtonBase = cva({
     // for <Ripple />:
     position: "relative",
     minWidth: 0,
+    flexShrink: 0,
     display: "flex",
     alignItems: "center",
-    padding: "6px 8px",
+    // zz: Settings mockups: 36px rows, 0 10px, radius 8, muted text
+    height: "36px",
+    padding: "0 10px",
     borderRadius: "8px",
-    fontWeight: 500,
-    marginInlineEnd: "12px",
-    fontSize: "15px",
+    fontWeight: 400,
+    fontSize: "14px",
     userSelect: "none",
+    cursor: "pointer",
     transition: "background-color 0.1s ease-in-out",
-    color: "var(--md-sys-color-on-surface)",
-    fill: "var(--md-sys-color-on-surface)",
+    color: "var(--md-sys-color-on-surface-variant)",
+    fill: "var(--md-sys-color-on-surface-variant)",
     background: "unset",
 
     "& svg": {
       flexShrink: 0,
     },
+    "&:hover": {
+      color: "var(--md-sys-color-on-surface)",
+    },
     "&[aria-selected=true]": {
-      background: "var(--md-sys-color-primary-container)",
-      color: "var(--md-sys-color-on-primary-container)",
-      fill: "var(--md-sys-color-on-primary-container)",
+      fontWeight: 600,
+      background: "var(--md-sys-color-surface-container-highest)",
+      color: "var(--md-sys-color-on-surface)",
+      fill: "var(--md-sys-color-on-surface)",
     },
   },
 });

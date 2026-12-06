@@ -4,7 +4,9 @@ import { Motion, Presence } from "solid-motionone";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
-import { Breadcrumbs, IconButton, Symbol, Text } from "@revolt/ui";
+import { useLingui } from "@lingui/solid/macro";
+
+import { Breadcrumbs, Symbol, Text } from "@revolt/ui";
 
 import { SettingsList } from "..";
 import { useSettingsNavigation } from "../Settings";
@@ -22,6 +24,7 @@ export function SettingsContent(props: {
   action: Accessor<(() => JSX.Element) | undefined>;
 }) {
   const { navigate } = useSettingsNavigation();
+  const { t } = useLingui();
   const reduceMotion =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,15 +35,17 @@ export function SettingsContent(props: {
         <InnerContent class="settings_cont">
           <InnerColumn>
             <Show when={props.page() !== "account"}>
-              <Text class="title" size="large">
-                <Breadcrumbs
-                  elements={props.page()!.split("/")}
-                  renderElement={(key) =>
-                    props.title(props.list() as SettingsList<never>, key)
-                  }
-                  navigate={(keys) => navigate(keys.join("/"))}
-                />
-              </Text>
+              <div class={pageTitle}>
+                <Text class="title" size="large">
+                  <Breadcrumbs
+                    elements={props.page()!.split("/")}
+                    renderElement={(key) =>
+                      props.title(props.list() as SettingsList<never>, key)
+                    }
+                    navigate={(keys) => navigate(keys.join("/"))}
+                  />
+                </Text>
+              </div>
             </Show>
             {props.children}
             <div class={css({ minHeight: "80px" })} />
@@ -50,9 +55,14 @@ export function SettingsContent(props: {
       <ActionRail>
         <Show when={props.onClose}>
           <CloseAction class="close">
-            <IconButton variant="tonal" onPress={props.onClose}>
-              <Symbol>close</Symbol>
-            </IconButton>
+            <button
+              type="button"
+              class={closeButton}
+              aria-label={t`Close`}
+              onClick={() => props.onClose?.()}
+            >
+              <Symbol size={20}>close</Symbol>
+            </button>
           </CloseAction>
         </Show>
         <FloatingActions>
@@ -95,9 +105,8 @@ const base = css({
   flex: "1 1 800px",
   flexDirection: "row",
   display: "flex",
-  background: "var(--md-sys-color-surface-container-low)",
-  borderStartStartRadius: "30px",
-  borderEndStartRadius: "30px",
+  // zz: Settings mockups: flat content surface next to the sidebar
+  background: "var(--md-sys-color-surface-container-high)",
 
   // Keep unpromoted: avoids stale-layer text blur and prevent the fixed action
   // rail from scrolling with this element instead of the viewport on tablet
@@ -121,8 +130,9 @@ const InnerContent = styled("div", {
     minWidth: 0,
     width: "100%",
     display: "flex",
-    maxWidth: "740px",
-    padding: "80px 32px",
+    // zz: mockup: 48px from the sidebar, 680px column, 32px on top
+    maxWidth: "728px",
+    padding: "32px 0 32px 48px",
     justifyContent: "stretch",
     zIndex: 1,
 
@@ -140,7 +150,7 @@ const InnerColumn = styled("div", {
     gap: "var(--gap-md)",
     display: "flex",
     flexDirection: "column",
-    marginBlockEnd: "80px",
+    marginBlockEnd: "32px",
   },
 });
 
@@ -151,7 +161,8 @@ const ActionRail = styled("div", {
   base: {
     height: "100%",
     minWidth: "56px",
-    padding: "80px 8px var(--gap-xl)",
+    // zz: close button 24px right of the content column, level with the title
+    padding: "32px 24px var(--gap-xl)",
 
     zIndex: 2,
     flexGrow: 1,
@@ -199,19 +210,40 @@ const CloseAction = styled("div", {
   base: {
     visibility: "visible",
 
-    "&:after": {
-      content: '"ESC"',
-      marginTop: "4px",
-      display: "flex",
-      justifyContent: "center",
-      width: "40px",
-      fontWeight: 600,
-      color: "var(--md-sys-color-on-surface)",
-      fontSize: "0.75rem",
-    },
-
     _tablet: {
       display: "none",
     },
+  },
+});
+
+/**
+ * zz: page title, 22/600 as in the mockups
+ */
+const pageTitle = css({
+  // with the column gap: 26px to the first section, as in the mockup
+  marginBottom: "18px",
+  "& > *, & > * *": {
+    fontSize: "22px !important",
+    fontWeight: "600 !important",
+    lineHeight: "1.3 !important",
+  },
+});
+
+/**
+ * zz: round outlined close button from the mockups
+ */
+const closeButton = css({
+  width: "40px",
+  height: "40px",
+  display: "grid",
+  placeItems: "center",
+  borderRadius: "50%",
+  border: "1px solid #3a3d44",
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface-variant)",
+  cursor: "pointer",
+  "&:hover": {
+    color: "var(--md-sys-color-on-surface)",
+    background: "var(--md-sys-color-surface-container-highest)",
   },
 });

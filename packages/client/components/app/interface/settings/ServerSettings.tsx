@@ -1,13 +1,15 @@
+import { Show } from "solid-js";
+
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { Server } from "@stoat/lib";
+import { css } from "styled-system/css";
 
 import { useUser } from "@revolt/client";
 import { TextWithEmoji } from "@revolt/markdown";
 import { useModals } from "@revolt/modal";
-import { ColouredText } from "@revolt/ui";
-import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { SettingsConfiguration } from ".";
+import { SidebarButton } from "./_layout/SidebarButton";
 import { ChannelPermissionsEditor } from "./channel/permissions/ChannelPermissionsEditor";
 import Overview from "./server/Overview";
 import { ListServerBans } from "./server/bans/ListBans";
@@ -91,44 +93,50 @@ const Config: SettingsConfiguration<Server> = {
     return {
       context: server,
       prepend: <BackCard onClose={onClose} />,
+      narrow: true,
+      // zz: the danger action sits at the bottom of the sidebar
+      footer: (
+        <Show when={server.ownerId === user()?.id}>
+          <SidebarButton
+            class={dangerRow}
+            noDrawer
+            onClick={() => {
+              openModal({
+                type: "delete_server",
+                server,
+                onDelete: () => pop(),
+              });
+            }}
+          >
+            <Trans>Delete Server</Trans>
+          </SidebarButton>
+        </Show>
+      ),
       entries: [
         {
           title: <TextWithEmoji content={server.name} />,
           entries: [
             {
               id: "overview",
-              icon: <Symbol size={20}>info</Symbol>,
+              icon: null,
               title: <Trans>Overview</Trans>,
             },
             {
               id: "discover",
               hidden: !(server.ownerId === user()?.id),
-              icon: <Symbol size={20}>public</Symbol>,
+              icon: null,
               title: <Trans>Discover</Trans>,
             },
-          ],
-        },
-        {
-          hidden: !server.havePermission("ManageCustomisation"),
-          title: <Trans>Customisation</Trans>,
-          entries: [
             {
+              hidden: !server.havePermission("ManageCustomisation"),
               id: "emojis",
-              icon: <Symbol size={20}>mood</Symbol>,
+              icon: null,
               title: <Trans>Emojis</Trans>,
             },
-          ],
-        },
-        {
-          hidden:
-            !server.havePermission("ManageServer") &&
-            !server.havePermission("BanMembers"),
-          title: <Trans>User Management</Trans>,
-          entries: [
             {
               hidden: true,
               id: "members",
-              icon: <Symbol size={20}>group</Symbol>,
+              icon: null,
               title: <Trans>Members</Trans>,
             },
             {
@@ -137,47 +145,20 @@ const Config: SettingsConfiguration<Server> = {
                 server.havePermission("ManagePermissions")
               ),
               id: "roles",
-              icon: <Symbol size={20}>flag</Symbol>,
+              icon: null,
               title: <Trans>Roles</Trans>,
             },
             {
               hidden: !server.havePermission("ManageServer"),
               id: "invites",
-              icon: <Symbol size={20}>link</Symbol>,
+              icon: null,
               title: <Trans>Invites</Trans>,
             },
             {
               hidden: !server.havePermission("BanMembers"),
               id: "bans",
-              icon: <Symbol size={20}>gavel</Symbol>,
+              icon: null,
               title: <Trans>Bans</Trans>,
-            },
-          ],
-        },
-        {
-          hidden: !(server.ownerId === user()?.id),
-          entries: [
-            {
-              icon: (
-                <Symbol size={20} color="var(--md-sys-color-error)">
-                  delete
-                </Symbol>
-              ),
-              title: (
-                <ColouredText colour="var(--md-sys-color-error)">
-                  <Trans>Delete Server</Trans>
-                </ColouredText>
-              ),
-              /**
-               * Handle server deletion request
-               */
-              onClick() {
-                openModal({
-                  type: "delete_server",
-                  server,
-                  onDelete: () => pop(),
-                });
-              },
             },
           ],
         },
@@ -194,3 +175,7 @@ export type ServerSettingsProps = {
    */
   server: Server;
 };
+
+const dangerRow = css({
+  color: "var(--md-sys-color-error) !important",
+});

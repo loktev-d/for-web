@@ -41,6 +41,10 @@ export type SettingsList<T> = {
   context: T;
   prepend?: JSX.Element;
   append?: JSX.Element;
+  /** zz: pinned to the bottom of the sidebar (log out, version) */
+  footer?: JSX.Element;
+  /** zz: server / channel settings use the 280px sidebar of the mockup */
+  narrow?: boolean;
   entries: {
     hidden?: boolean;
     title?: JSX.Element;
