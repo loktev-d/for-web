@@ -227,8 +227,9 @@ function Picker(
  */
 const Base = styled("div", {
   base: {
-    width: "400px",
-    height: "400px",
+    // zz: Overlays mockup picker size
+    width: "392px",
+    height: "448px",
     maxWidth: "100%",
     maxHeight: "calc(100% - max(env(keyboard-inset-height), 72px))",
     marginBottom: "env(keyboard-inset-height)",
@@ -247,18 +248,18 @@ const Container = styled("div", {
 
     display: "flex",
     flexDirection: "column",
-    gap: "var(--gap-md)",
 
     alignItems: "stretch",
 
     overflow: "hidden",
-    padding: "var(--gap-md) 0",
 
-    borderRadius: "var(--borderRadius-lg)",
+    // zz: same surface as the other popups in the Overlays mockup
+    borderRadius: "14px",
     color: "var(--md-sys-color-on-surface)",
     fill: "var(--md-sys-color-on-surface)",
-    boxShadow: "0 0 3px var(--md-sys-color-shadow)",
-    background: "var(--md-sys-color-surface-container)",
+    border: "1px solid var(--md-sys-color-surface-container-highest)",
+    boxShadow: "0 20px 48px rgba(0, 0, 0, 0.5)",
+    background: "var(--md-sys-color-surface-container-high)",
   },
 });
 

@@ -1,19 +1,16 @@
 import {
+  For,
   Match,
   Show,
   Switch,
-  createEffect,
   createMemo,
   createSignal,
   onMount,
   useContext,
 } from "solid-js";
 
-import { Trans, useLingui } from "@lingui/solid/macro";
-import { VirtualContainer } from "@minht11/solid-virtual-container";
-import { createResizeObserver } from "@solid-primitives/resize-observer";
+import { useLingui } from "@lingui/solid/macro";
 import { css, cva } from "styled-system/css";
-import { styled } from "styled-system/jsx";
 
 import type { Channel, Emoji, Server } from "@stoat/lib";
 
@@ -27,8 +24,6 @@ import {
 } from "@revolt/markdown/emoji/UnicodeEmoji";
 import { UNICODE_ZWNJ } from "@revolt/markdown/emoji/util";
 import { useState } from "@revolt/state";
-import { Avatar, Ripple, TextField } from "@revolt/ui/components/design";
-import { Row } from "@revolt/ui/components/layout";
 import { Symbol } from "@revolt/ui/components/utils";
 import {
   EMOJI_LIST,
@@ -37,75 +32,112 @@ import {
   isCustomEmoji,
 } from "@revolt/ui/emojis";
 
-import {
-  CompositionMediaPickerContext,
-  compositionContent,
-} from "./CompositionMediaPicker";
-
-type Item =
-  | {
-      /**
-       * Server header
-       */
-      t: 0;
-      server: Server;
-    }
-  | {
-      /**
-       * Spacing element
-       */
-      t: 1;
-    }
-  | {
-      /**
-       * Custom emoji
-       */
-      t: 2;
-      emoji: Emoji;
-      favourited: boolean;
-    }
-  | {
-      /**
-       * Title header
-       */
-      t: 3;
-      title: string;
-      id: string;
-      symbol?: string;
-      fill?: boolean;
-    }
-  | {
-      /**
-       * Unicode emoji
-       */
-      t: 4;
-      name: string;
-      text: string;
-      favourited: boolean;
-    };
-
-const [hoveredItem, setHoveredItem] = createSignal<Item | null>(null);
+import { CompositionMediaPickerContext } from "./CompositionMediaPicker";
 
 /**
- * Emoji picker
+ * zz: emoji picker from the Overlays mockup: a section rail on the left,
+ * search on top, an 8-column grid of 36px cells and a preview strip with a
+ * favourite toggle at the bottom
  */
+
+type Entry =
+  | {
+      /** custom emoji */
+      t: "custom";
+      emoji: Emoji;
+    }
+  | {
+      /** unicode emoji */
+      t: "unicode";
+      name: string;
+      text: string;
+    };
+
+type Section = {
+  id: string;
+  title: string;
+  /** material symbol for the rail */
+  symbol?: string;
+  fill?: boolean;
+  /** server sections show the server icon in the rail */
+  server?: Server;
+  entries: Entry[];
+};
+
+/**
+ * The bundled emoji list is in Gboard order; these are the first emoji of
+ * each group
+ */
+const GROUPS: { id: string; first: string; symbol: string }[] = [
+  { id: "smileys", first: "😀", symbol: "emoji_emotions" },
+  { id: "people", first: "🫂", symbol: "emoji_people" },
+  { id: "nature", first: "💐", symbol: "emoji_nature" },
+  { id: "food", first: "🍓", symbol: "emoji_food_beverage" },
+  { id: "travel", first: "🛑", symbol: "emoji_transportation" },
+  { id: "activities", first: "🎈", symbol: "emoji_events" },
+  { id: "objects", first: "📱", symbol: "emoji_objects" },
+  { id: "symbols", first: "🔴", symbol: "emoji_symbols" },
+  { id: "flags", first: "🇦", symbol: "emoji_flags" },
+];
+
+/**
+ * Emoji list cut into the groups above (computed once)
+ */
+const GROUPED = (() => {
+  const starts = GROUPS.map((g) =>
+    EMOJI_LIST.findIndex((e) => e.emoji === g.first),
+  );
+  return GROUPS.map((g, i) => {
+    const start = starts[i] < 0 ? 0 : starts[i];
+    const next = starts.slice(i + 1).find((s) => s > start);
+    return {
+      id: g.id,
+      symbol: g.symbol,
+      list: EMOJI_LIST.slice(start, next ?? EMOJI_LIST.length),
+    };
+  }).filter((g) => g.list.length);
+})();
+
+const unicodeEntry = (e: { emoji: string; shorthands: string[] }): Entry => ({
+  t: "unicode",
+  name: e.shorthands[0],
+  text: e.emoji,
+});
+
+const entryId = (e: Entry) => (e.t === "custom" ? e.emoji.id : e.name);
+
+/** cell pitch: 36px cell + 2px gap */
+const CELL = 38;
+
 export function EmojiPicker(props: { channel?: Channel }) {
   const client = useClient();
   const { favourites, ordering, settings } = useState();
   const { isMobile } = useDevice();
+  const { onTextReplacement } = useContext(CompositionMediaPickerContext);
   const { t } = useLingui();
 
   const [filter, setFilter] = createSignal("");
-  const [colCount, setColCount] = createSignal(0);
+  const [hovered, setHovered] = createSignal<Entry>();
+  const [active, setActive] = createSignal<string>();
 
-  let serverScrollTargetElement!: HTMLDivElement;
-  let emojiScrollTargetElement!: HTMLDivElement;
+  let list!: HTMLDivElement;
+  let search!: HTMLInputElement;
 
-  onMount(() =>
-    createResizeObserver(emojiScrollTargetElement, ({ width }) =>
-      setColCount(Math.floor(width / 40)),
-    ),
-  );
+  onMount(() => {
+    if (!isMobile) search.focus();
+  });
+
+  const groupTitles: Record<string, string> = {
+    smileys: t`Smileys`,
+    people: t`People`,
+    nature: t`Nature`,
+    food: t`Food`,
+    travel: t`Travel`,
+    activities: t`Activities`,
+    objects: t`Objects`,
+    symbols: t`Symbols`,
+    flags: t`Flags`,
+  };
 
   // emoji from other servers need permission
   const servers = createMemo(() =>
@@ -114,685 +146,560 @@ export function EmojiPicker(props: { channel?: Channel }) {
       : ordering.orderedServers(client()),
   );
 
-  const favouriteEmojis = () =>
-    favourites.emojis().filter((id) => {
-      if (isCustomEmoji(id)) {
-        const emoji = client().emojis.get(id);
-        if (!emoji) {
-          // If the emoji doesn't exist anymore just ignore it, it'll go away eventually.
-          return false;
-        }
-      }
-      return true;
-    });
-
-  // faster lookups for items below (expensive operation)
-  const favSet = createMemo(() => new Set(favouriteEmojis()));
-
-  const topEmoji = () =>
-    favourites.topEmoji(colCount() * 3).filter((id) => {
-      if (isCustomEmoji(id)) {
-        const emoji = client().emojis.get(id);
-        if (!emoji) {
-          // If the emoji doesn't exist anymore just ignore it, it'll go away eventually.
-          return false;
-        }
-      }
-      return true;
-    });
-
-  const items = createMemo(() => {
-    const cols = colCount();
-    if (!cols) return [];
-
-    const filterText = filter().toLowerCase();
-
-    const favEmojis = favSet();
-
-    if (filterText) {
-      return [
-        ...servers().flatMap((server) =>
-          server.emojis
-            .filter((emoji) => emoji.name.toLowerCase().includes(filterText))
-            .map((emoji) => ({
-              t: 2,
-              emoji,
-              favourited: favEmojis.has(emoji.id),
-            })),
-        ),
-        ...EMOJI_SET.filter(
-          (ed) =>
-            ed.shorthands.filter((sh) => sh.toLowerCase().includes(filterText))
-              .length > 0,
-        ).map((ed) => ({
-          t: 4,
-          name: ed.shorthands[0],
-          text: ed.emoji,
-          favourited: favEmojis.has(ed.shorthands[0]),
-        })),
-      ] as Item[];
+  /** turn a stored id (custom id or shorthand) into an entry */
+  const resolve = (id: string): Entry | undefined => {
+    if (isCustomEmoji(id)) {
+      const emoji = client().emojis.get(id);
+      return emoji ? { t: "custom", emoji } : undefined;
     }
+    const ed = getEmojiByShorthand(id);
+    return ed ? unicodeEntry(ed) : undefined;
+  };
 
-    const items: Item[] = [];
+  const favSet = createMemo(() => new Set(favourites.emojis()));
 
-    if (favEmojis.size > 0) {
-      items.push({
-        t: 3,
-        title: t`Favourites`,
+  const sections = createMemo<Section[]>(() => {
+    const out: Section[] = [];
+
+    const fav = favourites
+      .emojis()
+      .map(resolve)
+      .filter((e): e is Entry => !!e);
+    if (fav.length)
+      out.push({
         id: "favourites",
+        title: t`Favourites`,
         symbol: "star",
         fill: true,
+        entries: fav,
       });
 
-      while (items.length % cols) {
-        items.push({ t: 1 });
-      }
-
-      for (const id of favEmojis) {
-        if (isCustomEmoji(id)) {
-          const emoji = client().emojis.get(id);
-          items.push({
-            t: 2,
-            emoji: emoji!,
-            favourited: true,
-          });
-        } else {
-          const emoji = getEmojiByShorthand(id);
-          // Stale emoji shorthand detection
-          if (!emoji) continue;
-          items.push({
-            t: 4,
-            name: emoji.shorthands[0],
-            text: emoji.emoji,
-            favourited: true,
-          });
-        }
-      }
-
-      while (items.length % cols) {
-        items.push({ t: 1 });
-      }
-    }
-
-    const top = topEmoji();
-
-    if (top.length > 0) {
-      items.push({
-        t: 3,
-        title: t`Frequently Used`,
+    const top = favourites
+      .topEmoji(16)
+      .map(resolve)
+      .filter((e): e is Entry => !!e);
+    if (top.length)
+      out.push({
         id: "top",
+        title: t`Frequently Used`,
         symbol: "history",
+        entries: top,
       });
-
-      while (items.length % cols) {
-        items.push({ t: 1 });
-      }
-
-      for (const id of top) {
-        if (isCustomEmoji(id)) {
-          const emoji = client().emojis.get(id);
-          items.push({
-            t: 2,
-            emoji: emoji!,
-            favourited: favEmojis.has(id),
-          });
-        } else {
-          const emoji = getEmojiByShorthand(id)!;
-          items.push({
-            t: 4,
-            name: emoji.shorthands[0],
-            text: emoji.emoji,
-            favourited: favEmojis.has(emoji.shorthands[0]),
-          });
-        }
-      }
-
-      while (items.length % cols) {
-        items.push({ t: 1 });
-      }
-    }
 
     for (const server of servers()) {
-      const emojis = server.emojis;
-
-      if (emojis.length === 0) continue;
-
-      items.push({
-        t: 0,
+      if (!server.emojis.length) continue;
+      out.push({
+        id: `server:${server.id}`,
+        title: server.name,
         server,
+        entries: server.emojis.map((emoji) => ({ t: "custom", emoji })),
       });
-
-      while (items.length % cols) {
-        items.push({ t: 1 });
-      }
-
-      for (const emoji of emojis) {
-        items.push({
-          t: 2,
-          emoji,
-          favourited: favEmojis.has(emoji.id),
-        });
-      }
-
-      while (items.length % cols) {
-        items.push({ t: 1 });
-      }
     }
 
-    items.push({
-      t: 3,
-      title: t`Default`,
-      id: "default",
+    for (const group of GROUPED) {
+      out.push({
+        id: group.id,
+        title: groupTitles[group.id],
+        symbol: group.symbol,
+        entries: group.list.map(unicodeEntry),
+      });
+    }
+
+    return out;
+  });
+
+  const results = createMemo<Entry[]>(() => {
+    const q = filter().trim().toLowerCase();
+    if (!q) return [];
+    return [
+      ...servers().flatMap((server) =>
+        server.emojis
+          .filter((emoji) => emoji.name.toLowerCase().includes(q))
+          .map((emoji) => ({ t: "custom", emoji }) as Entry),
+      ),
+      ...EMOJI_SET.filter((ed) =>
+        ed.shorthands.some((sh) => sh.toLowerCase().includes(q)),
+      ).map(unicodeEntry),
+    ];
+  });
+
+  /** entry shown in the preview strip */
+  const preview = () =>
+    hovered() ??
+    (filter() ? results()[0] : sections()[0]?.entries[0]) ??
+    undefined;
+
+  const recordUse = debounce((id: string) => favourites.recordUse(id), 1000);
+
+  function pick(entry: Entry, e: MouseEvent) {
+    // alt-click toggles the favourite, as before
+    if (e.altKey) {
+      favourites.toggleEmoji(entryId(entry));
+      return;
+    }
+
+    if (entry.t === "custom") {
+      onTextReplacement(`:${entry.emoji.id}:`);
+    } else {
+      onTextReplacement(
+        `${UNICODE_EMOJI_PACK_PUA[settings.getValue("appearance:unicode_emoji")!] ?? ""}${isRegionalIndicator(entry.text) ? UNICODE_ZWNJ + entry.text : entry.text}`,
+      );
+    }
+
+    recordUse(entryId(entry));
+  }
+
+  function jumpTo(id: string) {
+    setFilter("");
+    // let the sections render again after clearing the search
+    queueMicrotask(() => {
+      const el = list.querySelector<HTMLElement>(
+        `[data-section="${CSS.escape(id)}"]`,
+      );
+      if (el) list.scrollTop = el.offsetTop - list.offsetTop;
+      setActive(id);
     });
+  }
 
-    while (items.length % cols) {
-      items.push({ t: 1 });
+  /** highlight the rail item of the section at the top of the list */
+  function onScroll() {
+    let current: string | undefined;
+    for (const el of list.querySelectorAll<HTMLElement>("[data-section]")) {
+      if (el.offsetTop - list.offsetTop <= list.scrollTop + 8)
+        current = el.dataset.section;
+      else break;
     }
+    setActive(current);
+  }
 
-    for (const emoji of EMOJI_LIST) {
-      items.push({
-        t: 4,
-        name: emoji.shorthands[0],
-        text: emoji.emoji,
-        favourited: favEmojis.has(emoji.shorthands[0]),
-      });
-    }
+  const sourceName = (entry: Entry) => {
+    if (entry.t === "unicode") return t`Standard`;
+    const parent = entry.emoji.parent;
+    return parent.type === "Server"
+      ? (client().servers.get(parent.id)?.name ?? t`Unknown Server`)
+      : t`Unknown Server`;
+  };
 
-    return items;
-  });
-
-  createEffect(() => {
-    if (hoveredItem() !== null) return;
-    const first = items().find((item) => item.t === 2 || item.t === 4) ?? null;
-    setHoveredItem(first);
-  });
+  const Cell = (cellProps: { entry: Entry }) => (
+    <button
+      type="button"
+      class={cell}
+      aria-label={
+        cellProps.entry.t === "custom"
+          ? cellProps.entry.emoji.name
+          : cellProps.entry.name
+      }
+      onClick={(e) => pick(cellProps.entry, e)}
+      onMouseEnter={() => setHovered(cellProps.entry)}
+      onFocus={() => setHovered(cellProps.entry)}
+      use:floating={{
+        contextMenu: () => <EmojiContextMenu id={entryId(cellProps.entry)} />,
+      }}
+    >
+      <EmojiImage entry={cellProps.entry} />
+    </button>
+  );
 
   return (
-    <Stack>
-      <TextField
-        autoFocus={!isMobile}
-        variant="outlined"
-        placeholder={t`Search for emojis...`}
-        value={filter()}
-        onInput={(e) => setFilter(e.currentTarget.value)}
-        class={searchBar}
-      />
-      <Row gap={"none"} class={compositionContent()}>
-        <div
-          ref={serverScrollTargetElement}
-          use:invisibleScrollable={{
-            class: scrollContainer({ component: "serverRail" }),
-          }}
-        >
-          <VirtualContainer
-            items={[
-              ...(favouriteEmojis().length > 0
-                ? [
-                    {
-                      type: "section",
-                      id: "favourites",
-                      symbol: "star",
-                      fill: true,
-                    } as SidebarSection,
-                  ]
-                : []),
-              ...(topEmoji().length > 0
-                ? [
-                    {
-                      type: "section",
-                      id: "top",
-                      symbol: "history",
-                      fill: false,
-                    } as SidebarSection,
-                  ]
-                : []),
-              ...servers().filter((s) => s.emojis.length > 0),
-              // TODO: Set up emoji groupings and put them in the scroller like other platforms do
-              {
-                type: "section",
-                id: "default",
-                symbol: "mood",
-                fill: true,
-              } as SidebarSection,
-            ]}
-            scrollTarget={serverScrollTargetElement}
-            itemSize={{ height: 40 }}
-          >
-            {(props) => (
-              <ServerItem
-                style={props.style}
-                tabIndex={props.tabIndex}
-                item={props.item}
-                onClick={() => {
-                  setFilter("");
-                  const asSection = props.item as SidebarSection;
-                  const isSection = asSection.type === "section";
-                  const asServer = props.item as Server;
-
-                  const idx = items().findIndex((item) => {
-                    if (isSection) {
-                      return item.t === 3 && item.id === asSection.id;
-                    }
-                    return item.t === 0 && item.server.id === asServer.id;
-                  });
-                  if (idx !== -1 && emojiScrollTargetElement) {
-                    emojiScrollTargetElement.scrollTop =
-                      Math.floor(idx / colCount()) * 40;
-                  }
+    <div class={panel}>
+      <nav class={rail} aria-label={t`Sections`}>
+        <For each={sections()}>
+          {(section, index) => (
+            <>
+              <Show
+                when={
+                  // a hairline between the personal sections and the groups
+                  section.id === GROUPED[0]?.id && index() > 0
+                }
+              >
+                <span class={railDivider} aria-hidden="true" />
+              </Show>
+              <button
+                type="button"
+                class={railButton({
+                  active:
+                    !filter() && (active() ?? sections()[0]?.id) === section.id,
+                })}
+                aria-label={section.title}
+                onClick={() => jumpTo(section.id)}
+                use:floating={{
+                  tooltip: { placement: "right", content: section.title },
                 }}
-              />
-            )}
-          </VirtualContainer>
-        </div>
+              >
+                <Show
+                  when={section.server}
+                  fallback={
+                    <Symbol size={18} fill={section.fill}>
+                      {section.symbol!}
+                    </Symbol>
+                  }
+                >
+                  {(server) => <ServerIcon server={server()} />}
+                </Show>
+              </button>
+            </>
+          )}
+        </For>
+      </nav>
 
-        <EmojiListColumn>
-          <div
-            ref={emojiScrollTargetElement}
-            use:invisibleScrollable={{
-              class: scrollContainer({ component: "emoji" }),
+      <div class={header}>
+        <label class={searchBox}>
+          <Symbol size={15}>search</Symbol>
+          <input
+            ref={search}
+            class={searchInput}
+            placeholder={t`Find emoji`}
+            aria-label={t`Find emoji`}
+            value={filter()}
+            onInput={(e) => {
+              setFilter(e.currentTarget.value);
+              setHovered();
+              list.scrollTop = 0;
             }}
-          >
-            <VirtualContainer
-              items={items()}
-              scrollTarget={emojiScrollTargetElement}
-              itemSize={{ height: 40, width: 40 }}
-              crossAxisCount={colCount}
-            >
-              {EmojiItem}
-            </VirtualContainer>
-          </div>
-
-          <EmojiPreviewBar>
-            <Show when={hoveredItem()}>
-              {(item) => (
-                <>
-                  <Row align gap="sm" style={{ flex: 1, "min-width": 0 }}>
-                    <PreviewEmoji>
-                      <Switch>
-                        <Match when={item().t === 2}>
-                          <img src={(item() as Item & { t: 2 }).emoji.url} />
-                        </Match>
-                        <Match when={item().t === 4}>
-                          <UnicodeEmoji
-                            emoji={(item() as Item & { t: 4 }).text}
-                            pack={settings.getValue("appearance:unicode_emoji")}
-                          />
-                        </Match>
-                      </Switch>
-                    </PreviewEmoji>
-                    <div>
-                      <PreviewName>
-                        <Switch>
-                          <Match when={item().t === 2}>
-                            <Row align gap="sm">
-                              <Show
-                                when={(item() as Item & { t: 2 }).favourited}
-                              >
-                                <Symbol fill={true}>star</Symbol>
-                              </Show>
-                              <span>
-                                :{(item() as Item & { t: 2 }).emoji.name}:
-                              </span>
-                            </Row>
-                          </Match>
-                          <Match when={item().t === 4}>
-                            <Row align gap="sm">
-                              <Show
-                                when={(item() as Item & { t: 4 }).favourited}
-                              >
-                                <Symbol fill={true}>star</Symbol>
-                              </Show>
-                              <span>:{(item() as Item & { t: 4 }).name}:</span>
-                            </Row>
-                          </Match>
-                        </Switch>
-                      </PreviewName>
-                      <Show when={item().t === 2}>
-                        <PreviewFrom>
-                          <Trans>from </Trans>
-                          <strong>
-                            {(() => {
-                              const parent = (item() as Item & { t: 2 }).emoji
-                                .parent;
-                              return parent.type === "Server"
-                                ? (client().servers.get(parent.id)?.name ??
-                                    t`Unknown Server`)
-                                : t`Unknown Server`;
-                            })()}
-                          </strong>
-                        </PreviewFrom>
-                      </Show>
-                    </div>
-                  </Row>
-
-                  {/* Extracted Server Avatar logic */}
-                  <Show
-                    when={
-                      item().t === 2 &&
-                      (item() as Item & { t: 2 }).emoji.parent.type === "Server"
-                    }
-                  >
-                    {(() => {
-                      const parent = (item() as Item & { t: 2 }).emoji.parent;
-
-                      const server =
-                        parent.type === "Server"
-                          ? client().servers.get(parent.id)
-                          : null;
-
-                      return (
-                        <Avatar
-                          size={24}
-                          src={server?.animatedIconURL}
-                          fallback={server?.name ?? ""}
-                        />
-                      );
-                    })()}
-                  </Show>
-                </>
-              )}
-            </Show>
-          </EmojiPreviewBar>
-        </EmojiListColumn>
-      </Row>
-    </Stack>
-  );
-}
-
-const Stack = styled("div", {
-  base: {
-    minHeight: 0,
-    display: "flex",
-    flexDirection: "column",
-    gap: "var(--gap-md)",
-  },
-});
-
-const searchBar = css({
-  paddingInline: "var(--gap-md)",
-});
-
-const scrollContainer = cva({
-  base: {},
-  variants: {
-    component: {
-      serverRail: {
-        display: "flex",
-        flexDirection: "column",
-        flexShrink: 0,
-        width: "40px",
-        gap: "var(--gap-sm)",
-      },
-      emoji: {
-        flexGrow: 1,
-      },
-    },
-  },
-});
-
-type SidebarSection = {
-  type: "section";
-  id: string;
-  symbol: string;
-  fill: boolean;
-};
-
-const ServerItem = (props: {
-  style: unknown;
-  tabIndex: number;
-  item: Server | SidebarSection;
-  onClick: (e: MouseEvent) => void;
-}) => {
-  const asSection = () => props.item as SidebarSection;
-  const asServer = () => props.item as Server;
-  const isSection = () => asSection().type === "section";
-
-  return (
-    <ServerOption
-      style={props.style as never}
-      tabIndex={props.tabIndex}
-      role="listitem"
-      onClick={(e) => {
-        e.stopPropagation();
-        props.onClick(e);
-      }}
-    >
-      <Show
-        when={isSection()}
-        fallback={
-          <Avatar
-            size={32}
-            src={asServer().animatedIconURL}
-            fallback={asServer().name}
           />
-        }
+        </label>
+      </div>
+
+      <div
+        ref={list}
+        class={body}
+        onScroll={onScroll}
+        onMouseLeave={() => setHovered()}
       >
-        <Symbol fill={asSection().fill} size={32}>
-          {asSection().symbol}
-        </Symbol>
-      </Show>
-    </ServerOption>
-  );
-};
-
-const ServerOption = styled("div", {
-  base: {
-    width: "100%",
-    cursor: "pointer",
-    display: "flex",
-    justifyContent: "center",
-  },
-});
-
-const EmojiPreviewBar = styled("div", {
-  base: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "var(--gap-xs) var(--gap-md)",
-    minHeight: "36px",
-    flexShrink: 0,
-    gap: "var(--gap-sm)",
-  },
-});
-
-const EmojiListColumn = styled("div", {
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    flex: 1,
-    minWidth: 0,
-    minHeight: 0,
-  },
-});
-
-const PreviewEmoji = styled("div", {
-  base: {
-    width: "24px",
-    height: "24px",
-    flexShrink: 0,
-    "--emoji-size": "24px",
-
-    "& img": {
-      width: "100%",
-      height: "100%",
-      objectFit: "contain",
-    },
-  },
-});
-
-const PreviewName = styled("span", {
-  base: {
-    display: "block",
-    fontSize: "0.875rem",
-    fontWeight: 600,
-    color: "var(--colour-foreground)",
-    lineHeight: 1.2,
-  },
-});
-
-const PreviewFrom = styled("span", {
-  base: {
-    display: "block",
-    fontSize: "0.75rem",
-    color: "var(--colour-foreground-muted)",
-    marginTop: "1px",
-
-    "& strong": {
-      color: "var(--colour-foreground-secondary)",
-      fontWeight: 500,
-    },
-  },
-});
-
-const EmojiItem = (props: { style: unknown; tabIndex: number; item: Item }) => {
-  const { settings, favourites } = useState();
-  const { onTextReplacement } = useContext(CompositionMediaPickerContext);
-
-  // Debounce usage tracking to prevent spamclicks from counting as use
-  const debouncedRecordUse = debounce(
-    (id: string) => favourites.recordUse(id),
-    1000,
-  );
-
-  return (
-    <EmojiOption
-      style={props.style as never}
-      type={props.item.t}
-      tabIndex={props.tabIndex}
-      role="listitem"
-      onClick={(e) => {
-        if (props.item.t === 2) {
-          // Toggle favourability if alt is held down.
-          if (e.altKey) {
-            favourites.toggleEmoji(props.item.emoji.id);
-            return;
-          }
-          onTextReplacement(`:${props.item.emoji.id}:`);
-          debouncedRecordUse(props.item.emoji.id);
-        }
-
-        if (props.item.t === 4) {
-          // Toggle favourability if alt is held down.
-          if (e.altKey) {
-            favourites.toggleEmoji(props.item.name);
-            return;
-          }
-          onTextReplacement(
-            `${UNICODE_EMOJI_PACK_PUA[settings.getValue("appearance:unicode_emoji")!] ?? ""}${isRegionalIndicator(props.item.text) ? UNICODE_ZWNJ + props.item.text : props.item.text}`,
-          );
-          debouncedRecordUse(props.item.name);
-        }
-      }}
-      onMouseEnter={() => {
-        if (props.item.t === 2 || props.item.t === 4)
-          setHoveredItem(props.item);
-      }}
-    >
-      <Switch>
-        <Match when={props.item.t === 0}>
-          <ServerHeader server={(props.item as Item & { t: 0 }).server} />
-        </Match>
-        <Match when={props.item.t === 2}>
-          <Ripple />
-          <Show keyed when={(props.item as Item & { t: 2 }).emoji.id}>
-            <img
-              use:floating={{
-                contextMenu: () => (
-                  <EmojiContextMenu
-                    id={(props.item as Item & { t: 2 }).emoji.id}
-                  />
-                ),
-              }}
-              src={(props.item as Item & { t: 2 }).emoji.url}
-            />
-          </Show>
-        </Match>
-        <Match when={props.item.t === 3}>
-          <Row align>
-            <Show when={(props.item as Item & { t: 3 }).symbol}>
-              <Symbol fill={(props.item as Item & { t: 3 }).fill}>
-                {(props.item as Item & { t: 3 }).symbol}
-              </Symbol>
-            </Show>
-            <span>{(props.item as Item & { t: 3 }).title}</span>
-          </Row>
-        </Match>
-        <Match when={props.item.t === 4}>
-          <Ripple />
-          <Show keyed when={(props.item as Item & { t: 4 }).text}>
-            <span
-              use:floating={{
-                contextMenu: () => (
-                  <EmojiContextMenu id={(props.item as Item & { t: 4 }).name} />
-                ),
-              }}
+        <Switch>
+          <Match when={filter()}>
+            <Show
+              when={results().length}
+              fallback={<div class={empty}>{t`Nothing found`}</div>}
             >
-              <UnicodeEmoji
-                emoji={(props.item as Item & { t: 4 }).text}
-                pack={settings.getValue("appearance:unicode_emoji")}
-              />
-            </span>
-          </Show>
-        </Match>
-      </Switch>
-    </EmojiOption>
-  );
-};
+              <div class={grid} style={{ "padding-top": "2px" }}>
+                <For each={results()}>{(entry) => <Cell entry={entry} />}</For>
+              </div>
+            </Show>
+          </Match>
+          <Match when={!filter()}>
+            <For each={sections()}>
+              {(section, index) => (
+                <section data-section={section.id}>
+                  <h3 class={sectionTitle({ first: index() === 0 })}>
+                    {section.title}
+                  </h3>
+                  <div
+                    class={grid}
+                    style={{
+                      // skip layout and paint of groups far off screen
+                      "content-visibility": "auto",
+                      "contain-intrinsic-size": `auto ${
+                        Math.ceil(section.entries.length / 8) * CELL
+                      }px`,
+                    }}
+                  >
+                    <For each={section.entries}>
+                      {(entry) => <Cell entry={entry} />}
+                    </For>
+                  </div>
+                </section>
+              )}
+            </For>
+          </Match>
+        </Switch>
+      </div>
 
-const EmojiOption = styled("div", {
-  base: {},
-  variants: {
-    type: {
-      0: {},
-      1: {},
-      2: {},
-      3: {},
-      4: {},
-    },
-  },
-  compoundVariants: [
-    {
-      type: [0, 3],
-      css: {
-        position: "absolute",
-        left: 0,
-        width: "100% !important",
-        display: "flex",
-        alignItems: "center",
-        paddingInline: "var(--gap-md)",
-        zIndex: 1,
-      },
-    },
-    {
-      type: [2, 4],
-      css: {
-        width: "100%",
-        cursor: "pointer",
-        position: "relative",
-        padding: "var(--gap-sm)",
-        borderRadius: "var(--borderRadius-sm)",
-
-        "--emoji-size": "100%",
-        "& img": {
-          width: "100%",
-          height: "100%",
-          objectFit: "contain",
-        },
-      },
-    },
-  ],
-});
-
-function ServerHeader(props: { server: Server }) {
-  return (
-    <Row align>
-      <Avatar
-        size={24}
-        src={props.server.animatedIconURL}
-        fallback={props.server.name}
-      />
-      <span>{props.server.name}</span>
-    </Row>
+      <div class={footer}>
+        <Show when={preview()}>
+          {(entry) => (
+            <>
+              <span class={previewEmoji}>
+                <EmojiImage entry={entry()} />
+              </span>
+              <span class={previewText}>
+                <span class={previewName}>
+                  :
+                  {entry().t === "custom"
+                    ? (entry() as Entry & { t: "custom" }).emoji.name
+                    : (entry() as Entry & { t: "unicode" }).name}
+                  :
+                </span>
+                <span class={previewSource}>{sourceName(entry())}</span>
+              </span>
+              <button
+                type="button"
+                class={railButton({ starred: favSet().has(entryId(entry())) })}
+                aria-pressed={favSet().has(entryId(entry()))}
+                aria-label={
+                  favSet().has(entryId(entry()))
+                    ? t`Remove from favourites`
+                    : t`Add to favourites`
+                }
+                onClick={() => favourites.toggleEmoji(entryId(entry()))}
+                use:floating={{
+                  tooltip: {
+                    placement: "top",
+                    content: favSet().has(entryId(entry()))
+                      ? t`Remove from favourites`
+                      : t`Add to favourites`,
+                  },
+                }}
+              >
+                <Symbol size={18} fill={favSet().has(entryId(entry()))}>
+                  star
+                </Symbol>
+              </button>
+            </>
+          )}
+        </Show>
+      </div>
+    </div>
   );
 }
+
+function EmojiImage(props: { entry: Entry }) {
+  const { settings } = useState();
+  return (
+    <Switch>
+      <Match when={props.entry.t === "custom"}>
+        <img
+          src={(props.entry as Entry & { t: "custom" }).emoji.url}
+          alt=""
+          loading="lazy"
+          draggable={false}
+        />
+      </Match>
+      <Match when={props.entry.t === "unicode"}>
+        <UnicodeEmoji
+          emoji={(props.entry as Entry & { t: "unicode" }).text}
+          pack={settings.getValue("appearance:unicode_emoji")}
+        />
+      </Match>
+    </Switch>
+  );
+}
+
+function ServerIcon(props: { server: Server }) {
+  return (
+    <Show
+      when={props.server.animatedIconURL}
+      fallback={
+        <span class={serverIcon}>
+          {props.server.name
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase()}
+        </span>
+      }
+    >
+      <img class={serverIcon} src={props.server.animatedIconURL} alt="" />
+    </Show>
+  );
+}
+
+const panel = css({
+  width: "100%",
+  height: "100%",
+  display: "grid",
+  gridTemplateColumns: "48px minmax(0, 1fr)",
+  gridTemplateRows: "52px minmax(0, 1fr) 52px",
+  overflow: "hidden",
+});
+
+const rail = css({
+  gridRow: "1 / 4",
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  gap: "4px",
+  padding: "8px 0",
+  overflowY: "auto",
+  scrollbarWidth: "none",
+  "&::-webkit-scrollbar": { display: "none" },
+  background: "var(--md-sys-color-surface-container-low)",
+  borderRight: "1px solid var(--md-sys-color-surface-container-highest)",
+});
+
+const railButton = cva({
+  base: {
+    width: "32px",
+    height: "32px",
+    flexShrink: 0,
+    display: "grid",
+    placeItems: "center",
+    padding: 0,
+    borderRadius: "8px",
+    border: 0,
+    cursor: "pointer",
+    background: "transparent",
+    color: "var(--md-sys-color-outline)",
+    "&:hover": {
+      background: "var(--md-sys-color-surface-container-highest)",
+      color: "var(--md-sys-color-on-surface)",
+    },
+  },
+  variants: {
+    active: {
+      true: {
+        background: "var(--md-sys-color-surface-container-highest)",
+        color: "var(--md-sys-color-on-surface)",
+      },
+    },
+    starred: {
+      true: {
+        color: "var(--md-sys-color-primary)",
+        "&:hover": { color: "var(--md-sys-color-primary)" },
+      },
+    },
+  },
+});
+
+const railDivider = css({
+  width: "20px",
+  height: "1px",
+  flexShrink: 0,
+  background: "var(--md-sys-color-outline-variant)",
+});
+
+const serverIcon = css({
+  width: "26px",
+  height: "26px",
+  borderRadius: "8px",
+  objectFit: "cover",
+  display: "grid",
+  placeItems: "center",
+  fontSize: "10px",
+  fontWeight: 700,
+  background: "var(--md-sys-color-primary)",
+  color: "var(--md-sys-color-on-primary)",
+});
+
+const header = css({
+  display: "flex",
+  alignItems: "center",
+  padding: "0 12px 0 10px",
+});
+
+const searchBox = css({
+  flexGrow: 1,
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  height: "32px",
+  padding: "0 10px",
+  borderRadius: "8px",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+  color: "var(--md-sys-color-outline)",
+  "&:focus-within": {
+    borderColor:
+      "color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))",
+  },
+});
+
+const searchInput = css({
+  flexGrow: 1,
+  minWidth: 0,
+  background: "transparent",
+  border: 0,
+  outline: 0,
+  color: "var(--md-sys-color-on-surface)",
+  fontSize: "13px",
+  fontFamily: "inherit",
+});
+
+const body = css({
+  minHeight: 0,
+  overflowY: "auto",
+  padding: "0 8px 8px 10px",
+  scrollbarWidth: "none",
+  "&::-webkit-scrollbar": { display: "none" },
+});
+
+const sectionTitle = cva({
+  base: {
+    margin: 0,
+    padding: "12px 4px 6px",
+    fontSize: "11px",
+    fontWeight: 700,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: "var(--md-sys-color-outline)",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  variants: {
+    first: { true: { paddingTop: "2px" } },
+  },
+});
+
+const grid = css({
+  display: "grid",
+  gridTemplateColumns: "repeat(8, 36px)",
+  gap: "2px",
+});
+
+const cell = css({
+  width: "36px",
+  height: "36px",
+  display: "grid",
+  placeItems: "center",
+  padding: 0,
+  borderRadius: "8px",
+  border: 0,
+  cursor: "pointer",
+  background: "transparent",
+  "--emoji-size": "24px",
+  "& img": { width: "24px", height: "24px", objectFit: "contain" },
+  "&:hover, &:focus-visible": {
+    background: "var(--md-sys-color-surface-container-highest)",
+  },
+});
+
+const empty = css({
+  padding: "24px 4px",
+  textAlign: "center",
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
+});
+
+const footer = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  padding: "0 10px 0 12px",
+  borderTop: "1px solid var(--md-sys-color-surface-container-highest)",
+});
+
+const previewEmoji = css({
+  width: "26px",
+  height: "26px",
+  flexShrink: 0,
+  display: "grid",
+  placeItems: "center",
+  "--emoji-size": "26px",
+  "& img": { width: "26px", height: "26px", objectFit: "contain" },
+});
+
+const previewText = css({
+  flexGrow: 1,
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+  gap: "1px",
+  "& > span": {
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+});
+
+const previewName = css({
+  fontSize: "13px",
+  fontWeight: 600,
+  color: "var(--md-sys-color-on-surface)",
+});
+
+const previewSource = css({
+  fontSize: "12px",
+  color: "var(--md-sys-color-on-surface-variant)",
+});

@@ -4306,11 +4306,11 @@ msgstr ""
 #: components/ui/components/features/messaging/composition/picker/EmojiPicker.tsx
 #: components/ui/components/features/messaging/composition/picker/GifPicker.tsx
 msgid "Favourites"
-msgstr ""
+msgstr "Избранное"
 
 #: components/ui/components/features/messaging/composition/picker/EmojiPicker.tsx
 msgid "Frequently Used"
-msgstr ""
+msgstr "Часто используемые"
 
 #: components/app/menus/shared/GifboxContextMenu.tsx
 msgid "Gifbox Admin Panel"
@@ -4850,3 +4850,48 @@ msgstr "<0>{0}</0> и <1>{1}</1> печатают…"
 
 msgid "Call controls"
 msgstr "Управление звонком"
+
+msgid "Smileys"
+msgstr "Смайлы"
+
+msgid "People"
+msgstr "Люди"
+
+msgid "Nature"
+msgstr "Природа"
+
+msgid "Food"
+msgstr "Еда"
+
+msgid "Activities"
+msgstr "Активности"
+
+msgid "Travel"
+msgstr "Путешествия"
+
+msgid "Objects"
+msgstr "Предметы"
+
+msgid "Symbols"
+msgstr "Символы"
+
+msgid "Flags"
+msgstr "Флаги"
+
+msgid "Standard"
+msgstr "Стандартные"
+
+msgid "Add to favourites"
+msgstr "Добавить в избранное"
+
+msgid "Remove from favourites"
+msgstr "Убрать из избранного"
+
+msgid "Nothing found"
+msgstr "Ничего не нашлось"
+
+msgid "Sections"
+msgstr "Разделы"
+
+msgid "Find emoji"
+msgstr "Найти эмодзи"
