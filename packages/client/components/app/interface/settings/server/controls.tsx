@@ -753,3 +753,128 @@ const unsavedBar = css({
 });
 
 const unsavedText = css({ flexGrow: 1, minWidth: 0 });
+
+/* ------------------------------------------------------------------ */
+/* zz: rows and fields for the other server settings pages            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * List row with a 32px picture (emoji, avatar): 52px tall, same
+ * divider and text as the ListRow of the user settings
+ */
+export function EntityRow(props: {
+  media: JSX.Element;
+  title: JSX.Element;
+  description?: JSX.Element;
+  trailing?: JSX.Element;
+}) {
+  return (
+    <div class={entityRow}>
+      <span class={entityMedia}>{props.media}</span>
+      <span class={entityText}>
+        <span class={entityTitle}>{props.title}</span>
+        <Show when={props.description}>
+          <span class={entityDescription}>{props.description}</span>
+        </Show>
+      </span>
+      <Show when={props.trailing}>
+        <span class={entityTrailing}>{props.trailing}</span>
+      </Show>
+    </div>
+  );
+}
+
+/** multi-line text field, same box as the 40px text inputs */
+export function TextArea(
+  props: JSX.TextareaHTMLAttributes<HTMLTextAreaElement>,
+) {
+  return <textarea {...props} class={textArea} />;
+}
+
+/** label over a control that isn't a single input (file pickers) */
+export const fieldLabel = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "6px",
+  minWidth: 0,
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
+});
+
+const entityRow = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  minHeight: "52px",
+  boxSizing: "border-box",
+  padding: "10px 0",
+  borderBottom: "1px solid var(--md-sys-color-surface-container-highest)",
+  color: "var(--md-sys-color-on-surface)",
+  lineHeight: "normal",
+});
+
+const entityMedia = css({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+  width: "32px",
+  height: "32px",
+  "& > img": { width: "32px", height: "32px", objectFit: "contain" },
+});
+
+const entityText = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "2px",
+  flexGrow: 1,
+  minWidth: 0,
+});
+
+const entityTitle = css({
+  fontSize: "14px",
+  fontWeight: 500,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+const entityDescription = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "6px",
+  minWidth: 0,
+  fontSize: "12px",
+  color: "var(--md-sys-color-on-surface-variant)",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+const entityTrailing = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  flexShrink: 0,
+});
+
+const textArea = css({
+  minHeight: "88px",
+  width: "100%",
+  boxSizing: "border-box",
+  padding: "10px 12px",
+  borderRadius: "8px",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  color: "var(--md-sys-color-on-surface)",
+  fontFamily: "inherit",
+  fontSize: "14px",
+  lineHeight: 1.45,
+  outline: 0,
+  resize: "vertical",
+  "&:focus-visible": {
+    borderColor:
+      "color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))",
+  },
+  "&:disabled": { opacity: 0.5 },
+});
