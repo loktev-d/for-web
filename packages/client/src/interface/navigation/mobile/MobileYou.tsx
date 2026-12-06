@@ -193,12 +193,7 @@ export function MobileYou() {
                   </Show>
                 </div>
                 <div class={actions}>
-                  <button
-                    ref={setAnchor}
-                    type="button"
-                    class={actionButton}
-                    data-tone="primary"
-                  >
+                  <button ref={setAnchor} type="button" class={actionButton}>
                     <span
                       class={presenceDot}
                       style={{
@@ -345,11 +340,6 @@ export const actionButton = css({
   color: "var(--md-sys-color-on-surface)",
   background: "var(--md-sys-color-surface-container-highest)",
   WebkitTapHighlightColor: "transparent",
-  "&[data-tone=primary]": {
-    fontWeight: 600,
-    color: "var(--md-sys-color-on-primary)",
-    background: "var(--md-sys-color-primary)",
-  },
 });
 
 const presenceDot = css({
@@ -357,7 +347,7 @@ const presenceDot = css({
   height: "14px",
   margin: "3px",
   borderRadius: "50%",
-  boxShadow: "0 0 0 2px var(--md-sys-color-on-primary)",
+  boxShadow: "0 0 0 2px var(--md-sys-color-surface-container-highest)",
 });
 
 const settingsGroup = css({

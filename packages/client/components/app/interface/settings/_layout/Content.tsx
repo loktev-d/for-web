@@ -6,6 +6,7 @@ import { styled } from "styled-system/jsx";
 
 import { useLingui } from "@lingui/solid/macro";
 
+import { useDevice } from "@revolt/common";
 import { Breadcrumbs, Symbol, Text } from "@revolt/ui";
 
 import { SettingsList } from "..";
@@ -25,16 +26,45 @@ export function SettingsContent(props: {
 }) {
   const { navigate } = useSettingsNavigation();
   const { t } = useLingui();
+  const device = useDevice();
+  const phone = () => device.layout() === "phone";
+
+  /**
+   * zz: phone back: up one level, or close settings from a top-level page
+   */
+  function back() {
+    const parts = props.page()!.split("/");
+    if (parts.length > 1) navigate(parts.slice(0, -1).join("/"));
+    else props.onClose?.();
+  }
   const reduceMotion =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   return (
     <div ref={props.ref} use:scrollable={{ class: base }}>
+      <Show when={props.page() && phone()}>
+        <header class={phoneHeader}>
+          <button
+            type="button"
+            class={phoneBack}
+            aria-label={t`Back`}
+            onClick={back}
+          >
+            <Symbol size={22}>arrow_back_ios_new</Symbol>
+          </button>
+          <h1>
+            {props.title(
+              props.list() as SettingsList<never>,
+              props.page()!.split("/").pop()!,
+            )}
+          </h1>
+        </header>
+      </Show>
       <Show when={props.page()}>
         <InnerContent class="settings_cont">
           <InnerColumn>
-            <Show when={props.page() !== "account"}>
+            <Show when={props.page() !== "account" && !phone()}>
               <div class={pageTitle}>
                 <Text class="title" size="large">
                   <Breadcrumbs
@@ -118,7 +148,47 @@ const base = css({
 
   _phone: {
     borderRadius: 0,
+    flexDirection: "column",
+    background: "var(--md-sys-color-surface-container-low)",
   },
+});
+
+/**
+ * zz: MobileSettings mockup header: 56px, 44px back button, 18/600 title
+ */
+const phoneHeader = css({
+  position: "sticky",
+  top: 0,
+  zIndex: 3,
+  flexShrink: 0,
+  height: "56px",
+  display: "flex",
+  alignItems: "center",
+  gap: "4px",
+  padding: "0 6px",
+  background: "var(--md-sys-color-surface-container-low)",
+  "& h1": {
+    margin: 0,
+    fontSize: "18px",
+    fontWeight: 600,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
+
+const phoneBack = css({
+  width: "44px",
+  height: "44px",
+  flexShrink: 0,
+  display: "grid",
+  placeItems: "center",
+  borderRadius: "10px",
+  border: 0,
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface)",
+  cursor: "pointer",
 });
 
 /**
@@ -137,7 +207,8 @@ const InnerContent = styled("div", {
     zIndex: 1,
 
     _tablet: { padding: "12px" },
-    _phone: { height: "100%" },
+    // zz: MobileSettings mockup: 8px 16px 24px
+    _phone: { padding: "8px 16px 24px" },
   },
 });
 

@@ -1373,7 +1373,7 @@ msgstr "Discord RPC"
 #: components/app/interface/settings/ServerSettings.tsx
 #: components/app/interface/settings/shared/Discoverable.tsx
 msgid "Discover"
-msgstr "Обзор"
+msgstr "Каталог"
 
 #: src/interface/Home.tsx
 msgid "Discover Stoat"

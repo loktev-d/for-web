@@ -193,6 +193,8 @@ const snackbarCtrl = new SnackbarController();
  */
 function escapeSelfEmbed() {
   if (window.self === window.top) return false;
+  // zz: dev-only phone preview frame
+  if (import.meta.env.DEV && window.name === "zz-phone") return false;
 
   try {
     // reading a cross-origin parent's location throws, leave those embeds be
