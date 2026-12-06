@@ -192,8 +192,8 @@ const Actions = styled("div", {
 
 /**
  * zz: call toolbar from the Call mockup: 52×48 buttons on a 10px-padded
- * dark pill, an amber labelled share button, a divider and a red leave
- * button
+ * dark pill (share screen is a plain one too, highlighted while sharing),
+ * a divider and a red leave button
  */
 function CallToolbar() {
   const voice = useVoice();
@@ -264,15 +264,21 @@ function CallToolbar() {
       </button>
       <button
         type="button"
-        class={shareButton}
+        class={callButton({ active: limits().video && voice.screenshare() })}
+        aria-label={voice.screenshare() ? t`Stop sharing` : t`Share screen`}
         aria-pressed={voice.screenshare()}
         disabled={!limits().video}
         onClick={() => voice.toggleScreenshare()}
+        use:floating={{
+          tooltip: {
+            placement: "top",
+            content: voice.screenshare() ? t`Stop sharing` : t`Share screen`,
+          },
+        }}
       >
-        <Symbol size={19}>
+        <Symbol size={21}>
           {voice.screenshare() ? "stop_screen_share" : "screen_share"}
         </Symbol>
-        {voice.screenshare() ? t`Stop sharing` : t`Show your screen`}
       </button>
       <span class={divider} />
       <button
@@ -331,23 +337,6 @@ const callButton = cva({
       },
     },
   },
-});
-
-const shareButton = css({
-  height: "48px",
-  padding: "0 16px",
-  display: "flex",
-  alignItems: "center",
-  gap: "8px",
-  borderRadius: "12px",
-  border: 0,
-  cursor: "pointer",
-  fontSize: "14px",
-  fontWeight: 600,
-  background: "var(--md-sys-color-primary)",
-  color: "var(--md-sys-color-on-primary)",
-  "&:hover": { filter: "brightness(1.08)" },
-  "&:disabled": { opacity: 0.5, cursor: "not-allowed" },
 });
 
 const divider = css({
