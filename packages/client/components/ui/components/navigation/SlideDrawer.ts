@@ -67,7 +67,10 @@ export class SlideDrawer {
   constructor(
     private drawer: HTMLElement,
     private root: HTMLElement,
+    /** zz: whether the content pane starts out shown on phones */
+    initialShown = true,
   ) {
+    this.lShow = initialShown;
     this.start = this.start.bind(this);
     this.move = this.move.bind(this);
     this.onHide = this.onHide.bind(this);

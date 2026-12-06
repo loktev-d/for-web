@@ -28,11 +28,11 @@ import { useState } from "@revolt/state";
 import { Avatar, Column, Row, Symbol, Text, UserStatus } from "@revolt/ui";
 
 interface Props {
-  anchor: Accessor<HTMLDivElement | undefined>;
+  anchor: Accessor<HTMLElement | undefined>;
   /**
    * zz: where to open relative to the anchor (sidebar panel opens upwards)
    */
-  placement?: "right-start" | "top-start";
+  placement?: "right-start" | "top-start" | "bottom-start";
 }
 
 const TruncatedStatusText = styled("div", {

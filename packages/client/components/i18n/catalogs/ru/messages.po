@@ -4976,3 +4976,63 @@ msgstr "{0} работает"
 
 msgid "{0} is not answering"
 msgstr "{0} не отвечает"
+
+#: src/interface/navigation/mobile/MobileTabBar.tsx
+msgid "Servers"
+msgstr "Серверы"
+
+#: src/interface/navigation/mobile/MobileTabBar.tsx
+msgid "Messages"
+msgstr "Сообщения"
+
+#: src/interface/navigation/mobile/MobileTabBar.tsx
+msgid "You"
+msgstr "Вы"
+
+#: src/interface/navigation/mobile/MobileCallBar.tsx
+msgid "In voice · {0}"
+msgstr "В голосе · {0}"
+
+#: src/interface/navigation/mobile/MobileCallBar.tsx
+msgid "tap to open the call"
+msgstr "нажмите, чтобы открыть звонок"
+
+#: src/interface/navigation/mobile/MobileHome.tsx
+msgid "wants to be friends"
+msgstr "хочет в друзья"
+
+#: src/interface/navigation/mobile/MobileHome.tsx
+msgid "yesterday"
+msgstr "вчера"
+
+#: src/interface/navigation/mobile/MobileHome.tsx
+msgid "Attachment"
+msgstr "Вложение"
+
+#: src/interface/navigation/mobile/MobileMentions.tsx
+msgid "No new mentions"
+msgstr "Новых упоминаний нет"
+
+#: src/interface/navigation/mobile/MobileMentions.tsx
+msgid "{0, plural, one {# mention} other {# mentions}}"
+msgstr "{0, plural, one {# упоминание} few {# упоминания} many {# упоминаний} other {# упоминания}}"
+
+#: src/interface/navigation/mobile/MobileShell.tsx
+msgid "You haven't joined any servers yet."
+msgstr "Вы пока не состоите ни в одном сервере."
+
+#: src/interface/navigation/mobile/MobileYou.tsx
+msgid "Edit profile"
+msgstr "Изменить профиль"
+
+#: components/modal/modals/MobileProfileSheet.tsx
+msgid "Profile of {0}"
+msgstr "Профиль {0}"
+
+#: components/modal/modals/MobileProfileSheet.tsx
+msgid "in Stoyak since {0}"
+msgstr "в Стояке с {0}"
+
+#: components/modal/modals/MobileProfileSheet.tsx
+msgid "on the server since {0}"
+msgstr "на сервере с {0}"

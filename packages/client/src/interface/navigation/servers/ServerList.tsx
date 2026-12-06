@@ -70,10 +70,14 @@ export const ServerList = (props: Props) => {
   const state = useState();
   const client = useClient();
   const navigate = useNavigate();
-  const { isMobile, hasCoarsePointer } = useDevice();
+  const { isMobile, hasCoarsePointer, layout } = useDevice();
   const { openModal } = useModals();
   const { t } = useLingui();
   const instance = useInstance();
+
+  // zz: MobileChannels mockup: on phones the rail holds only the servers and
+  // "+" (home, DMs and the rest live in the tab bar)
+  const phone = () => layout() === "phone";
 
   const navigateServer = (byOffset: number) => {
     const serverId = props.selectedServer();
@@ -248,87 +252,89 @@ export const ServerList = (props: Props) => {
   return (
     <ServerListBase>
       <div use:invisibleScrollable={{ direction: "y", class: listBase() }}>
-        <a
-          class={entryContainer({
-            indicator: !props.selectedServer() ? "home" : undefined,
-          })}
-          // zz: Main mockup: #1f2126 tile away from home
-          style={
-            props.selectedServer()
-              ? {
-                  "--avatar-fallback-bg":
-                    "var(--md-sys-color-surface-container)",
-                }
-              : undefined
-          }
-          href="/app"
-          use:floating={{
-            tooltip: {
-              content:
-                homeNotifications() > 0
-                  ? t`You have ${homeNotifications()} pending friend requests.`
-                  : t`Home`,
-              placement: "right",
-            },
-          }}
-        >
-          <Avatar
-            shape="rounded-square"
-            size={44}
-            fallback={<Symbol fill>forum</Symbol>}
-            holepunch={homeNotifications() ? "top-right" : undefined}
-            overlay={
-              <Show when={homeNotifications()}>
-                <Unreads.Graphic
-                  unread={homeNotifications() !== 0}
-                  count={homeNotifications()}
-                />
-              </Show>
+        <Show when={!phone()}>
+          <a
+            class={entryContainer({
+              indicator: !props.selectedServer() ? "home" : undefined,
+            })}
+            // zz: Main mockup: #1f2126 tile away from home
+            style={
+              props.selectedServer()
+                ? {
+                    "--avatar-fallback-bg":
+                      "var(--md-sys-color-surface-container)",
+                  }
+                : undefined
             }
-          />
-        </a>
-        {/* zz: own avatar and status menu live in the sidebar panel now */}
-        <For each={props.unreadConversations.slice(0, 9)}>
-          {(conversation) => (
-            <Tooltip placement="right" content={conversation.displayName}>
-              <a
-                class={entryContainer()}
-                use:floating={props.menuGenerator(conversation)}
-                href={`/channel/${conversation.id}`}
-              >
-                <Avatar
-                  size={44}
-                  // TODO: fix this
-                  src={conversation.iconURL}
-                  holepunch={conversation.unread ? "top-right" : "none"}
-                  overlay={
-                    <>
-                      <Show when={conversation.unread}>
-                        <Unreads.Graphic
-                          count={conversation.mentions?.size ?? 0}
-                          unread
-                        />
-                      </Show>
-                    </>
-                  }
-                  fallback={
-                    conversation.name ?? conversation.recipient?.username
-                  }
-                  interactive
-                />
-              </a>
-            </Tooltip>
-          )}
-        </For>
-        <Show when={props.unreadConversations.length > 9}>
-          <a class={entryContainer()} href={`/`}>
+            href="/app"
+            use:floating={{
+              tooltip: {
+                content:
+                  homeNotifications() > 0
+                    ? t`You have ${homeNotifications()} pending friend requests.`
+                    : t`Home`,
+                placement: "right",
+              },
+            }}
+          >
             <Avatar
+              shape="rounded-square"
               size={44}
-              fallback={<>+{props.unreadConversations.length - 9}</>}
+              fallback={<Symbol fill>forum</Symbol>}
+              holepunch={homeNotifications() ? "top-right" : undefined}
+              overlay={
+                <Show when={homeNotifications()}>
+                  <Unreads.Graphic
+                    unread={homeNotifications() !== 0}
+                    count={homeNotifications()}
+                  />
+                </Show>
+              }
             />
           </a>
+          {/* zz: own avatar and status menu live in the sidebar panel now */}
+          <For each={props.unreadConversations.slice(0, 9)}>
+            {(conversation) => (
+              <Tooltip placement="right" content={conversation.displayName}>
+                <a
+                  class={entryContainer()}
+                  use:floating={props.menuGenerator(conversation)}
+                  href={`/channel/${conversation.id}`}
+                >
+                  <Avatar
+                    size={44}
+                    // TODO: fix this
+                    src={conversation.iconURL}
+                    holepunch={conversation.unread ? "top-right" : "none"}
+                    overlay={
+                      <>
+                        <Show when={conversation.unread}>
+                          <Unreads.Graphic
+                            count={conversation.mentions?.size ?? 0}
+                            unread
+                          />
+                        </Show>
+                      </>
+                    }
+                    fallback={
+                      conversation.name ?? conversation.recipient?.username
+                    }
+                    interactive
+                  />
+                </a>
+              </Tooltip>
+            )}
+          </For>
+          <Show when={props.unreadConversations.length > 9}>
+            <a class={entryContainer()} href={`/`}>
+              <Avatar
+                size={44}
+                fallback={<>+{props.unreadConversations.length - 9}</>}
+              />
+            </a>
+          </Show>
+          <LineDivider />
         </Show>
-        <LineDivider />
         <div ref={rail}>
           <For each={props.orderedEntries}>
             {(entry) => (
@@ -408,18 +414,23 @@ export const ServerList = (props: Props) => {
         </Show>
         <Tooltip placement="right" content={"Create or join a server"}>
           <a
-            class={`${entryContainer()} ${addEntry}`}
+            class={`${entryContainer()} ${addEntry} ${phoneTile}`}
             onClick={() => props.onCreateOrJoinServer()}
           >
             <Avatar
-              size={44}
-              fallback={<Symbol>add</Symbol>}
+              size={phone() ? 48 : 44}
+              fallback={
+                <Show when={phone()} fallback={<Symbol>add</Symbol>}>
+                  {/* MobileChannels mockup: a 22px "+" (svg units: 48/32) */}
+                  <span class={phonePlus}>+</span>
+                </Show>
+              }
               shape="rounded-square"
               fallbackBackground={false}
             />
           </a>
         </Tooltip>
-        <Show when={instance.isStoat}>
+        <Show when={instance.isStoat && !phone()}>
           <Tooltip placement="right" content={"Find new servers to join"}>
             <a
               href={state.layout.getLastActiveDiscoverPath()}
@@ -448,6 +459,7 @@ function ServerEntry(props: {
   drag: RailDrag;
 }) {
   const state = useState();
+  const { layout } = useDevice();
 
   // Mention count for the server badge, excluding channel-muted channels
   const mentions = () =>
@@ -517,10 +529,11 @@ function ServerEntry(props: {
         <a
           draggable="false"
           tabindex="0"
+          class={phoneTile}
           href={state.layout.getLastActiveServerPath(props.server.id)}
         >
           <Avatar
-            size={44}
+            size={layout() === "phone" ? 48 : 44}
             src={props.server.iconURL}
             shape="rounded-square"
             holepunch={
@@ -834,6 +847,12 @@ const listBase = cva({
     "--avatar-fallback-bg": "var(--md-sys-color-surface-container-highest)",
     "--avatar-fallback-weight": "700",
     "--avatar-fallback-size": "11px",
+    // zz: MobileChannels mockup: 16px padding, 10px between 48px tiles
+    // (58px rows), 16px bold letters (svg units: 48/32 scale)
+    _phone: {
+      paddingTop: "11px",
+      "--avatar-fallback-size": "10.67px",
+    },
   },
 });
 
@@ -865,6 +884,8 @@ const entryContainer = cva({
     "&:hover:before": {
       height: "16px",
     },
+
+    _phone: { height: "58px" },
   },
   variants: {
     indicator: {
@@ -877,6 +898,12 @@ const entryContainer = cva({
           borderRadius: "12px",
           boxShadow:
             "0 0 0 2px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 78%, black), 0 0 0 4px var(--md-sys-color-primary)",
+        },
+        // zz: MobileChannels mockup: the open server is an amber tile
+        _phone: {
+          "& svg": { borderRadius: "14px" },
+          "--avatar-fallback-bg": "var(--md-sys-color-primary)",
+          "--avatar-fallback-fg": "var(--md-sys-color-on-primary)",
         },
       },
       alert: {
@@ -943,4 +970,23 @@ const addEntry = css({
   "& foreignObject > div": {
     border: "1px dashed var(--md-sys-color-outline)",
   },
+  // MobileChannels mockup: 1px dashed #3a3d44
+  _phone: {
+    "& foreignObject > div": { borderColor: "#3a3d44" },
+  },
+});
+
+/**
+ * zz: MobileChannels mockup: 14px corners on the 48px tiles (svg units)
+ */
+const phoneTile = css({
+  _phone: {
+    "& foreignObject > div": { borderRadius: "9.33px" },
+  },
+});
+
+const phonePlus = css({
+  fontSize: "14.67px",
+  fontWeight: 400,
+  lineHeight: 1,
 });

@@ -5,6 +5,7 @@ import { Trans, useLingui } from "@lingui/solid/macro";
 import { useNavigate } from "@solidjs/router";
 import { css } from "styled-system/css";
 
+import { useDevice } from "@revolt/common";
 import { Markdown } from "@revolt/markdown";
 import { Avatar, Dialog, DialogProps, Profile } from "@revolt/ui";
 import {
@@ -20,11 +21,31 @@ import {
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { MobileProfileSheet } from "./MobileProfileSheet";
+
+/**
+ * zz: phones get the MobileProfile bottom sheet, everything else the
+ * full profile dialog
+ */
+export function UserProfileModal(
+  props: DialogProps & Modals & { type: "user_profile" },
+) {
+  const { layout } = useDevice();
+  return (
+    <Show
+      when={layout() === "phone"}
+      fallback={<UserProfileDialog {...props} />}
+    >
+      <MobileProfileSheet {...props} />
+    </Show>
+  );
+}
+
 /**
  * zz: full profile as in the Stoyak Profile mockup: banner, big avatar,
  * write / call, tabs for overview and mutuals
  */
-export function UserProfileModal(
+function UserProfileDialog(
   props: DialogProps & Modals & { type: "user_profile" },
 ) {
   const { t } = useLingui();
