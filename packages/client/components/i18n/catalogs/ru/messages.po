@@ -4673,3 +4673,17 @@ msgstr "1080p · 60 к/с"
 msgid "Sharp text · 5 fps"
 msgstr "Чёткий текст · 5 к/с"
 
+
+#. zz: Stoyak stream settings
+#: components/modal/modals/ScreenShareSettings.tsx
+msgid "Stream settings"
+msgstr "Настройки стрима"
+
+#: components/modal/modals/ScreenShareSettings.tsx
+msgid "Remember and don't ask again"
+msgstr "Запомнить и больше не спрашивать"
+
+#: components/modal/modals/ScreenShareSettings.tsx
+msgid "This browser can't share sound from this source"
+msgstr "Браузер не может передать звук этого источника"
+

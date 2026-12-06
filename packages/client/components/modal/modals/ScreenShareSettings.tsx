@@ -1,60 +1,59 @@
+import { createSignal } from "solid-js";
+
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { createFormControl, createFormGroup } from "solid-forms";
+import { VideoTrack } from "solid-livekit-components";
+import { css } from "styled-system/css";
+import { styled } from "styled-system/jsx";
 
 import { useState } from "@revolt/state";
 import { ScreenShareQualityName } from "@revolt/state/stores/Voice";
-import { Column, Dialog, DialogProps, Form2 } from "@revolt/ui";
-import { VideoTrack } from "solid-livekit-components";
+import { Dialog, DialogProps } from "@revolt/ui";
 
-import { Show } from "solid-js";
 import { Modals } from "../types";
 
+import { CheckRow, QualityPills, SoundSwitch } from "./streamControls";
+
+/**
+ * Stream settings after the browser's own picker
+ *
+ * zz: restyled to match the Stoyak stream picker
+ */
 export function ScreenShareSettingsModal(
   props: DialogProps & Modals & { type: "screen_share_settings" },
 ) {
   const { voice } = useState();
   const { t } = useLingui();
 
-  const group = createFormGroup({
-    qualityName: createFormControl<ScreenShareQualityName>(
-      voice.screenShareQuality || "low",
-      { required: true },
-    ),
-    audio: createFormControl(props.audio && voice.screenShareAudio, {
-      disabled: !props.audio,
-    }),
-    dontAsk: createFormControl(false),
-  });
+  const [quality, setQuality] = createSignal<ScreenShareQualityName>(
+    voice.screenShareQuality || "low",
+  );
+  const [audio, setAudio] = createSignal(props.audio && voice.screenShareAudio);
+  const [dontAsk, setDontAsk] = createSignal(false);
 
-  async function onSubmit() {
-    if (group.controls.dontAsk.value) {
-      voice.screenShareQuality = group.controls.qualityName.value;
+  function onSubmit() {
+    if (dontAsk()) {
+      voice.screenShareQuality = quality();
       voice.screenShareQualityAsk = false;
-      voice.screenShareAudio = group.controls.audio.value;
+      voice.screenShareAudio = audio();
     }
 
-    props.callback(
-      group.controls.qualityName.value,
-      group.controls.audio.value && props.audio,
-    );
+    props.callback(quality(), audio() && props.audio);
     props.onClose();
   }
 
-  const submit = Form2.useSubmitHandler(group, onSubmit);
-
   return (
     <Dialog
-      minWidth={420}
+      minWidth={560}
       show={props.show}
       onClose={() => {
         props.onCancel();
         props.onClose();
       }}
-      title={t`Screen Share Settings`}
+      title={t`Stream settings`}
       actions={[
         { text: <Trans>Cancel</Trans> },
         {
-          text: <Trans>Go</Trans>,
+          text: <Trans>Go live</Trans>,
           onClick: () => {
             onSubmit();
             return false;
@@ -62,41 +61,69 @@ export function ScreenShareSettingsModal(
         },
       ]}
     >
-      <VideoTrack
-        trackRef={props.trackReference}
-        style={{
-          padding: "var(--gap-md)",
-          "border-radius": "var(--borderRadius-lg)",
-          "max-height": "400px",
-          "justify-self": "center",
-        }}
-      />
-      <form onSubmit={submit}>
-        <Column>
-          <Form2.ButtonGroup
-            control={group.controls.qualityName}
-            buttonDefinitions={props.qualities.map((quality) => {
-              return {
-                children: quality.fullName,
-                value: quality.name,
-              };
-            })}
+      <Body>
+        <div class={preview}>
+          <VideoTrack
+            trackRef={props.trackReference}
+            style={{
+              width: "100%",
+              height: "100%",
+              "object-fit": "contain",
+              display: "block",
+            }}
           />
-          <Show when={props.audio}>
-            <Form2.Checkbox control={group.controls.audio}>
-              <Trans>Share audio</Trans>
-            </Form2.Checkbox>
-          </Show>
-          <Form2.Checkbox control={group.controls.dontAsk}>
-            <Trans>Don't ask me again</Trans>
-          </Form2.Checkbox>
-          <Show when={!props.audio}>
-            <small>
-              <Trans>Audio disabled by browser</Trans>
-            </small>
-          </Show>
-        </Column>
-      </form>
+          <span class={previewBadge}>
+            <Trans>Preview</Trans>
+          </span>
+        </div>
+
+        <QualityPills
+          qualities={props.qualities}
+          value={quality()}
+          onChange={setQuality}
+        />
+
+        <SoundSwitch
+          on={audio()}
+          unavailable={!props.audio}
+          onToggle={() => setAudio((v) => !v)}
+        />
+
+        <CheckRow on={dontAsk()} onToggle={() => setDontAsk((v) => !v)}>
+          <Trans>Remember and don't ask again</Trans>
+        </CheckRow>
+      </Body>
     </Dialog>
   );
 }
+
+const Body = styled("div", {
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "16px",
+    minWidth: 0,
+  },
+});
+
+const preview = css({
+  position: "relative",
+  aspectRatio: "16 / 9",
+  maxHeight: "300px",
+  borderRadius: "10px",
+  overflow: "hidden",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+});
+
+const previewBadge = css({
+  position: "absolute",
+  left: "10px",
+  top: "10px",
+  padding: "3px 8px",
+  borderRadius: "6px",
+  fontSize: "11px",
+  fontWeight: 600,
+  color: "var(--md-sys-color-on-surface)",
+  background: "rgba(11, 12, 14, 0.72)",
+});

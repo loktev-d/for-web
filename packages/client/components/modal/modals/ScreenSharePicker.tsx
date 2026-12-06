@@ -10,6 +10,8 @@ import { Avatar, Dialog, DialogProps, Symbol } from "@revolt/ui";
 
 import { Modals } from "../types";
 
+import { QualityPills, SoundSwitch } from "./streamControls";
+
 /**
  * zz: Stoyak stream picker — windows / screens tabs, source cards,
  * quality pills and a sound switch (see the SharePicker mockup)
@@ -55,21 +57,6 @@ export function ScreenSharePickerModal(
     props.callback(idx, quality(), audio());
     props.onClose();
   }
-
-  const qualityLabel = (name: string, fallback: string) => {
-    switch (name) {
-      case "low":
-        return t`720p · 30 fps`;
-      case "high":
-        return t`1080p · 30 fps`;
-      case "high60":
-        return t`1080p · 60 fps`;
-      case "text":
-        return t`Sharp text · 5 fps`;
-      default:
-        return fallback;
-    }
-  };
 
   return (
     <Dialog
@@ -156,46 +143,13 @@ export function ScreenSharePickerModal(
           </Show>
         </div>
 
-        <div class={section}>
-          <span class={label}>
-            <Trans>Quality</Trans>
-          </span>
-          <div class={pills}>
-            <For each={props.qualities}>
-              {(q) => (
-                <button
-                  class={pill}
-                  aria-pressed={quality() === q.name}
-                  onClick={() => setQuality(q.name as ScreenShareQualityName)}
-                >
-                  {qualityLabel(q.name, q.fullName)}
-                </button>
-              )}
-            </For>
-          </div>
-        </div>
+        <QualityPills
+          qualities={props.qualities}
+          value={quality()}
+          onChange={setQuality}
+        />
 
-        <button
-          class={soundRow}
-          role="switch"
-          aria-checked={audio()}
-          onClick={() => setAudio((v) => !v)}
-        >
-          <Symbol size={20}>{audio() ? "volume_up" : "volume_off"}</Symbol>
-          <span class={soundText}>
-            <span>
-              <Trans>Stream sound</Trans>
-            </span>
-            <span class={hint}>
-              {audio()
-                ? t`Viewers hear your computer, but not this call`
-                : t`Viewers only see the picture`}
-            </span>
-          </span>
-          <span class={track} data-on={audio()}>
-            <span class={knob} />
-          </span>
-        </button>
+        <SoundSwitch on={audio()} onToggle={() => setAudio((v) => !v)} />
       </Body>
     </Dialog>
   );
@@ -298,97 +252,4 @@ const empty = css({
   padding: "16px",
   color: "var(--md-sys-color-outline)",
   fontSize: "13px",
-});
-
-const section = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: "8px",
-});
-
-const label = css({
-  fontSize: "11px",
-  fontWeight: 700,
-  letterSpacing: "0.06em",
-  textTransform: "uppercase",
-  color: "var(--md-sys-color-outline)",
-});
-
-const pills = css({
-  display: "flex",
-  flexWrap: "wrap",
-  gap: "6px",
-});
-
-const pill = css({
-  height: "32px",
-  paddingInline: "12px",
-  borderRadius: "8px",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "13px",
-  fontWeight: 500,
-  color: "var(--md-sys-color-on-surface)",
-  background: "transparent",
-  border: "1px solid var(--md-sys-color-outline-variant)",
-  "&[aria-pressed=true]": {
-    color: "var(--md-sys-color-on-primary)",
-    background: "var(--md-sys-color-primary)",
-    borderColor: "var(--md-sys-color-primary)",
-  },
-});
-
-const soundRow = css({
-  display: "flex",
-  alignItems: "center",
-  gap: "12px",
-  padding: "12px",
-  border: 0,
-  borderRadius: "10px",
-  cursor: "pointer",
-  textAlign: "left",
-  fontFamily: "inherit",
-  fontSize: "14px",
-  color: "var(--md-sys-color-on-surface)",
-  background: "var(--md-sys-color-surface-container-lowest)",
-});
-
-const soundText = css({
-  display: "flex",
-  flexDirection: "column",
-  flexGrow: 1,
-  gap: "2px",
-});
-
-const hint = css({
-  fontSize: "12px",
-  color: "var(--md-sys-color-on-surface-variant)",
-});
-
-const track = css({
-  flexShrink: 0,
-  position: "relative",
-  width: "36px",
-  height: "20px",
-  borderRadius: "10px",
-  background: "var(--md-sys-color-surface-bright)",
-  transition: "background var(--transitions-fast)",
-  "&[data-on=true]": {
-    background: "var(--md-sys-color-primary)",
-  },
-  "&[data-on=true] > span": {
-    left: "19px",
-    background: "var(--md-sys-color-on-primary)",
-  },
-});
-
-const knob = css({
-  position: "absolute",
-  top: "3px",
-  left: "3px",
-  width: "14px",
-  height: "14px",
-  borderRadius: "50%",
-  background: "var(--md-sys-color-on-surface-variant)",
-  transition: "left var(--transitions-fast)",
 });
