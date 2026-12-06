@@ -23,6 +23,7 @@ import {
   FileCarousel,
   FileDropAnywhereCollector,
   FilePasteCollector,
+  GIFS_ENABLED,
   humanFileSize,
   IconButton,
   MessageBox,
@@ -408,7 +409,9 @@ export function MessageComposition(props: Props) {
                   <>
                     <Show
                       when={
-                        !canSend() && props.channel.havePermission("SendEmbeds")
+                        GIFS_ENABLED &&
+                        !canSend() &&
+                        props.channel.havePermission("SendEmbeds")
                       }
                     >
                       <MessageBox.InlineIcon>

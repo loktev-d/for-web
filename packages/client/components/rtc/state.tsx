@@ -22,7 +22,6 @@ import {
   ScreenSharePresets,
   Track,
   VideoEncoding,
-  VideoPreset,
   VideoPresets,
 } from "livekit-client";
 
@@ -46,7 +45,10 @@ import { VoiceProcessor } from "./VoiceProcessor";
  * 1080p at 60fps for game streaming; LiveKit only ships 1080p up to 30fps.
  * 6 Mbps keeps fast motion readable with H.264 without flooding viewers.
  */
-const SCREEN_SHARE_1080P60 = new VideoPreset(1920, 1080, 6_000_000, 60);
+const SCREEN_SHARE_1080P60 = {
+  resolution: { width: 1920, height: 1080, frameRate: 60 },
+  encoding: { maxBitrate: 6_000_000, maxFramerate: 60 },
+};
 
 type State =
   | "READY"

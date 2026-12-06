@@ -1,1 +1,1 @@
-export { CompositionMediaPicker } from "./CompositionMediaPicker";
+export { CompositionMediaPicker, GIFS_ENABLED } from "./CompositionMediaPicker";

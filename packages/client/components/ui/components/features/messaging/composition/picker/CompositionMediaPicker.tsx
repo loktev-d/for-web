@@ -26,6 +26,13 @@ import { Row } from "@revolt/ui/components/layout";
 import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
 
+/**
+ * zz: GIF search is turned off on our instance (the GIF picker talks to the
+ * gifbox.me API, our self-hosted gifbox only speaks the old one, and nobody
+ * missed it). GIFs posted as links still embed as usual.
+ */
+export const GIFS_ENABLED = false;
+
 export type MediaPickerProps = {
   ref: Setter<HTMLElement | undefined>;
   onClickGif: (_: unknown, ref?: HTMLDivElement) => void;
@@ -172,34 +179,38 @@ function Picker(
       }
     >
       <Container>
-        <Row gap="xs" justify class="CompositionButton">
-          <Show
-            when={!props.channel || props.channel.havePermission("SendEmbeds")}
-          >
-            <Button
-              groupActive={props.show() === "gif"}
-              onPress={() => props.setShow("gif")}
-              group="connected-start"
+        <Show when={GIFS_ENABLED}>
+          <Row gap="xs" justify class="CompositionButton">
+            <Show
+              when={
+                !props.channel || props.channel.havePermission("SendEmbeds")
+              }
             >
-              GIFs
-            </Button>
-          </Show>
+              <Button
+                groupActive={props.show() === "gif"}
+                onPress={() => props.setShow("gif")}
+                group="connected-start"
+              >
+                GIFs
+              </Button>
+            </Show>
 
-          <Button
-            groupActive={props.show() === "emoji"}
-            onPress={() => props.setShow("emoji")}
-            group={
-              !props.channel || props.channel.havePermission("SendEmbeds")
-                ? "connected-end"
-                : undefined
-            }
-          >
-            Emoji
-          </Button>
-        </Row>
+            <Button
+              groupActive={props.show() === "emoji"}
+              onPress={() => props.setShow("emoji")}
+              group={
+                !props.channel || props.channel.havePermission("SendEmbeds")
+                  ? "connected-end"
+                  : undefined
+              }
+            >
+              Emoji
+            </Button>
+          </Row>
+        </Show>
 
         <Switch fallback={<span>Not available yet.</span>}>
-          <Match when={props.show() === "gif"}>
+          <Match when={GIFS_ENABLED && props.show() === "gif"}>
             <GifPicker />
           </Match>
           <Match when={props.show() === "emoji"}>
