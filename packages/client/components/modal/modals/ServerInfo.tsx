@@ -1,23 +1,24 @@
 import { Show } from "solid-js";
 
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { css, cva } from "styled-system/css";
 
 import { useClient } from "@revolt/client";
 import { Markdown } from "@revolt/markdown";
-import { Dialog, DialogProps } from "@revolt/ui";
+import { Dialog, DialogProps, Symbol } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
 /**
- * zz: laid out like the confirmation dialog in the Overlays mockup:
- * 440px, 20px padding, 17px title, 38px buttons in a right-aligned row
- * that wraps instead of running off the left edge
+ * zz: dialog frame from the Overlays mockup (440px, 20px padding, 17px
+ * title); the actions are a menu of 44px rows instead of a button row
+ * that couldn't fit four buttons
  */
 export function ServerInfoModal(
   props: DialogProps & Modals & { type: "server_info" },
 ) {
+  const { t } = useLingui();
   const client = useClient();
   const { openModal } = useModals();
 
@@ -38,7 +39,17 @@ export function ServerInfoModal(
   return (
     <Dialog show={props.show} onClose={props.onClose} padding={0}>
       <div class={frame}>
-        <h2 class={title}>{props.server.name}</h2>
+        <header class={head}>
+          <h2 class={title}>{props.server.name}</h2>
+          <button
+            type="button"
+            class={close}
+            aria-label={t`Close`}
+            onClick={() => props.onClose()}
+          >
+            <Symbol size={20}>close</Symbol>
+          </button>
+        </header>
 
         <Show when={props.server.description}>
           <div class={description}>
@@ -46,36 +57,11 @@ export function ServerInfoModal(
           </div>
         </Show>
 
-        <div class={actions}>
-          <button
-            type="button"
-            class={button()}
-            onClick={() =>
-              replaceWith({
-                type: "report_content",
-                client: client(),
-                target: props.server,
-              })
-            }
-          >
-            <Trans>Report</Trans>
-          </button>
-          <button
-            type="button"
-            class={button()}
-            onClick={() =>
-              replaceWith({
-                type: "server_identity",
-                member: props.server.member!,
-              })
-            }
-          >
-            <Trans>Edit Identity</Trans>
-          </button>
+        <div class={menu}>
           <Show when={canOpenSettings()}>
             <button
               type="button"
-              class={button()}
+              class={row()}
               onClick={() =>
                 replaceWith({
                   type: "settings",
@@ -84,15 +70,36 @@ export function ServerInfoModal(
                 })
               }
             >
+              <Symbol size={20}>settings</Symbol>
               <Trans>Settings</Trans>
             </button>
           </Show>
           <button
             type="button"
-            class={button({ primary: true })}
-            onClick={() => props.onClose()}
+            class={row()}
+            onClick={() =>
+              replaceWith({
+                type: "server_identity",
+                member: props.server.member!,
+              })
+            }
           >
-            <Trans>Close</Trans>
+            <Symbol size={20}>badge</Symbol>
+            <Trans>Edit Identity</Trans>
+          </button>
+          <button
+            type="button"
+            class={row({ danger: true })}
+            onClick={() =>
+              replaceWith({
+                type: "report_content",
+                client: client(),
+                target: props.server,
+              })
+            }
+          >
+            <Symbol size={20}>flag</Symbol>
+            <Trans>Report</Trans>
           </button>
         </div>
       </div>
@@ -127,34 +134,57 @@ const description = css({
   overflowWrap: "anywhere",
 });
 
-const actions = css({
+const head = css({
   display: "flex",
-  flexWrap: "wrap",
-  justifyContent: "flex-end",
+  alignItems: "center",
   gap: "8px",
+  marginRight: "-8px",
 });
 
-const button = cva({
+const close = css({
+  flexShrink: 0,
+  width: "32px",
+  height: "32px",
+  display: "grid",
+  placeItems: "center",
+  marginLeft: "auto",
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  color: "var(--md-sys-color-on-surface-variant)",
+  background: "transparent",
+  "&:hover": { background: "var(--md-sys-color-surface-container-highest)" },
+});
+
+const menu = css({
+  display: "flex",
+  flexDirection: "column",
+  margin: "0 -8px -8px",
+});
+
+const row = cva({
   base: {
-    height: "38px",
-    padding: "0 16px",
+    height: "44px",
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    padding: "0 12px",
     border: 0,
-    borderRadius: "8px",
+    borderRadius: "10px",
     cursor: "pointer",
+    textAlign: "left",
     fontFamily: "inherit",
     fontSize: "14px",
-    whiteSpace: "nowrap",
     color: "var(--md-sys-color-on-surface)",
-    background: "var(--md-sys-color-surface-container-highest)",
-    "&:hover": { background: "var(--md-sys-color-surface-bright)" },
+    background: "transparent",
+    "& > span:first-child": { color: "var(--md-sys-color-on-surface-variant)" },
+    "&:hover": { background: "var(--md-sys-color-surface-container-highest)" },
   },
   variants: {
-    primary: {
+    danger: {
       true: {
-        fontWeight: 600,
-        color: "var(--md-sys-color-on-primary)",
-        background: "var(--md-sys-color-primary)",
-        "&:hover": { background: "var(--md-sys-color-primary-fixed)" },
+        color: "var(--md-sys-color-error)",
+        "& > span:first-child": { color: "var(--md-sys-color-error)" },
       },
     },
   },

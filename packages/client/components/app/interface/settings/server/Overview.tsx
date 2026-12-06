@@ -8,23 +8,22 @@ import { css } from "styled-system/css";
 import { useClient } from "@revolt/client";
 import { useError } from "@revolt/i18n";
 import { useInstance } from "@revolt/instance";
-import { CircularProgress, Form2 } from "@revolt/ui";
+import { Form2 } from "@revolt/ui";
 
 import { useModals } from "@revolt/modal";
 import { cropProcess } from "@revolt/modal/modals/CropProcess";
 import { ServerSettingsProps } from "../ServerSettings";
 import {
-  ActionButton,
-  ButtonRow,
   Field,
   FieldGrid,
   Hint,
   SelectField,
+  SettingsPage,
   SettingsSection,
   TextInput,
 } from "../user/voice/controls";
 
-import { TextArea, fieldLabel } from "./controls";
+import { TextArea, UnsavedBar, fieldLabel } from "./controls";
 
 /**
  * Server overview
@@ -268,118 +267,113 @@ export default function ServerOverview(props: ServerSettingsProps) {
 
   // zz: laid out like the redesigned profile editor
   return (
-    <form onSubmit={submit} class={form}>
-      <FieldGrid>
-        <div class={fieldLabel}>
-          <span>
-            <Trans>Server Icon</Trans>
-          </span>
-          <Form2.FileInput
-            control={editGroup.controls.icon}
-            accept="image/*"
-            imageJustify={false}
-            maxSize={instance.limits().file_upload_size_limits["icons"]}
-            process={cropProcess({
-              ratio: 1,
-              ratioLabel: t`Square`,
-              openModal,
-              circularMask: true,
-              allowModeToggle: false,
-              dialogTitle: t`Crop Server Icon`,
-            })}
-          />
-        </div>
-        <div class={fieldLabel}>
-          <span>
-            <Trans>Server Banner</Trans>
-          </span>
-          <Form2.FileInput
-            control={editGroup.controls.banner}
-            accept="image/*"
-            imageAspect="232/100"
-            imageRounded={false}
-            imageJustify={false}
-            maxSize={instance.limits().file_upload_size_limits["banners"]}
-            process={cropProcess({
-              ratio: 232 / 100,
-              ratioLabel: t`Banner`,
-              openModal,
-              allowModeToggle: false,
-              dialogTitle: t`Crop Server Banner`,
-            })}
-          />
-        </div>
-      </FieldGrid>
+    <SettingsPage>
+      <form onSubmit={submit} class={sections}>
+        <SettingsSection title={<Trans>Server Info</Trans>}>
+          <div class={form}>
+            <FieldGrid>
+              <div class={fieldLabel}>
+                <span>
+                  <Trans>Server Icon</Trans>
+                </span>
+                <Form2.FileInput
+                  control={editGroup.controls.icon}
+                  accept="image/*"
+                  imageJustify={false}
+                  maxSize={instance.limits().file_upload_size_limits["icons"]}
+                  process={cropProcess({
+                    ratio: 1,
+                    ratioLabel: t`Square`,
+                    openModal,
+                    circularMask: true,
+                    allowModeToggle: false,
+                    dialogTitle: t`Crop Server Icon`,
+                  })}
+                />
+              </div>
+              <div class={fieldLabel}>
+                <span>
+                  <Trans>Server Banner</Trans>
+                </span>
+                <Form2.FileInput
+                  control={editGroup.controls.banner}
+                  accept="image/*"
+                  imageAspect="232/100"
+                  imageRounded={false}
+                  imageJustify={false}
+                  maxSize={instance.limits().file_upload_size_limits["banners"]}
+                  process={cropProcess({
+                    ratio: 232 / 100,
+                    ratioLabel: t`Banner`,
+                    openModal,
+                    allowModeToggle: false,
+                    dialogTitle: t`Crop Server Banner`,
+                  })}
+                />
+              </div>
+            </FieldGrid>
 
-      <Field label={<Trans>Server Name</Trans>}>
-        <TextInput
-          name="name"
-          minlength={1}
-          maxlength={32}
-          value={editGroup.controls.name.value}
-          required
-          onInput={onText(editGroup.controls.name)}
-        />
-      </Field>
+            <Field label={<Trans>Server Name</Trans>}>
+              <TextInput
+                name="name"
+                minlength={1}
+                maxlength={32}
+                value={editGroup.controls.name.value}
+                required
+                onInput={onText(editGroup.controls.name)}
+              />
+            </Field>
 
-      <Field label={<Trans>Server Description</Trans>}>
-        <TextArea
-          name="description"
-          maxlength={1024}
-          rows={3}
-          value={editGroup.controls.description.value}
-          placeholder={t`This server is about...`}
-          onInput={onText(editGroup.controls.description)}
-        />
-      </Field>
+            <Field label={<Trans>Server Description</Trans>}>
+              <TextArea
+                name="description"
+                maxlength={1024}
+                rows={3}
+                value={editGroup.controls.description.value}
+                placeholder={t`This server is about...`}
+                onInput={onText(editGroup.controls.description)}
+              />
+            </Field>
+          </div>
+        </SettingsSection>
 
-      <SettingsSection title={<Trans>System message channels</Trans>}>
-        <FieldGrid>
-          <SystemChannel
-            label={<Trans>User Joined</Trans>}
-            control={editGroup.controls.sys_user_joined}
-          />
-          <SystemChannel
-            label={<Trans>User Left</Trans>}
-            control={editGroup.controls.sys_user_left}
-          />
-          <SystemChannel
-            label={<Trans>User Kicked</Trans>}
-            control={editGroup.controls.sys_user_kicked}
-          />
-          <SystemChannel
-            label={<Trans>User Banned</Trans>}
-            control={editGroup.controls.sys_user_banned}
-          />
-        </FieldGrid>
-      </SettingsSection>
+        <SettingsSection title={<Trans>System message channels</Trans>}>
+          <FieldGrid>
+            <SystemChannel
+              label={<Trans>User Joined</Trans>}
+              control={editGroup.controls.sys_user_joined}
+            />
+            <SystemChannel
+              label={<Trans>User Left</Trans>}
+              control={editGroup.controls.sys_user_left}
+            />
+            <SystemChannel
+              label={<Trans>User Kicked</Trans>}
+              control={editGroup.controls.sys_user_kicked}
+            />
+            <SystemChannel
+              label={<Trans>User Banned</Trans>}
+              control={editGroup.controls.sys_user_banned}
+            />
+          </FieldGrid>
+        </SettingsSection>
 
-      <Show when={editGroup.errors?.error}>
-        <Hint>
-          <span class={errorText}>{err(editGroup.errors!.error)}</span>
-        </Hint>
-      </Show>
-
-      <ButtonRow>
-        <ActionButton
-          type="submit"
-          variant="primary"
-          disabled={!Form2.canSubmit(editGroup) || !editGroup.isDirty}
-        >
-          <Trans>Save</Trans>
-        </ActionButton>
-        <ActionButton
-          variant="quiet"
-          disabled={!editGroup.isDirty}
-          onClick={() => Form2.reset(editGroup, onReset)}
-        >
-          <Trans>Reset</Trans>
-        </ActionButton>
-        <Show when={editGroup.isPending}>
-          <CircularProgress />
+        <Show when={editGroup.errors?.error}>
+          <Hint>
+            <span class={errorText}>{err(editGroup.errors!.error)}</span>
+          </Hint>
         </Show>
-      </ButtonRow>
-    </form>
+      </form>
+
+      <Show when={editGroup.isDirty || editGroup.isPending}>
+        <UnsavedBar
+          pending={editGroup.isPending}
+          canSave={Form2.canSubmit(editGroup)}
+          onReset={() => Form2.reset(editGroup, onReset)}
+          onSave={() => submit(new Event("submit"))}
+        />
+      </Show>
+    </SettingsPage>
   );
 }
 
@@ -390,3 +384,10 @@ const form = css({
 });
 
 const errorText = css({ color: "var(--md-sys-color-error)" });
+
+/** zz: same 26px gap as SettingsPage, for the sections inside the form */
+const sections = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "26px",
+});

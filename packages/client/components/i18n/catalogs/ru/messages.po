@@ -1483,7 +1483,7 @@ msgstr "Изменить личность"
 
 #: components/modal/modals/ServerInfo.tsx
 msgid "Edit Identity"
-msgstr "Редактировать Личность"
+msgstr "Профиль на сервере"
 
 #: components/app/menus/MessageContextMenu.tsx
 msgid "Edit message"
@@ -5331,3 +5331,6 @@ msgstr "URL вебхука скопирован в буфер обмена"
 
 msgid "Delete webhook"
 msgstr "Удалить вебхук"
+
+msgid "Server Info"
+msgstr "Информация о сервере"
