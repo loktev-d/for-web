@@ -1,31 +1,16 @@
-import { createSignal, For, Match, Show, Switch } from "solid-js";
+import { createSignal, Show } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { css } from "styled-system/css";
-import { styled } from "styled-system/jsx";
 
 import { useUser } from "@revolt/client";
 import {
   UNICODE_EMOJI_PACKS,
-  UnicodeEmoji,
   UnicodeEmojiPacks,
 } from "@revolt/markdown/emoji/UnicodeEmoji";
 import { useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
-import {
-  Avatar,
-  Button,
-  Checkbox,
-  Column,
-  FloatingSelect,
-  IconButton,
-  MenuItem,
-  MessageContainer,
-  Row,
-  Slider,
-  Symbol,
-  Text,
-} from "@revolt/ui";
+import { Avatar, MessageContainer, Symbol } from "@revolt/ui";
 import {
   FONT_KEYS,
   FONTS,
@@ -39,15 +24,47 @@ import SDCornerCircular from "../../../../../../public/assets/icons/corner_circu
 import SDCornerOther from "../../../../../../public/assets/icons/corner_other.svg?component-solid";
 import SDCornerRounded from "../../../../../../public/assets/icons/corner_rounded.svg?component-solid";
 import SDCornerSharp from "../../../../../../public/assets/icons/corner_sharp.svg?component-solid";
+import {
+  ChoiceGroup,
+  Field,
+  FieldGrid,
+  FieldGroup,
+  RangeField,
+  SelectField,
+  SettingsPage,
+  SettingsSection,
+  SwatchRow,
+  SwitchRow,
+} from "../voice/controls";
+
+const ACCENTS = [
+  "#FF5733",
+  "#ffdc2f",
+  "#9bf088",
+  "#54ecc1",
+  "#549bec",
+  "#5470ec",
+  "#8C5FD3",
+];
+
+const EMOJI_PACK_NAMES: Record<UnicodeEmojiPacks, string> = {
+  "fluent-3d": "Fluent 3D",
+  "fluent-color": "Fluent Color",
+  "fluent-flat": "Fluent Flat",
+  mutant: "Mutant Remix",
+  noto: "Noto",
+  openmoji: "OpenMoji",
+  twemoji: "Twemoji",
+} as Record<UnicodeEmojiPacks, string>;
 
 /**
- * All appearance options for the client
+ * zz: "Appearance", laid out like the VoiceSettings mockup
  */
 export function AppearanceMenu() {
   const user = useUser();
   const state = useState();
   const { t } = useLingui();
-  const [pickerRef, setPickerRef] = createSignal<HTMLDivElement>();
+  const [pickerRef, setPickerRef] = createSignal<HTMLInputElement>();
   const { openModal } = useModals();
 
   function loadFonts() {
@@ -59,498 +76,338 @@ export function AppearanceMenu() {
       MONOSPACE_FONTS[f as MonospaceFonts].load();
   }
 
+  /** avatar corner radius as one of the presets, or custom */
+  const avatarShape = () => {
+    switch (state.theme.avatarRadius) {
+      case 0:
+        return "sharp";
+      case 15:
+        return "rounded";
+      case 50:
+        return "circular";
+      default:
+        return "custom";
+    }
+  };
+
+  const cornerIcon = css({ flex: "none", width: "20px", height: "20px" });
+
   return (
-    <Column gap="lg">
-      <MessagePreview>
-        <Text>
-          Welcome to the new appearance menu, custom themes are not available
-          just yet but we are looking for feedback on how to best implement
-          them!
-        </Text>
-      </MessagePreview>
-
-      <Column>
-        <Text class="title" size="small">
-          Colours
-        </Text>
-
-        <Row gap="xs" justify="stretch">
-          <Button
-            group="connected-start"
-            groupActive={state.theme.preset === "stoyak"}
-            onPress={() => state.theme.setPreset("stoyak")}
-          >
-            Stoyak
-          </Button>
-          <Button
-            group="connected-end"
-            groupActive={state.theme.preset === "you"}
-            onPress={() => state.theme.setPreset("you")}
-          >
-            <Trans>Material You</Trans>
-          </Button>
-        </Row>
+    <SettingsPage>
+      <SettingsSection title={<Trans>Theme</Trans>}>
+        <ChoiceGroup
+          value={state.theme.preset}
+          options={[
+            {
+              value: "stoyak",
+              title: "Stoyak",
+              description: <Trans>Dark graphite with an amber accent</Trans>,
+            },
+            {
+              value: "you",
+              title: <Trans>Material You</Trans>,
+              description: <Trans>Your own colour, light or dark</Trans>,
+            },
+          ]}
+          onChange={(preset) => state.theme.setPreset(preset)}
+        />
 
         {/* zz: the Stoyak palette is dark only */}
         <Show when={state.theme.preset === "you"}>
-          <Row gap="xs" justify="stretch">
-            <Button
-              group="connected-start"
-              groupActive={state.theme.mode === "light"}
-              onPress={() => state.theme.setMode("light")}
-            >
-              <Trans>Light</Trans>
-            </Button>
-            <Button
-              group="connected"
-              groupActive={state.theme.mode === "dark"}
-              onPress={() => state.theme.setMode("dark")}
-            >
-              <Trans>Dark</Trans>
-            </Button>
-            <Button
-              group="connected-end"
-              groupActive={state.theme.mode === "system"}
-              onPress={() => state.theme.setMode("system")}
-            >
-              <Trans>System</Trans>
-            </Button>
-          </Row>
-        </Show>
+          <ChoiceGroup
+            columns={3}
+            value={state.theme.mode}
+            options={[
+              { value: "light", title: <Trans>Light</Trans> },
+              { value: "dark", title: <Trans>Dark</Trans> },
+              { value: "system", title: <Trans>System</Trans> },
+            ]}
+            onChange={(mode) => state.theme.setMode(mode)}
+          />
 
-        <Show when={state.theme.preset === "you"}>
-          <Row align justify wrap>
-            <IconButton
-              ref={setPickerRef}
-              variant="filled"
-              shape="square"
-              size="md"
-              onPress={() => pickerRef()?.click()}
+          <FieldGroup label={<Trans>Accent colour</Trans>}>
+            <SwatchRow
+              value={state.theme.m3Accent}
+              colours={ACCENTS}
+              onChange={(colour) => state.theme.setM3Accent(colour)}
             >
-              <Symbol>palette</Symbol>
-            </IconButton>
-            <input
-              ref={setPickerRef}
-              type="color"
-              value={state.theme.m3Accent ?? "#ffffff"}
-              onInput={(e) => {
-                const colour = (e.currentTarget as HTMLInputElement).value;
-                state.theme.setM3Accent(colour);
-              }}
-              style={{
-                position: "absolute",
-                opacity: 0,
-                width: "0px",
-                height: "0px",
-                padding: 0,
-                border: "none",
-              }}
-            />
-            <For
-              each={[
-                "#FF5733",
-                "#ffdc2f",
-                "#9bf088",
-                "#54ecc1",
-                "#549bec",
-                "#5470ec",
-                "#8C5FD3",
+              <button
+                type="button"
+                class={pickerButton}
+                aria-label={t`Custom colour`}
+                title={t`Custom colour`}
+                onClick={() => pickerRef()?.click()}
+              >
+                <Symbol size={18}>palette</Symbol>
+              </button>
+              <input
+                ref={setPickerRef}
+                type="color"
+                class={hiddenInput}
+                value={state.theme.m3Accent ?? "#ffffff"}
+                onInput={(e) => state.theme.setM3Accent(e.currentTarget.value)}
+              />
+            </SwatchRow>
+          </FieldGroup>
+
+          <FieldGroup label={<Trans>Contrast</Trans>}>
+            <ChoiceGroup
+              columns={4}
+              value={state.theme.m3Contrast.toFixed(1)}
+              options={[
+                { value: "-1.0", title: <Trans>Reduced</Trans> },
+                { value: "0.0", title: <Trans>Normal</Trans> },
+                { value: "0.5", title: <Trans>More Contrast</Trans> },
+                { value: "1.0", title: <Trans>High Contrast</Trans> },
               ]}
-            >
-              {(colour) => (
-                <Button
-                  size="md"
-                  bg={colour}
-                  group="standard"
-                  groupActive={state.theme.m3Accent === colour}
-                  onPress={() => state.theme.setM3Accent(colour)}
-                />
-                // <div
-                //   class={css({
-                //     borderRadius: "var(--borderRadius-full)",
-                //     width: "48px",
-                //     height: "48px",
-                //     cursor: "pointer",
-                //   })}
-                //   style={{ "background-color": colour }}
-                //   onClick={() => state.theme.setM3Accent(colour)}
-                // />
-              )}
-            </For>
-            {/* <div
-            class={css({
-              borderRadius: "var(--borderRadius-full)",
-              width: "48px",
-              height: "48px",
-              cursor: "pointer",
-            })}
-          >
-            <Symbol>colorize</Symbol>
-          </div> */}
-          </Row>
+              onChange={(v) => state.theme.setM3Contrast(Number(v))}
+            />
+          </FieldGroup>
 
-          {/* TODO: Cursed on mobile; may need to be replaced
-          with FloatingSelect / similar on small screens */}
-          <Row gap="xs" justify="stretch">
-            <Button
-              size="xs"
-              group="connected-start"
-              groupActive={state.theme.m3Contrast.toFixed(1) === "-1.0"}
-              onPress={() => state.theme.setM3Contrast(-1.0)}
-            >
-              <Trans>Reduced</Trans>
-            </Button>
-            <Button
-              size="xs"
-              group="connected"
-              groupActive={state.theme.m3Contrast.toFixed(1) === "0.0"}
-              onPress={() => state.theme.setM3Contrast(0)}
-            >
-              <Trans>Normal</Trans>
-            </Button>
-            <Button
-              size="xs"
-              group="connected"
-              groupActive={state.theme.m3Contrast.toFixed(1) === "0.5"}
-              onPress={() => state.theme.setM3Contrast(0.5)}
-            >
-              <Trans>More Contrast</Trans>
-            </Button>
-            <Button
-              size="xs"
-              group="connected-end"
-              groupActive={state.theme.m3Contrast.toFixed(1) === "1.0"}
-              onPress={() => state.theme.setM3Contrast(1.0)}
-            >
-              <Trans>High Contrast</Trans>
-            </Button>
-          </Row>
-
-          <Row gap="xs" justify="stretch">
-            <Button
-              size="xs"
-              group="connected-start"
-              groupActive={state.theme.m3Variant === "monochrome"}
-              onPress={() => state.theme.setM3Variant("monochrome")}
-            >
-              <Trans>Monochrome</Trans>
-            </Button>
-            <Button
-              size="xs"
-              group="connected"
-              groupActive={state.theme.m3Variant === "neutral"}
-              onPress={() => state.theme.setM3Variant("neutral")}
-            >
-              <Trans>Neutral</Trans>
-            </Button>
-            <Button
-              size="xs"
-              group="connected"
-              groupActive={state.theme.m3Variant === "tonal_spot"}
-              onPress={() => state.theme.setM3Variant("tonal_spot")}
-            >
-              <Trans>Tonal Spot</Trans>
-            </Button>
-            {/* <Button
-            size="xs"
-            group="connected"
-            groupActive={state.theme.m3Variant === "vibrant"}
-            onPress={() => state.theme.setM3Variant("vibrant")}
-          >
-            <Trans>Vibrant</Trans>
-          </Button>
-          <Button
-            size="xs"
-            group="connected"
-            groupActive={state.theme.m3Variant === "expressive"}
-            onPress={() => state.theme.setM3Variant("expressive")}
-          >
-            <Trans>Expressive</Trans>
-          </Button>
-          <Button
-            size="xs"
-            group="connected"
-            groupActive={state.theme.m3Variant === "fidelity"}
-            onPress={() => state.theme.setM3Variant("fidelity")}
-          >
-            <Trans>Fidelity</Trans>
-          </Button>
-          <Button
-            size="xs"
-            group="connected"
-            groupActive={state.theme.m3Variant === "content"}
-            onPress={() => state.theme.setM3Variant("content")}
-          >
-            <Trans>Content</Trans>
-          </Button>
-          <Button
-            size="xs"
-            group="connected"
-            groupActive={state.theme.m3Variant === "rainbow"}
-            onPress={() => state.theme.setM3Variant("rainbow")}
-          >
-            <Trans>Rainbow</Trans>
-          </Button> */}
-            <Button
-              size="xs"
-              group="connected-end"
-              groupActive={state.theme.m3Variant === "fruit_salad"}
-              onPress={() => state.theme.setM3Variant("fruit_salad")}
-            >
-              <Trans>Fruit Salad</Trans>
-            </Button>
-          </Row>
+          <FieldGroup label={<Trans>Palette</Trans>}>
+            <ChoiceGroup
+              columns={4}
+              value={state.theme.m3Variant}
+              options={[
+                { value: "monochrome", title: <Trans>Monochrome</Trans> },
+                { value: "neutral", title: <Trans>Neutral</Trans> },
+                { value: "tonal_spot", title: <Trans>Tonal Spot</Trans> },
+                { value: "fruit_salad", title: <Trans>Fruit Salad</Trans> },
+              ]}
+              onChange={(variant) => state.theme.setM3Variant(variant)}
+            />
+          </FieldGroup>
         </Show>
-      </Column>
+      </SettingsSection>
 
-      <Column>
-        <Text class="title" size="small">
-          <Trans>Display & Text</Trans>
-        </Text>
+      <SettingsSection title={<Trans>Display & Text</Trans>}>
+        <div class={preview}>
+          <MessageContainer
+            avatar={
+              <Avatar
+                size={36}
+                src={user()?.animatedAvatarURL}
+                fallback={user()?.displayName}
+              />
+            }
+            timestamp={new Date()}
+            username={user()?.displayName}
+            pronouns={user()?.pronouns}
+            isLink="hide"
+          >
+            Sphinx of black quartz, judge my vow
+          </MessageContainer>
+          <MessageContainer
+            avatar={<Avatar size={36} fallback={"M"} />}
+            timestamp={new Date()}
+            username={"MysticPixie"}
+            isLink="hide"
+          >
+            <code class={css({ fontFamily: `var(--fonts-monospace)` })}>
+              The quick brown fox jumped over the lazy dog
+            </code>
+          </MessageContainer>
+        </div>
 
-        <Checkbox checked={state.theme.blur} onChange={state.theme.toggleBlur}>
-          <Trans>
-            Enable transparency glass/blur effects (slow on older machines)
-          </Trans>
-        </Checkbox>
-
-        <Preview>
-          <MessagePreview>
-            <MessageContainer
-              avatar={
-                <Avatar
-                  size={36}
-                  src={user()?.animatedAvatarURL}
-                  fallback={user()?.displayName}
-                />
-              }
-              timestamp={new Date()}
-              username={user()?.displayName}
-              pronouns={user()?.pronouns}
-              isLink="hide"
+        <FieldGrid>
+          <Field label={<Trans>Message Size</Trans>}>
+            <RangeField
+              min={12}
+              max={24}
+              step={1}
+              value={state.theme.messageSize}
+              format={(v) => `${v}px`}
+              onInput={(v) => (state.theme.messageSize = v)}
+            />
+          </Field>
+          <Field label={<Trans>Message Group Spacing</Trans>}>
+            <RangeField
+              min={0}
+              max={16}
+              step={1}
+              value={state.theme.messageGroupSpacing}
+              format={(v) => `${v}px`}
+              onInput={(v) => (state.theme.messageGroupSpacing = v)}
+            />
+          </Field>
+          <Field label={<Trans>Interface Font</Trans>}>
+            <div
+              class={selectWrap}
+              onPointerDown={loadFonts}
+              onFocusIn={loadFonts}
             >
-              Sphinx of black quartz, judge my vow
-            </MessageContainer>
-            <MessageContainer
-              avatar={<Avatar size={36} fallback={"M"} />}
-              timestamp={new Date()}
-              username={"MysticPixie"}
-              isLink="hide"
+              <SelectField
+                value={state.theme.interfaceFont}
+                options={FONT_KEYS.map((key) => ({
+                  value: key as Fonts,
+                  title: key,
+                }))}
+                onChange={(font) => state.theme.setInterfaceFont(font)}
+              />
+            </div>
+          </Field>
+          <Field label={<Trans>Monospace Font</Trans>}>
+            <div
+              class={selectWrap}
+              onPointerDown={loadMonoFonts}
+              onFocusIn={loadMonoFonts}
             >
-              <code class={css({ fontFamily: `var(--fonts-monospace)` })}>
-                The quick brown fox jumped over the lazy dog
-              </code>
-            </MessageContainer>
-          </MessagePreview>
-        </Preview>
+              <SelectField
+                value={state.theme.monospaceFont}
+                options={MONOSPACE_FONT_KEYS.map((key) => ({
+                  value: key as MonospaceFonts,
+                  title: key,
+                }))}
+                onChange={(font) => state.theme.setMonospaceFont(font)}
+              />
+            </div>
+          </Field>
+        </FieldGrid>
 
-        <Text class="label">
-          <Trans>Message Size</Trans>
-        </Text>
-        <Slider
-          min={12}
-          max={24}
-          value={state.theme.messageSize}
-          onInput={(event) =>
-            (state.theme.messageSize = event.currentTarget.value)
+        <FieldGroup label={<Trans>Profile Picture shape</Trans>}>
+          <ChoiceGroup
+            columns={4}
+            value={avatarShape()}
+            options={[
+              {
+                value: "sharp",
+                title: (
+                  <>
+                    <SDCornerSharp class={cornerIcon} />
+                    <Trans>Sharp</Trans>
+                  </>
+                ),
+              },
+              {
+                value: "rounded",
+                title: (
+                  <>
+                    <SDCornerRounded class={cornerIcon} />
+                    <Trans>Rounded</Trans>
+                  </>
+                ),
+              },
+              {
+                value: "circular",
+                title: (
+                  <>
+                    <SDCornerCircular class={cornerIcon} />
+                    <Trans>Circular</Trans>
+                  </>
+                ),
+              },
+              {
+                value: "custom",
+                title: (
+                  <>
+                    <SDCornerOther class={cornerIcon} />
+                    <Trans>Custom</Trans>
+                  </>
+                ),
+              },
+            ]}
+            onChange={(shape) => {
+              if (shape === "sharp") state.theme.avatarRadius = 0;
+              else if (shape === "rounded") state.theme.avatarRadius = 15;
+              else if (shape === "circular") state.theme.avatarRadius = 50;
+              else openModal({ type: "avatar_radius" });
+            }}
+          />
+        </FieldGroup>
+
+        <SwitchRow
+          title={<Trans>Transparency effects</Trans>}
+          description={
+            <Trans>
+              Enable transparency glass/blur effects (slow on older machines)
+            </Trans>
+          }
+          checked={state.theme.blur}
+          onChange={() => state.theme.toggleBlur()}
+        />
+      </SettingsSection>
+
+      <SettingsSection list title={<Trans>Chat Input</Trans>}>
+        <SwitchRow
+          title={<Trans>Show send message button</Trans>}
+          checked={!!state.settings.getValue("appearance:show_send_button")}
+          onChange={(on) =>
+            state.settings.setValue("appearance:show_send_button", on)
           }
         />
-      </Column>
+      </SettingsSection>
 
-      <Text class="label">
-        <Trans>Message Group Spacing</Trans>
-      </Text>
-      <Slider
-        min={0}
-        max={16}
-        value={state.theme.messageGroupSpacing}
-        onInput={(event) =>
-          (state.theme.messageGroupSpacing = event.currentTarget.value)
-        }
-      />
-
-      <Text class="label">
-        <Trans>Profile Picture shape</Trans>
-      </Text>
-      <Row justify="stretch">
-        <Button
-          group="standard"
-          groupActive={state.theme.avatarRadius === 0}
-          onPress={() => (state.theme.avatarRadius = 0)}
-        >
-          <Row justify align>
-            <SDCornerSharp
-              class={css({ flex: "none !important" })}
-              width={25}
-              height={25}
-            />
-            <Trans>Sharp</Trans>
-          </Row>
-        </Button>
-        <Button
-          group="standard"
-          groupActive={state.theme.avatarRadius === 15}
-          onPress={() => (state.theme.avatarRadius = 15)}
-        >
-          <Row justify align>
-            <SDCornerRounded
-              class={css({ flex: "none !important" })}
-              width={25}
-              height={25}
-            />
-            <Trans>Rounded</Trans>
-          </Row>
-        </Button>
-        <Button
-          group="standard"
-          groupActive={state.theme.avatarRadius === 50}
-          onPress={() => (state.theme.avatarRadius = 50)}
-        >
-          <Row justify align>
-            <SDCornerCircular
-              class={css({ flex: "none !important" })}
-              width={25}
-              height={25}
-            />
-            <Trans>Circular</Trans>
-          </Row>
-        </Button>
-        <Button
-          group="standard"
-          groupActive={
-            (state.theme.avatarRadius > 0 && state.theme.avatarRadius < 15) ||
-            (state.theme.avatarRadius > 15 && state.theme.avatarRadius < 50)
-          }
-          onPress={() => openModal({ type: "avatar_radius" })}
-        >
-          <Row justify align>
-            <SDCornerOther
-              class={css({ flex: "none !important" })}
-              width={25}
-              height={25}
-            />
-            <Trans>Custom</Trans>
-          </Row>
-        </Button>
-      </Row>
-
-      <Text class="label">
-        <Trans>Interface Font</Trans>
-      </Text>
-      <FloatingSelect
-        label={t`Interface Font`}
-        value={state.theme.interfaceFont}
-        onChange={(e) =>
-          state.theme.setInterfaceFont(e.currentTarget.value as Fonts)
-        }
-        onOpened={loadFonts}
-      >
-        <For each={FONT_KEYS}>
-          {(key) => (
-            <MenuItem value={key} style={{ "font-family": key }}>
-              {key}
-            </MenuItem>
-          )}
-        </For>
-      </FloatingSelect>
-
-      <FloatingSelect
-        label={t`Monospace Font`}
-        value={state.theme.monospaceFont}
-        onChange={(e) =>
-          state.theme.setMonospaceFont(e.currentTarget.value as MonospaceFonts)
-        }
-        onOpened={loadMonoFonts}
-      >
-        <For each={MONOSPACE_FONT_KEYS}>
-          {(key) => (
-            <MenuItem value={key} style={{ "font-family": key }}>
-              {key}
-            </MenuItem>
-          )}
-        </For>
-      </FloatingSelect>
-
-      <Column>
-        <Text class="title" size="small">
-          <Trans>Chat Input</Trans>
-        </Text>
-
-        <Checkbox
-          checked={state.settings.getValue("appearance:show_send_button")}
-          onChange={(event) =>
-            state.settings.setValue(
-              "appearance:show_send_button",
-              event.currentTarget.checked,
-            )
-          }
-        >
-          <Trans>Show send message button</Trans>
-        </Checkbox>
-
-        {/* zz: hidden while only one pack (twemoji) is offered */}
-        <Show when={UNICODE_EMOJI_PACKS.length > 1}>
-          <FloatingSelect
-            label={t`Emoji Pack (affects your messages only)`}
-            value={state.settings.getValue("appearance:unicode_emoji")}
-            onChange={(e) =>
-              state.settings.setValue(
-                "appearance:unicode_emoji",
-                e.currentTarget.value as never,
-              )
-            }
-          >
-            <For each={UNICODE_EMOJI_PACKS}>
-              {(pack) => <EmojiPack pack={pack} />}
-            </For>
-          </FloatingSelect>
-        </Show>
-      </Column>
-    </Column>
+      {/* zz: hidden while only one pack (twemoji) is offered */}
+      <Show when={UNICODE_EMOJI_PACKS.length > 1}>
+        <SettingsSection title={<Trans>Emoji</Trans>}>
+          <FieldGrid>
+            <Field
+              label={<Trans>Emoji Pack (affects your messages only)</Trans>}
+            >
+              <SelectField
+                value={
+                  state.settings.getValue(
+                    "appearance:unicode_emoji",
+                  ) as UnicodeEmojiPacks
+                }
+                options={UNICODE_EMOJI_PACKS.map((pack) => ({
+                  value: pack,
+                  title: EMOJI_PACK_NAMES[pack] ?? pack,
+                }))}
+                onChange={(pack) =>
+                  state.settings.setValue(
+                    "appearance:unicode_emoji",
+                    pack as never,
+                  )
+                }
+              />
+            </Field>
+          </FieldGrid>
+        </SettingsSection>
+      </Show>
+    </SettingsPage>
   );
 }
 
-/**
- * Render an individual emoji pack
- * @param pack Pack
- */
-function EmojiPack(props: { pack: UnicodeEmojiPacks }) {
-  return (
-    <MenuItem value={props.pack}>
-      <Row>
-        <UnicodeEmoji emoji="😃" pack={props.pack} />
-        <UnicodeEmoji emoji="😂" pack={props.pack} />
-        <UnicodeEmoji emoji="😶‍🌫️" pack={props.pack} />
-        <UnicodeEmoji emoji="🤨" pack={props.pack} />
-        <UnicodeEmoji emoji="🤔" pack={props.pack} />
-        <Switch>
-          <Match when={props.pack === "fluent-3d"}>Fluent 3D</Match>
-          <Match when={props.pack === "fluent-color"}>Fluent Color</Match>
-          <Match when={props.pack === "fluent-flat"}>Fluent Flat</Match>
-          <Match when={props.pack === "mutant"}>Mutant Remix</Match>
-          <Match when={props.pack === "noto"}>Noto</Match>
-          {/* <Match when={props.pack === "openmoji"}>OpenMoji</Match> */}
-          <Match when={props.pack === "twemoji"}>Twemoji</Match>
-        </Switch>
-      </Row>
-    </MenuItem>
-  );
-}
-
-const Preview = styled("div", {
-  base: {
-    height: "126px",
-    overflow: "hidden",
-    borderRadius: "var(--borderRadius-lg)",
-    background: "var(--md-sys-color-surface-container-lowest)",
-  },
+const preview = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "var(--message-group-spacing)",
+  height: "126px",
+  overflow: "hidden",
+  padding: "14px",
+  boxSizing: "border-box",
+  borderRadius: "12px",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  border: "1px solid var(--md-sys-color-outline-variant)",
 });
 
-const MessagePreview = styled("div", {
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    padding: "var(--gap-md)",
-    gap: "var(--message-group-spacing)",
-  },
+const selectWrap = css({
+  display: "flex",
+  flexDirection: "column",
+});
+
+// the 28px dot of the swatch row, holding the custom colour picker
+const pickerButton = css({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: "28px",
+  height: "28px",
+  padding: 0,
+  borderRadius: "50%",
+  border: "1px dashed #3a3d44",
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface-variant)",
+  cursor: "pointer",
+});
+
+const hiddenInput = css({
+  position: "absolute",
+  opacity: 0,
+  width: 0,
+  height: 0,
+  padding: 0,
+  border: "none",
+  pointerEvents: "none",
 });

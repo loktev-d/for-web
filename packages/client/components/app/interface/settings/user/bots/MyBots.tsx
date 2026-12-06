@@ -1,29 +1,31 @@
-import { ErrorBoundary, For, Suspense } from "solid-js";
+import { ErrorBoundary, For, Show, Suspense } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
 
 import { useClient } from "@revolt/client";
 import { createOwnBotsResource } from "@revolt/client/resources";
 import { useModals } from "@revolt/modal";
-import {
-  Avatar,
-  CategoryButton,
-  CircularProgress,
-  Column,
-  Symbol,
-} from "@revolt/ui";
+import { Avatar, CircularProgress, Symbol } from "@revolt/ui";
 
 import { useSettingsNavigation } from "../../Settings";
+import {
+  ActionButton,
+  ButtonRow,
+  Hint,
+  ListRow,
+  SettingsPage,
+  SettingsSection,
+} from "../voice/controls";
 
 /**
- * View all owned bots
+ * zz: "My Bots", laid out like the VoiceSettings mockup
  */
 export function MyBots() {
   return (
-    <Column gap="lg">
+    <SettingsPage>
       <CreateBot />
       <ListBots />
-    </Column>
+    </SettingsPage>
   );
 }
 
@@ -36,38 +38,36 @@ function CreateBot() {
   const { navigate } = useSettingsNavigation();
 
   return (
-    <CategoryButton.Group>
-      <CategoryButton
-        action="chevron"
-        icon={<Symbol size={22}>smart_toy</Symbol>}
-        onClick={() =>
-          openModal({
-            type: "create_bot",
-            client: client(),
-            onCreate(bot) {
-              navigate(`bots/${bot.id}`);
-            },
-          })
-        }
-        description={
-          <Trans>
-            You agree that your bot is subject to the Acceptable Usage Policy.
-          </Trans>
-        }
-      >
-        <Trans>Create Bot</Trans>
-      </CategoryButton>
-      <CategoryButton
-        action="external"
-        icon={<Symbol size={22}>library_books</Symbol>}
-        onClick={() => window.open("https://developers.stoat.chat", "_blank")}
-        description={
-          <Trans>Learn more about how to create bots on Stoat.</Trans>
-        }
-      >
-        <Trans>Developer Documentation</Trans>
-      </CategoryButton>
-    </CategoryButton.Group>
+    <SettingsSection title={<Trans>New bot</Trans>}>
+      <ButtonRow>
+        <ActionButton
+          variant="primary"
+          onClick={() =>
+            openModal({
+              type: "create_bot",
+              client: client(),
+              onCreate(bot) {
+                navigate(`bots/${bot.id}`);
+              },
+            })
+          }
+        >
+          <Trans>Create Bot</Trans>
+        </ActionButton>
+        <ActionButton
+          variant="quiet"
+          onClick={() => window.open("https://developers.stoat.chat", "_blank")}
+        >
+          <Trans>Developer Documentation</Trans>
+          <Symbol size={16}>open_in_new</Symbol>
+        </ActionButton>
+      </ButtonRow>
+      <Hint>
+        <Trans>
+          You agree that your bot is subject to the Acceptable Usage Policy.
+        </Trans>
+      </Hint>
+    </SettingsSection>
   );
 }
 
@@ -81,26 +81,28 @@ function ListBots() {
   return (
     <ErrorBoundary fallback="Failed to load bots...">
       <Suspense fallback={<CircularProgress />}>
-        <CategoryButton.Group>
-          <For each={bots.data}>
-            {(bot) => (
-              <CategoryButton
-                icon={
-                  <Avatar
-                    src={bot.user!.animatedAvatarURL}
-                    size={24}
-                    fallback={bot.user!.displayName}
-                  />
-                }
-                onClick={() => navigate(`bots/${bot.id}`)}
-                action="chevron"
-                // description={bot.id}
-              >
-                {bot.user!.displayName}
-              </CategoryButton>
-            )}
-          </For>
-        </CategoryButton.Group>
+        <Show when={bots.data?.length}>
+          <SettingsSection list title={<Trans>My Bots</Trans>}>
+            <For each={bots.data}>
+              {(bot) => (
+                <ListRow
+                  bareIcon
+                  icon={
+                    <Avatar
+                      src={bot.user!.animatedAvatarURL}
+                      size={40}
+                      fallback={bot.user!.displayName}
+                    />
+                  }
+                  title={bot.user!.displayName}
+                  description={`${bot.user!.username}#${bot.user!.discriminator}`}
+                  trailing={<Symbol size={20}>chevron_right</Symbol>}
+                  onClick={() => navigate(`bots/${bot.id}`)}
+                />
+              )}
+            </For>
+          </SettingsSection>
+        </Show>
       </Suspense>
     </ErrorBoundary>
   );
