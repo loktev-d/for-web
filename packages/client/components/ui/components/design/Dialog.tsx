@@ -38,6 +38,10 @@ type Props = DialogProps & {
 
   minWidth?: number;
   padding?: number;
+  /**
+   * zz: corner radius override (px)
+   */
+  radius?: number;
 };
 
 /**
@@ -92,6 +96,10 @@ export function Dialog(props: Props) {
                   padding:
                     props.padding !== undefined
                       ? `${props.padding}px`
+                      : undefined,
+                  "border-radius":
+                    props.radius !== undefined && !fullscreen()
+                      ? `${props.radius}px`
                       : undefined,
                 }}
                 fullscreen={fullscreen()}

@@ -51,8 +51,9 @@ export function UserProfileModal(
     <Dialog
       show={props.show}
       onClose={props.onClose}
-      minWidth={640}
+      minWidth={900}
       padding={0}
+      radius={16}
     >
       <div class={frame}>
         <ProfileHero
@@ -216,8 +217,8 @@ export function UserProfileModal(
 }
 
 const frame = css({
-  // clip the banner to the dialog corners (14px minus the 1px hairline)
-  borderRadius: "13px",
+  // clip the banner to the dialog corners (16px minus the 1px hairline)
+  borderRadius: "15px",
   overflow: "hidden",
   display: "flex",
   flexDirection: "column",
@@ -260,9 +261,11 @@ const tabButton = css({
 
 const grid = css({
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   gap: "16px",
   alignItems: "start",
+  // an odd last section takes the whole row
+  "& > :last-child:nth-child(odd)": { gridColumn: "1 / -1" },
 });
 
 const bio = css({

@@ -19,7 +19,7 @@ import { timeLocale, useTime } from "@revolt/i18n";
 import { useModals } from "@revolt/modal";
 import { useVoice } from "@revolt/rtc";
 
-import { Avatar, UserStatus } from "../../design";
+import { PresenceAvatar } from "../../design/PresenceAvatar";
 import { Symbol } from "../../utils";
 import { useAvatarTint } from "../../utils/avatarTint";
 
@@ -67,7 +67,6 @@ export function ProfileHero(props: {
 
   const name = () => props.member?.displayName ?? props.user.displayName;
   const pronouns = () => props.member?.pronouns ?? props.user.pronouns;
-  const avatarSize = () => (props.full ? 98 : 66);
 
   function copyUsername() {
     navigator.clipboard.writeText(
@@ -92,32 +91,35 @@ export function ProfileHero(props: {
         onClick={() => props.onClickBanner?.()}
       />
       <div class={heroRow} data-full={props.full}>
-        <span class={ring} data-full={props.full}>
-          <Avatar
-            size={avatarSize()}
-            src={props.user.animatedAvatarURL}
-            fallback={props.user.username}
-            holepunch="bottom-right"
-            overlay={<UserStatus.Graphic status={props.user.presence} />}
-            interactive={!!props.onClickAvatar && !!props.user.avatar}
-            onClick={() => props.onClickAvatar?.()}
+        {/* Profile mockup: card 66 + 5px ring, dot 14 + 4 at 2px;
+            full 98 + 7px ring, dot 18 + 5 at 6px */}
+        <PresenceAvatar
+          src={props.user.animatedAvatarURL}
+          fallback={props.user.username}
+          size={props.full ? 98 : 66}
+          ring={props.full ? 7 : 5}
+          presence={props.user.presence}
+          dot={props.full ? 18 : 14}
+          dotBorder={props.full ? 5 : 4}
+          dotOffset={props.full ? 6 : 2}
+          interactive={!!props.onClickAvatar && !!props.user.avatar}
+          onClick={() => props.onClickAvatar?.()}
+        />
+        <Show when={props.full}>
+          <NameBlock
+            name={name()}
+            full
+            username={props.user.username}
+            discriminator={props.user.discriminator}
+            pronouns={pronouns()}
+            status={props.user.status?.text ?? undefined}
+            copied={copied()}
+            onCopy={copyUsername}
+            copyHint={copied() ? t`Copied!` : t`Click to copy username`}
           />
-        </span>
-        <div class={heroMain} data-full={props.full}>
-          <Show when={props.full}>
-            <NameBlock
-              name={name()}
-              full
-              username={props.user.username}
-              discriminator={props.user.discriminator}
-              pronouns={pronouns()}
-              status={props.user.status?.text ?? undefined}
-              copied={copied()}
-              onCopy={copyUsername}
-              copyHint={copied() ? t`Copied!` : t`Click to copy username`}
-            />
-          </Show>
-          <div class={heroActions}>{props.actions}</div>
+        </Show>
+        <div class={heroActions} data-full={props.full}>
+          {props.actions}
         </div>
       </div>
       <Show when={!props.full}>
@@ -242,7 +244,7 @@ export function ProfileIconActions(props: {
         p.onClick();
       }}
     >
-      <Symbol size={props.big ? 20 : 18}>{p.icon}</Symbol>
+      <Symbol size={props.big ? 18 : 17}>{p.icon}</Symbol>
     </button>
   );
 
@@ -303,7 +305,7 @@ export function ProfileIconActions(props: {
           contextMenuHandler: "click",
         }}
       >
-        <Symbol size={props.big ? 20 : 18}>more_horiz</Symbol>
+        <Symbol size={props.big ? 18 : 17}>more_horiz</Symbol>
       </button>
     </>
   );
@@ -480,30 +482,8 @@ const heroRow = css({
   alignItems: "flex-end",
   gap: "16px",
   padding: "0 16px",
-  marginTop: "-38px",
-  "&[data-full=true]": { padding: "0 28px", marginTop: "-40px" },
-});
-
-const ring = css({
-  flexShrink: 0,
-  display: "block",
-  padding: "5px",
-  borderRadius: "50%",
-  background: "var(--md-sys-color-surface-container-high)",
-  "&[data-full=true]": { padding: "7px" },
-  "& > svg": { display: "block" },
-});
-
-// name and buttons share one top line (full profile), sitting low next to
-// the avatar
-const heroMain = css({
-  flexGrow: 1,
-  minWidth: 0,
-  display: "flex",
-  alignItems: "flex-start",
-  gap: "16px",
-  paddingBottom: "4px",
-  "&[data-full=true]": { paddingBottom: "8px" },
+  marginTop: "-36px",
+  "&[data-full=true]": { padding: "0 28px", marginTop: "-48px" },
 });
 
 const heroActions = css({
@@ -511,6 +491,7 @@ const heroActions = css({
   display: "flex",
   gap: "6px",
   "& > *": { flexShrink: 0 },
+  "&[data-full=true]": { gap: "8px", paddingBottom: "10px" },
 });
 
 const nameBlock = css({
@@ -518,19 +499,17 @@ const nameBlock = css({
   flexDirection: "column",
   gap: "2px",
   minWidth: 0,
-  padding: "10px 16px 0",
-  "&[data-full=true]": { padding: 0, flexGrow: 1 },
+  padding: "14px 16px 0",
+  "&[data-full=true]": { padding: "0 0 8px", flexGrow: 1 },
 });
 
 const displayName = css({
   fontSize: "20px",
   fontWeight: 700,
-  lineHeight: 1.25,
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
-  // tight line so the letters line up with the top of the buttons
-  "&[data-full=true]": { fontSize: "24px", lineHeight: 1, marginTop: "-3px" },
+  "&[data-full=true]": { fontSize: "24px" },
 });
 
 const subLine = css({

@@ -1,8 +1,9 @@
-import { createMemo, Match, Show, Switch } from "solid-js";
+import { createMemo, For, Match, Show, Switch } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { VirtualContainer } from "@minht11/solid-virtual-container";
 import { Channel, ServerMember, User } from "@stoat/lib";
+import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { floatingUserMenus } from "@revolt/app/menus/UserContextMenu";
@@ -10,18 +11,8 @@ import { useClient } from "@revolt/client";
 import { createIsTimedOut } from "@revolt/common/lib/createIsTimedOut";
 import { TextWithEmoji } from "@revolt/markdown";
 import { userInformation } from "@revolt/markdown/users";
-import {
-  Avatar,
-  Deferred,
-  MenuButton,
-  OverflowingText,
-  Row,
-  Symbol,
-  Tooltip,
-  typography,
-  Username,
-  UserStatus,
-} from "@revolt/ui";
+import { Deferred, Symbol, Tooltip, Username } from "@revolt/ui";
+import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
 
 interface Props {
   /**
@@ -172,48 +163,63 @@ export function ServerMemberSidebar(props: Props) {
     return elements;
   });
 
+  const Category = (p: { item: MemberRoleElement; first: boolean }) => (
+    <CategoryTitle first={p.first}>
+      <Show when={p.item.icon}>
+        <RoleIcon src={p.item.icon!} alt="" />
+      </Show>
+      <span>{(p.item as { name: string }).name}</span>
+      <span>
+        {" — "}
+        {(p.item as { count: number }).count}
+      </span>
+    </CategoryTitle>
+  );
+
   return (
     <Container>
       <Deferred>
-        <VirtualContainer
-          items={elements()}
-          scrollTarget={props.scrollTargetElement}
-          itemSize={{ height: 42 }}
+        {/* zz: small servers get a plain list so headers and rows keep the
+            mockup spacing; big ones keep the fixed-height virtual list */}
+        <Show
+          when={elements().length > PLAIN_LIST_LIMIT}
+          fallback={
+            <For each={elements()}>
+              {(item, index) =>
+                item.t === 1 ? (
+                  <Member member={item.member} />
+                ) : (
+                  <Category item={item} first={index() === 0} />
+                )
+              }
+            </For>
+          }
         >
-          {(item) => (
-            <div
-              style={{
-                ...item.style,
-                width: "100%",
-              }}
-            >
-              <Switch
-                fallback={
-                  <CategoryTitle>
-                    <Show when={item.item.icon}>
-                      <RoleIcon src={item.item.icon!} alt="" />
-                    </Show>
-                    <span>{(item.item as { name: string }).name}</span>
-                    <span>
-                      {" — "}
-                      {(item.item as { count: number }).count}
-                    </span>
-                  </CategoryTitle>
-                }
-              >
-                <Match when={item.item.t === 1}>
-                  <Member
-                    member={(item.item as { member: ServerMember }).member}
-                  />
-                </Match>
-              </Switch>
-            </div>
-          )}
-        </VirtualContainer>
+          <VirtualContainer
+            items={elements()}
+            scrollTarget={props.scrollTargetElement}
+            itemSize={{ height: 46 }}
+          >
+            {(item) => (
+              <div style={{ ...item.style, width: "100%" }}>
+                {item.item.t === 1 ? (
+                  <Member member={item.item.member} />
+                ) : (
+                  <Category item={item.item} first={false} />
+                )}
+              </div>
+            )}
+          </VirtualContainer>
+        </Show>
       </Deferred>
     </Container>
   );
 }
+
+/**
+ * Above this many rows the member list is virtualised
+ */
+const PLAIN_LIST_LIMIT = 300;
 
 /**
  * Group Member Sidebar
@@ -226,26 +232,13 @@ export function GroupMemberSidebar(props: Props) {
         <span> — {props.channel.recipientIds.size}</span>
       </CategoryTitle>
 
-      <Deferred>
-        <VirtualContainer
-          items={props.channel.recipients.toSorted((a, b) =>
-            a.displayName.localeCompare(b.displayName),
-          )}
-          scrollTarget={props.scrollTargetElement}
-          itemSize={{ height: 42 }}
-        >
-          {(item) => (
-            <div
-              style={{
-                ...item.style,
-                width: "100%",
-              }}
-            >
-              <Member user={item.item} group={props.channel} />
-            </div>
-          )}
-        </VirtualContainer>
-      </Deferred>
+      <For
+        each={props.channel.recipients.toSorted((a, b) =>
+          a.displayName.localeCompare(b.displayName),
+        )}
+      >
+        {(user) => <Member user={user} group={props.channel} />}
+      </For>
     </Container>
   );
 }
@@ -255,10 +248,12 @@ export function GroupMemberSidebar(props: Props) {
  */
 const Container = styled("div", {
   base: {
-    padding: "8px 8px 16px",
+    // Main mockup: 248px column, 16px 8px padding, 2px between rows
     width: "var(--layout-width-channel-sidebar)",
-    // zz: rows like the mockup: 34px avatars, bold names, quiet status line
-    "& mdui-list-item": { "--shape-corner": "8px" },
+    padding: "16px 8px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "2px",
   },
 });
 
@@ -267,10 +262,9 @@ const Container = styled("div", {
  */
 const CategoryTitle = styled("div", {
   base: {
-    height: "100%",
-    padding: "0 8px 6px",
+    padding: "16px 8px 6px",
     display: "flex",
-    alignItems: "flex-end",
+    alignItems: "center",
     whiteSpace: "pre",
     fontSize: "11px",
     fontWeight: 700,
@@ -280,7 +274,7 @@ const CategoryTitle = styled("div", {
   },
   variants: {
     first: {
-      true: { height: "auto", paddingTop: "8px" },
+      true: { paddingTop: 0 },
     },
   },
 });
@@ -292,23 +286,6 @@ const RoleIcon = styled("img", {
     borderRadius: "var(--borderRadius-sm)",
     objectFit: "cover",
     marginRight: "6px",
-  },
-});
-
-/**
- * Styles required to correctly display name and status
- */
-const NameStatusStack = styled("div", {
-  base: {
-    height: "100%",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    "& > :first-child": { fontWeight: 600 },
-    "& > :nth-child(2)": {
-      fontSize: "12px",
-      color: "var(--md-sys-color-on-surface-variant)",
-    },
   },
 });
 
@@ -347,67 +324,105 @@ function Member(props: {
               : t`Offline`,
     );
 
+  const target = () => (props.user ?? props.member?.user)!;
+  const online = () => !!target()?.online;
+
   return (
     <div
+      class={row}
+      data-offline={!online()}
       use:floating={floatingUserMenus(
-        (props.user ?? props.member?.user)!,
+        target(),
         props.member,
-        (props.user ?? props.member?.user)?.bot,
+        target()?.bot,
         undefined,
         props.group,
       )}
     >
-      <MenuButton
-        size="normal"
-        attention={
-          (props.user ?? props.member?.user)?.online ? "active" : "muted"
-        }
-        icon={
-          <div
-            style={{
-              opacity: timedOut() && moderationPerms() ? 0.5 : 1,
-            }}
-          >
-            <Avatar
-              src={user().avatar}
-              size={34}
-              holepunch="bottom-right"
-              overlay={
-                <UserStatus.Graphic
-                  status={(props.user ?? props.member?.user)?.presence}
-                />
-              }
-            />
-          </div>
-        }
-      >
-        <NameStatusStack>
-          <OverflowingText>
-            <Row align gap="xs">
-              <Username username={user().username} colour={user().colour!} />
-              <Show when={timedOut() && moderationPerms}>
-                <Tooltip
-                  content={t`Timed out until ${props.member!.timeout!.toLocaleString()}`}
-                  placement="top"
-                >
-                  <Symbol size={14}>timer_off</Symbol>
-                </Tooltip>
-              </Show>
-            </Row>
-          </OverflowingText>
-          <Show when={status()}>
+      {/* Main mockup: 34px avatar, dot 10 + 3px border at -2px */}
+      <span style={{ opacity: timedOut() && moderationPerms() ? 0.5 : 1 }}>
+        <PresenceAvatar
+          src={user().avatar}
+          fallback={user().username}
+          size={34}
+          presence={online() ? target()?.presence : undefined}
+          dot={10}
+          dotBorder={3}
+          dotOffset={-2}
+        />
+      </span>
+      <div class={rowText}>
+        <span class={rowName}>
+          <Username username={user().username} colour={user().colour!} />
+          <Show when={timedOut() && moderationPerms()}>
             <Tooltip
-              content={() => <TextWithEmoji content={status()!} />}
-              placement="top-start"
-              aria={status()!}
+              content={t`Timed out until ${props.member!.timeout!.toLocaleString()}`}
+              placement="top"
             >
-              <OverflowingText class={typography({ class: "_status" })}>
-                <TextWithEmoji content={status()!} />
-              </OverflowingText>
+              <Symbol size={14}>timer_off</Symbol>
             </Tooltip>
           </Show>
-        </NameStatusStack>
-      </MenuButton>
+        </span>
+        <Show when={online() && status()}>
+          <Tooltip
+            content={() => <TextWithEmoji content={status()!} />}
+            placement="top-start"
+            aria={status()!}
+          >
+            <span class={rowSub}>
+              <TextWithEmoji content={status()!} />
+            </span>
+          </Tooltip>
+        </Show>
+      </div>
     </div>
   );
 }
+
+const row = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  flexShrink: 0,
+  height: "46px",
+  boxSizing: "border-box",
+  padding: "6px 8px",
+  borderRadius: "8px",
+  cursor: "pointer",
+  color: "var(--md-sys-color-on-surface)",
+  "--avatar-ring": "var(--md-sys-color-surface-container-low)",
+  "&:hover": {
+    background: "var(--md-sys-color-surface-container)",
+    "--avatar-ring": "var(--md-sys-color-surface-container)",
+  },
+  "&[data-offline=true]": { opacity: 0.5 },
+});
+
+const rowText = css({
+  display: "flex",
+  flexDirection: "column",
+  minWidth: 0,
+});
+
+const rowName = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "4px",
+  minWidth: 0,
+  fontSize: "14px",
+  fontWeight: 600,
+  // Username sets its own 500
+  "& *": { fontWeight: "inherit" },
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+});
+
+const rowSub = css({
+  display: "block",
+  fontSize: "12px",
+  color: "var(--md-sys-color-on-surface-variant)",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+});

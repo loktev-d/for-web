@@ -9,7 +9,8 @@ import { UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 import { useVoice } from "@revolt/rtc";
-import { Avatar, Header, UserStatus } from "@revolt/ui";
+import { Avatar, Header } from "@revolt/ui";
+import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 /**
@@ -250,7 +251,7 @@ function FriendRow(props: { user: User }) {
         p.onClick();
       }}
     >
-      <Symbol size={20}>{p.icon}</Symbol>
+      <Symbol size={18}>{p.icon}</Symbol>
     </button>
   );
 
@@ -264,18 +265,17 @@ function FriendRow(props: { user: User }) {
       }}
       onClick={() => openModal({ type: "user_profile", user: props.user })}
     >
-      <Avatar
+      {/* Home mockup: 40px avatar, dot 11 + 3px border at -2px */}
+      <PresenceAvatar
         size={40}
         src={props.user.animatedAvatarURL}
         fallback={props.user.displayName}
-        holepunch={
-          props.user.relationship === "Friend" ? "bottom-right" : "none"
+        presence={
+          props.user.relationship === "Friend" ? props.user.presence : undefined
         }
-        overlay={
-          <Show when={props.user.relationship === "Friend"}>
-            <UserStatus.Graphic status={props.user.presence} />
-          </Show>
-        }
+        dot={11}
+        dotBorder={3}
+        dotOffset={-2}
       />
       <div class={rowText}>
         <span class={rowName}>{props.user.displayName}</span>
@@ -383,7 +383,7 @@ function VoiceRoom(props: { channel: Channel }) {
         }}
       </For>
       <div class={roomBar}>
-        <Symbol size={16} color="var(--brand-presence-online)">
+        <Symbol size={15} color="var(--brand-presence-online)">
           volume_up
         </Symbol>
         <span class={roomName}>
@@ -533,7 +533,7 @@ const requestCard = css({
   alignItems: "center",
   gap: "12px",
   padding: "12px 14px",
-  marginBottom: "8px",
+  marginBottom: "12px",
   borderRadius: "12px",
   background: "var(--md-sys-color-surface-container)",
 });
@@ -541,7 +541,7 @@ const requestCard = css({
 const clickable = css({ cursor: "pointer", display: "flex" });
 
 const sectionTitle = css({
-  padding: "8px 4px 6px",
+  padding: "0 4px 6px",
   fontSize: "11px",
   fontWeight: 700,
   letterSpacing: "0.06em",
@@ -558,7 +558,9 @@ const friendRow = css({
   borderRadius: "10px",
   borderTop: "1px solid var(--md-sys-color-surface-container-highest)",
   cursor: "pointer",
+  "--avatar-ring": "var(--md-sys-color-surface-container-high)",
   "&:hover": {
+    "--avatar-ring": "var(--md-sys-color-surface-container)",
     borderTopColor: "transparent",
     background: "var(--md-sys-color-surface-container)",
   },
@@ -636,7 +638,7 @@ const asideNote = css({
 const room = css({
   display: "flex",
   flexDirection: "column",
-  gap: "10px",
+  gap: "12px",
   padding: "14px",
   borderRadius: "12px",
   background: "var(--md-sys-color-surface-container-high)",
