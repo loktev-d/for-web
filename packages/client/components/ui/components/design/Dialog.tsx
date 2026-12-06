@@ -7,7 +7,7 @@ import { styled } from "styled-system/jsx";
 
 import { Layout, useDevice } from "@revolt/common";
 import { Symbol } from "@revolt/ui";
-import { cva } from "styled-system/css";
+import { css, cva } from "styled-system/css";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { typography } from "./Text";
@@ -182,11 +182,18 @@ export function Dialog(props: Props) {
                 <Show when={props.actions && !fullscreen()}>
                   <Actions fullscreen={fullscreen()}>
                     <For each={props.actions}>
-                      {(action) => (
-                        <Button
-                          variant="text"
-                          size="sm"
-                          onPress={() => {
+                      {(action, index) => (
+                        <button
+                          type="button"
+                          // zz: Overlays mockup buttons: grey, the last
+                          // action that does something is primary
+                          class={dialogButton}
+                          data-primary={
+                            !!action.onClick &&
+                            index() === props.actions!.length - 1
+                          }
+                          disabled={action.isDisabled || props.isDisabled}
+                          onClick={() => {
                             if (action.isDisabled) return;
 
                             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -197,10 +204,9 @@ export function Dialog(props: Props) {
                               props.onClose();
                             }
                           }}
-                          isDisabled={action.isDisabled || props.isDisabled}
                         >
                           {action.text}
-                        </Button>
+                        </button>
                       )}
                     </For>
                   </Actions>
@@ -333,7 +339,8 @@ const ScrimSurface = styled("div", {
 
 const Container = styled("div", {
   base: {
-    padding: "24px",
+    // zz: Overlays mockup dialog: 20px padding
+    padding: "20px",
     minWidth: "280px",
     maxWidth: "560px",
     // zz: Stoyak dialogs: smaller corners, hairline, deep shadow
@@ -388,8 +395,12 @@ const fsDialogHeader = cva({
 
 const Title = styled("span", {
   base: {
-    ...typography.raw({ class: "headline", size: "small" }),
-    marginBlockEnd: "16px",
+    // zz: Overlays mockup dialog title: 17/600, 14px to the content
+    fontSize: "17px",
+    fontWeight: 600,
+    lineHeight: 1.35,
+    color: "var(--md-sys-color-on-surface)",
+    marginBlockEnd: "14px",
   },
   variants: {
     withIcon: {
@@ -442,8 +453,9 @@ const Actions = styled("div", {
   base: {
     gap: "8px",
     display: "flex",
+    flexWrap: "wrap",
     justifyContent: "end",
-    marginBlockStart: "24px",
+    marginBlockStart: "20px",
   },
 
   variants: {
@@ -458,4 +470,27 @@ const Actions = styled("div", {
   defaultVariants: {
     fullscreen: false,
   },
+});
+
+/** zz: dialog action button per the Overlays mockup: 38px, radius 8 */
+const dialogButton = css({
+  height: "38px",
+  padding: "0 16px",
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "14px",
+  whiteSpace: "nowrap",
+  color: "var(--md-sys-color-on-surface)",
+  background: "var(--md-sys-color-surface-container-highest)",
+  transition: "filter var(--transitions-fast)",
+  "&:hover:not(:disabled)": { filter: "brightness(1.12)" },
+  "&:disabled": { opacity: 0.5, cursor: "default" },
+  "&[data-primary=true]": {
+    fontWeight: 600,
+    color: "var(--md-sys-color-on-primary)",
+    background: "var(--md-sys-color-primary)",
+  },
+  _phone: { height: "44px", borderRadius: "10px" },
 });

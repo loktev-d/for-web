@@ -3075,7 +3075,7 @@ msgstr "Отправлять сообщения в каналы"
 
 #: components/modal/modals/AddFriend.tsx
 msgid "Send Request"
-msgstr "Отправить Запрос"
+msgstr "Отправить заявку"
 
 #: components/app/interface/channels/text/DraftMessage.tsx
 msgid "Sending..."
@@ -3100,7 +3100,7 @@ msgstr "Отправил несколько вложений"
 
 #: src/interface/navigation/servers/railDrag.ts
 msgid "Server"
-msgstr "Серверы"
+msgstr "Сервер"
 
 #: components/modal/modals/ServerIdentity.tsx
 msgid "Server Avatar"
@@ -4391,11 +4391,11 @@ msgstr ""
 
 #: components/modal/modals/AddFriend.tsx
 msgid "Tag"
-msgstr ""
+msgstr "Тег"
 
 #: components/modal/modals/AddFriend.tsx
 msgid "The tag must be exactly 4 digits."
-msgstr ""
+msgstr "Тег — ровно 4 цифры."
 
 #: components/app/menus/EmojiContextMenu.tsx
 msgid "Unfavourite emoji"
@@ -4412,7 +4412,7 @@ msgstr ""
 
 #: components/modal/modals/AddFriend.tsx
 msgid "username"
-msgstr ""
+msgstr "имя"
 
 #: components/app/interface/settings/user/voice/VoiceChannelOptions.tsx
 msgid "Voice Channels"
@@ -5337,3 +5337,15 @@ msgstr "Информация о сервере"
 
 msgid "Pinned Messages"
 msgstr "Закреплённые сообщения"
+
+msgid "Enter their username and tag, or paste them as name#1234."
+msgstr "Введите имя и тег или вставьте целиком: name#1234."
+
+msgid "A private chat with a few friends, no channels."
+msgstr "Закрытый чат на несколько друзей, без каналов."
+
+msgid "Text and voice channels, roles and invites."
+msgstr "Текстовые и голосовые каналы, роли, приглашения."
+
+msgid "You can change the name, icon and banner later."
+msgstr "Название, иконку и баннер можно поменять потом."
