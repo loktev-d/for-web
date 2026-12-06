@@ -740,7 +740,7 @@ msgstr "Сменить имя этого бота"
 
 #: components/modal/modals/EditUsername.tsx
 msgid "Change username"
-msgstr "Изменить имя"
+msgstr "Изменить имя пользователя"
 
 #: components/app/interface/settings/user/bots/ViewBot.tsx
 msgid "Change Username"
@@ -806,7 +806,7 @@ msgstr "Выберите аккаунт"
 
 #: components/modal/modals/Onboarding.tsx
 msgid "Choose username"
-msgstr "Выберие имя пользователя"
+msgstr "Выберите имя пользователя"
 
 #: src/interface/navigation/servers/UserMenu.tsx
 msgid "Clear status"
@@ -1141,7 +1141,7 @@ msgstr "Создан <0/>"
 
 #: components/modal/modals/CropProcess.tsx
 msgid "Crop"
-msgstr "Обрезка"
+msgstr "Обрезать"
 
 #: components/app/interface/settings/user/profile/UserProfileEditor.tsx
 msgid "Crop Avatar"
@@ -2614,7 +2614,7 @@ msgstr "Воспроизводить звук"
 
 #: components/modal/modals/MFAFlow.tsx
 msgid "Please confirm this action using the selected method."
-msgstr "Пожалуйста, подтвердите это действие выбранным методом."
+msgstr "Подтвердите действие выбранным способом."
 
 #: components/auth/src/flows/Form.tsx
 msgid "Please enter your email."
@@ -2632,7 +2632,7 @@ msgstr ""
 
 #: components/modal/modals/MFAFlow.tsx
 msgid "Please select a method to authenticate your request."
-msgstr "Пожалуйста, выберите метод аутентификации вашего запроса."
+msgstr "Выберите способ подтверждения."
 
 #: components/modal/modals/ReportContent.tsx
 msgid "Please select a reason"
@@ -2835,7 +2835,7 @@ msgstr "Переименовать эмодзи"
 
 #: components/modal/modals/RenameSession.tsx
 msgid "Rename Session"
-msgstr "Переименовать Сессию"
+msgstr "Переименовать сессию"
 
 #: components/app/interface/settings/user/Native.tsx
 msgid "Rep Stoat using Discord rich presence."
@@ -4267,7 +4267,7 @@ msgstr ""
 
 #: components/modal/modals/AvatarRadius.tsx
 msgid "Choose radius"
-msgstr ""
+msgstr "Скругление аватаров"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Circular"
@@ -4404,7 +4404,7 @@ msgstr ""
 
 #: components/modal/modals/AvatarRadius.tsx
 msgid "Use"
-msgstr ""
+msgstr "Применить"
 
 #: components/modal/modals/AddFriend.tsx
 msgid "username"
@@ -5353,3 +5353,11 @@ msgstr "Stoat не проверяет ботов."
 
 msgid "The bot will not be granted any permissions."
 msgstr "Бот не получит никаких прав."
+msgid "Crop mode"
+msgstr "Режим обрезки"
+
+msgid "Fixed ratio"
+msgstr "Фиксированные пропорции"
+
+msgid "Freeform"
+msgstr "Свободно"

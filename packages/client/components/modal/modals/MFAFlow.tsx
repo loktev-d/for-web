@@ -1,7 +1,6 @@
-import { createFormControl, createFormGroup } from "solid-forms";
-import { BiRegularArchive, BiSolidKey, BiSolidKeyboard } from "solid-icons/bi";
 import {
   For,
+  JSX,
   Match,
   Switch,
   createEffect,
@@ -9,29 +8,27 @@ import {
   onMount,
 } from "solid-js";
 
-import { Trans, useLingui } from "@lingui/solid/macro";
+import { Trans } from "@lingui/solid/macro";
 import type { API } from "@stoat/lib";
+import { css } from "styled-system/css";
 
-import {
-  CategoryButton,
-  CircularProgress,
-  Column,
-  Dialog,
-  DialogProps,
-  Form2,
-  Text,
-} from "@revolt/ui";
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { CircularProgress, Dialog, DialogProps, Symbol } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm, DialogText } from "./_form";
+
 /**
  * Modal to create an MFA ticket
+ *
+ * zz: redesigned: methods are choice tiles (as in CreateGroupOrServer),
+ * the selected method gets one redesigned input
  */
 export function MFAFlowModal(
   props: DialogProps & Modals & { type: "mfa_flow" },
 ) {
-  const { t } = useLingui();
   const { showError } = useModals();
 
   // Keep track of available methods
@@ -43,11 +40,9 @@ export function MFAFlowModal(
   // Current state of the modal
   const [selectedMethod, setSelected] = createSignal<API.MFAMethod>();
 
-  const group = createFormGroup({
-    password: createFormControl(""),
-    totp_code: createFormControl(""),
-    recovery_code: createFormControl(""),
-  });
+  // zz: one value for whichever method is selected, cleared on switching
+  const [value, setValue] = createSignal("");
+  const [pending, setPending] = createSignal(false);
 
   // Fetch available methods if they have not been provided.
   onMount(() => {
@@ -68,6 +63,8 @@ export function MFAFlowModal(
    * Callback to generate a new ticket or send response back up the chain
    */
   async function onSubmit() {
+    if (!canSubmit()) return;
+    setPending(true);
     try {
       const method = selectedMethod();
       if (!method) return;
@@ -76,13 +73,13 @@ export function MFAFlowModal(
 
       switch (method) {
         case "Password":
-          mfa_response = { password: group.controls.password.value };
+          mfa_response = { password: value() };
           break;
         case "Totp":
-          mfa_response = { totp_code: group.controls.totp_code.value };
+          mfa_response = { totp_code: value() };
           break;
         case "Recovery":
-          mfa_response = { recovery_code: group.controls.recovery_code.value };
+          mfa_response = { recovery_code: value() };
           break;
         default:
           return;
@@ -98,6 +95,8 @@ export function MFAFlowModal(
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
 
@@ -113,19 +112,12 @@ export function MFAFlowModal(
       setSelected(undefined);
 
       // Clear form values
-      group.controls.password.setValue("");
-      group.controls.totp_code.setValue("");
-      group.controls.recovery_code.setValue("");
+      setValue("");
     }
   }
 
   function canSubmit() {
-    return (
-      Form2.canSubmit(group) &&
-      (group.controls.password.value ||
-        group.controls.totp_code.value ||
-        group.controls.recovery_code.value)
-    );
+    return !!value() && !pending();
   }
 
   const getActions = () => {
@@ -166,8 +158,6 @@ export function MFAFlowModal(
     ];
   };
 
-  const submit = Form2.useSubmitHandler(group, onSubmit);
-
   return (
     <Dialog
       show={props.show}
@@ -177,80 +167,95 @@ export function MFAFlowModal(
           : props.onClose()
       }
       title={<Trans>Confirm action</Trans>}
+      minWidth={440}
       actions={getActions()}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Text>
-            <Switch
-              fallback={
-                <Trans>
-                  Please select a method to authenticate your request.
-                </Trans>
-              }
-            >
-              <Match when={selectedMethod()}>
-                <Trans>
-                  Please confirm this action using the selected method.
-                </Trans>
+      <DialogForm onSubmit={onSubmit}>
+        <DialogText>
+          <Switch
+            fallback={
+              <Trans>
+                Please select a method to authenticate your request.
+              </Trans>
+            }
+          >
+            <Match when={selectedMethod()}>
+              <Trans>
+                Please confirm this action using the selected method.
+              </Trans>
+            </Match>
+          </Switch>
+        </DialogText>
+
+        <Switch
+          fallback={
+            <div class={loading}>
+              <CircularProgress />
+            </div>
+          }
+        >
+          <Match when={selectedMethod()}>
+            <Switch>
+              <Match when={selectedMethod() === "Password"}>
+                <DialogField label={<Trans>Password</Trans>}>
+                  <TextInput
+                    name="password"
+                    type="password"
+                    autofocus
+                    autocomplete="current-password"
+                    value={value()}
+                    onInput={(e) => setValue(e.currentTarget.value)}
+                  />
+                </DialogField>
+              </Match>
+              <Match when={selectedMethod() === "Totp"}>
+                <DialogField label={<Trans>Authenticator App</Trans>}>
+                  <TextInput
+                    name="totp_code"
+                    type="text"
+                    autofocus
+                    autocomplete="one-time-code"
+                    inputmode="numeric"
+                    placeholder="123456"
+                    class={codeInput}
+                    value={value()}
+                    onInput={(e) => setValue(e.currentTarget.value)}
+                  />
+                </DialogField>
+              </Match>
+              <Match when={selectedMethod() === "Recovery"}>
+                <DialogField label={<Trans>Recovery Code</Trans>}>
+                  <TextInput
+                    name="recovery_code"
+                    type="text"
+                    autofocus
+                    autocomplete="off"
+                    spellcheck={false}
+                    class={codeInput}
+                    value={value()}
+                    onInput={(e) => setValue(e.currentTarget.value)}
+                  />
+                </DialogField>
               </Match>
             </Switch>
-          </Text>
-
-          <Switch fallback={<CircularProgress />}>
-            <Match when={selectedMethod()}>
-              <Switch>
-                <Match when={selectedMethod() === "Password"}>
-                  <Form2.TextField
-                    name="password"
-                    control={group.controls.password}
-                    type="password"
-                    label={t`Password`}
-                  />
-                </Match>
-                <Match when={selectedMethod() === "Totp"}>
-                  <Form2.TextField
-                    name="totp_code"
-                    control={group.controls.totp_code}
-                    type="text"
-                    label={t`Authenticator App`}
-                  />
-                </Match>
-                <Match when={selectedMethod() === "Recovery"}>
-                  <Form2.TextField
-                    name="recovery_code"
-                    control={group.controls.recovery_code}
-                    type="text"
-                    label={t`Recovery Code`}
-                  />
-                </Match>
-              </Switch>
-            </Match>
-            <Match when={methods()}>
+          </Match>
+          <Match when={methods()}>
+            <div class={list}>
               <For each={methods()}>
                 {(method) => (
-                  <CategoryButton
-                    action="chevron"
+                  <MethodTile
                     icon={
-                      <Switch>
-                        <Match when={method === "Password"}>
-                          <BiSolidKeyboard size={24} />
-                        </Match>
-                        <Match when={method === "Totp"}>
-                          <BiSolidKey size={24} />
-                        </Match>
-                        <Match when={method === "Recovery"}>
-                          <BiRegularArchive size={24} />
-                        </Match>
-                      </Switch>
+                      method === "Password"
+                        ? "password"
+                        : method === "Totp"
+                          ? "phonelink_lock"
+                          : "key"
                     }
                     onClick={() => {
                       setSelected(method);
                       // Clear form values when switching methods
-                      group.controls.password.setValue("");
-                      group.controls.totp_code.setValue("");
-                      group.controls.recovery_code.setValue("");
+                      setValue("");
                     }}
                   >
                     <Switch>
@@ -264,13 +269,87 @@ export function MFAFlowModal(
                         <Trans>Recovery Code</Trans>
                       </Match>
                     </Switch>
-                  </CategoryButton>
+                  </MethodTile>
                 )}
               </For>
-            </Match>
-          </Switch>
-        </Column>
-      </form>
+            </div>
+          </Match>
+        </Switch>
+      </DialogForm>
     </Dialog>
   );
 }
+
+/** one method, a CreateGroupOrServer tile without the description line */
+function MethodTile(props: {
+  icon: string;
+  onClick: () => void;
+  children: JSX.Element;
+}) {
+  return (
+    <button type="button" class={tile} onClick={() => props.onClick()}>
+      <span class={iconTile}>
+        <Symbol size={20}>{props.icon}</Symbol>
+      </span>
+      <span class={tileTitle}>{props.children}</span>
+      <Symbol size={20}>chevron_right</Symbol>
+    </button>
+  );
+}
+
+const loading = css({
+  display: "grid",
+  placeItems: "center",
+  minHeight: "56px",
+});
+
+const list = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "8px",
+});
+
+const tile = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  minHeight: "56px",
+  padding: "8px 14px",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+  borderRadius: "12px",
+  cursor: "pointer",
+  textAlign: "left",
+  fontFamily: "inherit",
+  color: "var(--md-sys-color-outline)",
+  background: "var(--md-sys-color-surface-container)",
+  transition: "border-color var(--transitions-fast)",
+  "&:hover": { borderColor: "#3a3d44" },
+  "&:focus-visible": {
+    outline: "2px solid var(--md-sys-color-primary)",
+    outlineOffset: "2px",
+  },
+});
+
+const iconTile = css({
+  flexShrink: 0,
+  width: "36px",
+  height: "36px",
+  display: "grid",
+  placeItems: "center",
+  borderRadius: "10px",
+  color: "var(--md-sys-color-primary)",
+  background: "#2a2416",
+});
+
+const tileTitle = css({
+  flexGrow: 1,
+  minWidth: 0,
+  fontSize: "15px",
+  fontWeight: 600,
+  color: "var(--md-sys-color-on-surface)",
+});
+
+const codeInput = css({
+  fontVariantNumeric: "tabular-nums",
+  letterSpacing: "0.06em",
+});

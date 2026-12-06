@@ -1,15 +1,20 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
-import { Column, Dialog, DialogProps, Form2 } from "@revolt/ui";
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { MFATicket } from "@stoat/lib";
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm } from "./_form";
+
 /**
  * Change account email address
+ *
+ * zz: redesigned inputs
  */
 export function EditEmailModal(
   props: DialogProps & Modals & { type: "edit_email" },
@@ -17,12 +22,15 @@ export function EditEmailModal(
   const { t } = useLingui();
   const { showError, mfaFlow } = useModals();
 
-  const group = createFormGroup({
-    email: createFormControl("", { required: true }),
-    currentPassword: createFormControl("", { required: true }),
-  });
+  const [email, setEmail] = createSignal("");
+  const [currentPassword, setCurrentPassword] = createSignal("");
+  const [pending, setPending] = createSignal(false);
+
+  const canSubmit = () => !!email() && !!currentPassword() && !pending();
 
   async function onSubmit() {
+    if (!canSubmit()) return;
+    setPending(true);
     try {
       const mfa = await props.client.account.mfa();
 
@@ -36,24 +44,25 @@ export function EditEmailModal(
       }
 
       await props.client.account.changeEmail(
-        group.controls.email.value,
-        group.controls.currentPassword.value,
+        email(),
+        currentPassword(),
         ticket,
       );
 
       props.onClose();
     } catch (err) {
       showError(err);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Change login email</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Close</Trans> },
         {
@@ -62,29 +71,36 @@ export function EditEmailModal(
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: !canSubmit(),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Form2.TextField
+      <DialogForm onSubmit={onSubmit}>
+        <DialogField label={<Trans>Email</Trans>}>
+          <TextInput
             name="email"
             type="email"
-            label={t`Email`}
-            control={group.controls.email}
+            autofocus
+            autocomplete="email"
+            required
             placeholder={t`someone@example.com`}
+            value={email()}
+            onInput={(e) => setEmail(e.currentTarget.value)}
           />
-          <Form2.TextField
+        </DialogField>
+        <DialogField label={<Trans>Current Password</Trans>}>
+          <TextInput
             name="currentPassword"
-            control={group.controls.currentPassword}
-            label={t`Current Password`}
             type="password"
+            autocomplete="current-password"
+            required
             placeholder={t`Enter your current password...`}
+            value={currentPassword()}
+            onInput={(e) => setCurrentPassword(e.currentTarget.value)}
           />
-        </Column>
-      </form>
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }
