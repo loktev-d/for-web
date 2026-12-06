@@ -516,6 +516,9 @@ class Voice {
       const qualities = this.getEnabledScreenShareQualities();
       let screenPickerQualityName: ScreenShareQualityName | undefined;
       let screenPickerAudio: boolean | undefined;
+      // zz: cancelling the picker rejects getDisplayMedia ("Invalid capture
+      // constraints" from Electron) - that is not an error worth a dialog
+      let screenPickerCancelled = false;
 
       // Register the modal on screen picker handler if it exists
       if (window.native && window.native.onceScreenPicker) {
@@ -523,6 +526,7 @@ class Voice {
           this.openModal({
             type: "screen_share_picker",
             onCancel: () => {
+              screenPickerCancelled = true;
               window.native.screenPickerCallback(-1, false);
             },
             callback: (
@@ -659,7 +663,7 @@ class Voice {
           }
         }
       } catch (e) {
-        this.onErr(e);
+        if (!screenPickerCancelled) this.onErr(e);
       }
     }
   }
