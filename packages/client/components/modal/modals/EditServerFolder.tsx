@@ -2,15 +2,24 @@ import { createSignal } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
 
-import { t } from "@lingui/core/macro";
+import { ColourSwatches } from "@revolt/app/interface/settings/server/controls";
+import {
+  FieldGroup,
+  TextInput,
+} from "@revolt/app/interface/settings/user/voice/controls";
 import { useState } from "@revolt/state";
-import { ColourPicker, Column, Dialog, DialogProps, Form2 } from "@revolt/ui";
-import { createFormControl, createFormGroup } from "solid-forms";
+import { Dialog, DialogProps } from "@revolt/ui";
+
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm } from "./_form";
+
 /**
  * Modal to rename a server folder or change its colour
+ *
+ * zz: redesigned input; colour as the 28px swatches of the role editor
+ * (six colours, custom, none) instead of the 33-colour palette
  */
 export function EditServerFolderModal(
   props: DialogProps & Modals & { type: "edit_server_folder" },
@@ -19,16 +28,14 @@ export function EditServerFolderModal(
   const { showError } = useModals();
 
   /* eslint-disable solid/reactivity */
-  const group = createFormGroup({
-    text: createFormControl(props.folder.name),
-  });
+  const [name, setName] = createSignal(props.folder.name);
   const [colour, setColour] = createSignal(props.folder.colour ?? null);
   /* eslint-enable solid/reactivity */
 
-  async function onSubmit() {
+  function onSubmit() {
     try {
       state.ordering.editFolder(props.folder.id, {
-        name: group.controls.text.value,
+        name: name(),
         colour: colour() ?? undefined,
       });
 
@@ -38,13 +45,12 @@ export function EditServerFolderModal(
     }
   }
 
-  const submit = Form2.useSubmitHandler(group, onSubmit);
-
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Edit folder</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Cancel</Trans> },
         {
@@ -55,23 +61,20 @@ export function EditServerFolderModal(
           },
         },
       ]}
-      isDisabled={!Form2.canSubmit(group)}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Form2.TextField
+      <DialogForm onSubmit={onSubmit}>
+        <DialogField label={<Trans>Name</Trans>}>
+          <TextInput
             name="folder_name"
-            control={group.controls.text}
-            label={t`Name`}
+            autofocus
+            value={name()}
+            onInput={(e) => setName(e.currentTarget.value)}
           />
-          <ColourPicker
-            label={<Trans>Folder colour</Trans>}
-            colour={colour()}
-            swatchLabel={(value) => t`Set folder colour to ${value}`}
-            onChange={setColour}
-          />
-        </Column>
-      </form>
+        </DialogField>
+        <FieldGroup label={<Trans>Folder colour</Trans>}>
+          <ColourSwatches colour={colour()} onChange={setColour} />
+        </FieldGroup>
+      </DialogForm>
     </Dialog>
   );
 }

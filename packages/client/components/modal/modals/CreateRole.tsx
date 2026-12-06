@@ -1,14 +1,19 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
-import { Column, Dialog, DialogProps, Form2 } from "@revolt/ui";
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm } from "./_form";
+
 /**
  * Modal to create a new server role
+ *
+ * zz: redesigned input
  */
 export function CreateRoleModal(
   props: DialogProps & Modals & { type: "create_role" },
@@ -16,52 +21,55 @@ export function CreateRoleModal(
   const { t } = useLingui();
   const { showError } = useModals();
 
-  const group = createFormGroup({
-    name: createFormControl("", { required: true }),
-  });
+  const [name, setName] = createSignal("");
+  const [pending, setPending] = createSignal(false);
+  const canSubmit = () => !!name().trim() && !pending();
 
   async function onSubmit() {
+    if (!canSubmit()) return;
+    setPending(true);
     try {
-      const role = await props.server.createRole(group.controls.name.value);
+      const role = await props.server.createRole(name().trim());
       props.callback(role.id);
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Create Role</Trans>}
+      minWidth={440}
       actions={[
-        { text: <Trans>Close</Trans> },
+        { text: <Trans>Cancel</Trans> },
         {
           text: <Trans>Create</Trans>,
           onClick: () => {
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: !canSubmit(),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Form2.TextField
-            minlength={1}
-            maxlength={32}
-            counter
+      <DialogForm onSubmit={onSubmit}>
+        <DialogField label={<Trans>Role Name</Trans>}>
+          <TextInput
             name="name"
-            control={group.controls.name}
-            label={t`Role Name`}
+            autofocus
+            maxlength={32}
+            placeholder={t`Role Name`}
+            value={name()}
+            onInput={(e) => setName(e.currentTarget.value)}
           />
-        </Column>
-      </form>
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }

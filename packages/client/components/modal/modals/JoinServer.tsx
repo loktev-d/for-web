@@ -1,17 +1,22 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
 import { useNavigate } from "@revolt/routing";
-import { Column, Dialog, DialogProps, Form2, Text } from "@revolt/ui";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
+
+import { DialogField, DialogForm, DialogText } from "./_form";
 
 const RE_INVITE_URL = /(?:invite|stt.gg)\/([a-z0-9]+)/gi;
 
 /**
  * Modal to join a server
+ *
+ * zz: redesigned input
  */
 export function JoinServerModal(
   props: DialogProps & Modals & { type: "join_server" },
@@ -20,13 +25,17 @@ export function JoinServerModal(
   const navigate = useNavigate();
   const { showError } = useModals();
 
-  const group = createFormGroup({
-    link: createFormControl("", { required: true }),
-  });
+  const [link, setLink] = createSignal("");
+  const [pending, setPending] = createSignal(false);
+  const canSubmit = () => !!link().trim() && !pending();
 
   async function onSubmit() {
+    if (!canSubmit()) return;
+    setPending(true);
     try {
-      let code = group.controls.link.value;
+      let code = link().trim();
+      // zz: the regex is global, reset it so a second attempt matches too
+      RE_INVITE_URL.lastIndex = 0;
       const match = RE_INVITE_URL.exec(code);
       if (match) code = match[1];
 
@@ -44,42 +53,45 @@ export function JoinServerModal(
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Join a server</Trans>}
+      minWidth={440}
       actions={[
-        { text: <Trans>Close</Trans> },
+        { text: <Trans>Cancel</Trans> },
         {
           text: <Trans>Join</Trans>,
           onClick: () => {
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: !canSubmit(),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Text>
-            <Trans>Use a code or invite link</Trans>
-          </Text>
-          <Form2.TextField
+      <DialogForm onSubmit={onSubmit}>
+        <DialogText>
+          <Trans>Use a code or invite link</Trans>
+        </DialogText>
+        <DialogField>
+          <TextInput
             name="link"
-            control={group.controls.link}
-            label={t`Code`}
+            autofocus
+            aria-label={t`Code`}
             placeholder="stt.gg/wVEJDGVs"
+            value={link()}
+            onInput={(e) => setLink(e.currentTarget.value)}
           />
-        </Column>
-      </form>
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }

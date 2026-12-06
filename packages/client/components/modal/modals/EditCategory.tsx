@@ -1,28 +1,34 @@
-import { Trans, useLingui } from "@lingui/solid/macro";
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
-import { Column, Dialog, DialogProps, Form2 } from "@revolt/ui";
+import { Trans } from "@lingui/solid/macro";
+
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps } from "@revolt/ui";
+
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm } from "./_form";
+
 /**
- * Modal to delete a category
+ * Modal to rename a category
+ *
+ * zz: redesigned input
  */
 export function EditCategoryModal(
   props: DialogProps & Modals & { type: "edit_category" },
 ) {
-  const { t } = useLingui();
   const { showError } = useModals();
 
-  /* eslint-disable solid/reactivity */
-  const group = createFormGroup({
-    text: createFormControl(props.category.title),
-  });
-  /* eslint-enable solid/reactivity */
+  // eslint-disable-next-line solid/reactivity
+  const [name, setName] = createSignal(props.category.title);
+  const [pending, setPending] = createSignal(false);
 
   async function onSubmit() {
+    if (pending()) return;
+    setPending(true);
     try {
-      const text = group.controls.text.value;
+      const text = name();
       await props.server.edit({
         categories: [...props.server.categories!].map((c) => {
           return {
@@ -35,16 +41,17 @@ export function EditCategoryModal(
       props.onClose();
     } catch (error) {
       showError(error);
+    } finally {
+      setPending(false);
     }
   }
-
-  const submit = Form2.useSubmitHandler(group, onSubmit);
 
   return (
     <Dialog
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Rename category</Trans>}
+      minWidth={440}
       actions={[
         { text: <Trans>Cancel</Trans> },
         {
@@ -55,17 +62,18 @@ export function EditCategoryModal(
           },
         },
       ]}
-      isDisabled={!Form2.canSubmit(group)}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Column>
-          <Form2.TextField
+      <DialogForm onSubmit={onSubmit}>
+        <DialogField label={<Trans>New name</Trans>}>
+          <TextInput
             name="category_name"
-            control={group.controls.text}
-            label={t`New name`}
+            autofocus
+            value={name()}
+            onInput={(e) => setName(e.currentTarget.value)}
           />
-        </Column>
-      </form>
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }

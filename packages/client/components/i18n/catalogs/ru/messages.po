@@ -710,7 +710,7 @@ msgstr "Сменить имя бота"
 #. placeholder {0}: props.member.server!.name
 #: components/modal/modals/ServerIdentity.tsx
 msgid "Change identity on {0}"
-msgstr "Изменить внешность на {0}"
+msgstr "Профиль на сервере {0}"
 
 #: components/modal/modals/EditEmail.tsx
 msgid "Change login email"
@@ -1067,7 +1067,7 @@ msgstr "Создать нового бота"
 
 #: components/modal/modals/CreateCategory.tsx
 msgid "Create a new category"
-msgstr "Создать новую каатегорию"
+msgstr "Создать категорию"
 
 #: components/modal/modals/CreateGroup.tsx
 #: src/interface/navigation/channels/HomeSidebar.tsx
@@ -1123,7 +1123,7 @@ msgstr "Создать приглашение для других"
 
 #: components/modal/modals/CreateRole.tsx
 msgid "Create Role"
-msgstr "Создать Роль"
+msgstr "Создать роль"
 
 #: components/modal/modals/CreateServer.tsx
 msgid "Create server"
@@ -1522,7 +1522,7 @@ msgstr "Эмодзи"
 #: components/app/interface/settings/server/emojis/EmojiList.tsx
 #: components/modal/modals/EditEmoji.tsx
 msgid "Emoji Name"
-msgstr "Название Эмодзи"
+msgstr "Название эмодзи"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Emoji Pack (affects your messages only)"
@@ -1974,7 +1974,7 @@ msgstr "Присоединиться"
 
 #: components/modal/modals/JoinServer.tsx
 msgid "Join a server"
-msgstr "Присоедениться к серверу"
+msgstr "Присоединиться к серверу"
 
 #: components/auth/src/flows/FlowCreate.tsx
 msgid "Join Stoat"
@@ -3104,7 +3104,7 @@ msgstr "Сервер"
 
 #: components/modal/modals/ServerIdentity.tsx
 msgid "Server Avatar"
-msgstr "Аватар Сервера"
+msgstr "Аватар на сервере"
 
 #: components/app/interface/settings/server/Overview.tsx
 msgid "Server Banner"
@@ -3756,7 +3756,7 @@ msgstr "Загрузить на Gifbox"
 
 #: components/modal/modals/JoinServer.tsx
 msgid "Use a code or invite link"
-msgstr "Использовать код или ссылку приглашения"
+msgstr "Введите код или ссылку-приглашение"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Use emoji from other servers"
@@ -3959,7 +3959,7 @@ msgstr "Иконка Вебхука"
 #: components/app/interface/settings/channel/webhooks/ViewWebhook.tsx
 #: components/modal/modals/CreateWebhook.tsx
 msgid "Webhook Name"
-msgstr "Имя Вебхука"
+msgstr "Имя вебхука"
 
 #: components/app/interface/settings/ChannelSettings.tsx
 msgid "Webhooks"
@@ -5349,3 +5349,6 @@ msgstr "Текстовые и голосовые каналы, роли, при�
 
 msgid "You can change the name, icon and banner later."
 msgstr "Название, иконку и баннер можно поменять потом."
+
+msgid "Channel Type"
+msgstr "Тип канала"

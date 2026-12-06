@@ -1,14 +1,19 @@
-import { createFormControl, createFormGroup } from "solid-forms";
+import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
-import { Dialog, DialogProps, Form2 } from "@revolt/ui";
+import { TextInput } from "@revolt/app/interface/settings/user/voice/controls";
+import { Dialog, DialogProps } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { DialogField, DialogForm } from "./_form";
+
 /**
- * Create a new group and optionally add members
+ * Create a new webhook in a channel
+ *
+ * zz: redesigned input
  */
 export function CreateWebhookModal(
   props: DialogProps & Modals & { type: "create_webhook" },
@@ -16,54 +21,56 @@ export function CreateWebhookModal(
   const { t } = useLingui();
   const { showError } = useModals();
 
-  const group = createFormGroup({
-    name: createFormControl("", { required: true }),
-  });
+  const [name, setName] = createSignal("");
+  const [pending, setPending] = createSignal(false);
+  const canSubmit = () => !!name().trim() && !pending();
 
   async function onSubmit() {
+    if (!canSubmit()) return;
+    setPending(true);
     try {
-      const webhook = await props.channel.createWebhook(
-        group.controls.name.value,
-      );
+      const webhook = await props.channel.createWebhook(name().trim());
 
       props.onClose();
       props.callback(webhook.id);
     } catch (err) {
       showError(err);
+    } finally {
+      setPending(false);
     }
   }
 
-  const submit = Form2.useSubmitHandler(group, onSubmit);
-
   return (
     <Dialog
-      minWidth={420}
+      minWidth={440}
       show={props.show}
       onClose={props.onClose}
       title={<Trans>Create a webhook</Trans>}
       actions={[
-        { text: <Trans>Close</Trans> },
+        { text: <Trans>Cancel</Trans> },
         {
           text: <Trans>Create</Trans>,
           onClick: () => {
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: !canSubmit(),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={pending()}
     >
-      <form onSubmit={submit}>
-        <Form2.TextField
-          minlength={1}
-          maxlength={32}
-          counter
-          name="name"
-          control={group.controls.name}
-          label={t`Webhook Name`}
-        />
-      </form>
+      <DialogForm onSubmit={onSubmit}>
+        <DialogField label={<Trans>Webhook Name</Trans>}>
+          <TextInput
+            name="name"
+            autofocus
+            maxlength={32}
+            placeholder={t`Webhook Name`}
+            value={name()}
+            onInput={(e) => setName(e.currentTarget.value)}
+          />
+        </DialogField>
+      </DialogForm>
     </Dialog>
   );
 }
