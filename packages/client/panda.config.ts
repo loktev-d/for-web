@@ -21,6 +21,11 @@ export default defineConfig({
   theme: {
     extend: {
       keyframes: {
+        // zz: a call tile appearing
+        callTileIn: {
+          "0%": { opacity: 0, transform: "scale(0.92)" },
+          "100%": { opacity: 1, transform: "scale(1)" },
+        },
         materialPhysicsButtonSelect: {
           "0%": {
             paddingInline: "var(--padding-inline)",

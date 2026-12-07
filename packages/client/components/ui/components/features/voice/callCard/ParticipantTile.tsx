@@ -266,6 +266,9 @@ export function ParticipantTile(props: TileProps) {
 export const tile = cva({
   base: {
     display: "grid",
+    // zz: tiles fade and grow in when someone joins (or starts a stream)
+    animation: "callTileIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both",
+    _motionReduce: { animation: "none" },
     aspectRatio: "16/9",
     transition: "all .3s ease, width 0s, height 0s",
     borderRadius: "12px",
