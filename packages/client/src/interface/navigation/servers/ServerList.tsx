@@ -18,6 +18,7 @@ import { Avatar, Column, Symbol, Text, Time, Unreads } from "@revolt/ui";
 import { VoiceStatus } from "@revolt/ui/components/design/VoiceStatus";
 import { Tooltip } from "@revolt/ui/components/floating";
 
+import { HomeMark } from "./HomeMark";
 import { RailEntry, createRailDrag } from "./railDrag";
 
 interface Props {
@@ -249,6 +250,9 @@ export const ServerList = (props: Props) => {
     return intent?.type === "move" && intent.before === undefined;
   };
 
+  /** zz: plays the logo animation once, on hover */
+  let playHomeMark: (() => void) | undefined;
+
   return (
     <ServerListBase>
       <div use:invisibleScrollable={{ direction: "y", class: listBase() }}>
@@ -267,6 +271,7 @@ export const ServerList = (props: Props) => {
                 : undefined
             }
             href="/app"
+            onPointerEnter={() => playHomeMark?.()}
             use:floating={{
               tooltip: {
                 content:
@@ -281,21 +286,9 @@ export const ServerList = (props: Props) => {
               shape="rounded-square"
               size={44}
               fallback={
-                // zz: Main mockup: 22px line chat bubble, stroke 2 (the
-                // avatar scales its fallback by 44/32, so 16 renders as 22)
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
-                </svg>
+                // zz: Stoyak logo filling the 44px tile (the avatar scales
+                // its fallback by 44/32, so 32 renders as 44)
+                <HomeMark size={32} onReady={(play) => (playHomeMark = play)} />
               }
               holepunch={homeNotifications() ? "top-right" : undefined}
               overlay={
