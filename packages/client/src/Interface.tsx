@@ -242,6 +242,8 @@ const Layout = styled("div", {
 const Content = styled("div", {
   base: {
     marginTop: "8px",
+    // zz: no strip under our own window title bar (see Titlebar)
+    "[data-window-frame] &": { marginTop: 0 },
     _phone: { marginTop: 0 },
     background: "var(--md-sys-color-surface-container-high)",
     boxShadow:

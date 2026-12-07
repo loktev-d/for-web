@@ -1,4 +1,4 @@
-import { createSignal, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
 import { Motion, Presence } from "solid-motionone";
 
 import { styled } from "styled-system/jsx";
@@ -12,6 +12,13 @@ import { pendingUpdate } from "../../../../src/serviceWorkerInterface";
 
 const isMacOS = navigator.platform.startsWith("Mac");
 const isNative = !!window.native;
+
+/**
+ * zz: local dev only: draw the desktop title bar in the browser too, to see
+ * it on localhost (localStorage zz.fakeFrame = "1")
+ */
+const fakeFrame =
+  import.meta.env.DEV && localStorage.getItem("zz.fakeFrame") === "1";
 
 export function Titlebar() {
   const [isMaximised, setIsMaximised] = createSignal(
@@ -32,18 +39,22 @@ export function Titlebar() {
   }
 
   function maximise() {
-    window.native.maximise();
+    window.native?.maximise();
     setIsMaximised((t) => !t);
   }
 
+  const frame = () =>
+    (isNative && !!window.desktopConfig?.get()?.customFrame) || fakeFrame;
+
+  // zz: with our own window frame the app starts right under it (no 8px
+  // backdrop strip above the sidebar and content, see SidebarBase/Content)
+  createEffect(() =>
+    document.documentElement.toggleAttribute("data-window-frame", frame()),
+  );
+
   return (
     <Presence>
-      <Show
-        when={
-          (isNative && window.desktopConfig?.get()?.customFrame) ||
-          isDisconnected()
-        }
-      >
+      <Show when={frame() || isDisconnected()}>
         <Motion.div
           initial={{ height: 0 }}
           animate={{ height: "29px" }}
@@ -130,8 +141,8 @@ export function Titlebar() {
                 </div>
               </Show>
             </DragHandle>
-            <Show when={isNative && !isMacOS}>
-              <Action onClick={window.native.minimise}>
+            <Show when={(isNative && !isMacOS) || fakeFrame}>
+              <Action onClick={() => window.native?.minimise()}>
                 <Ripple />
                 <Symbol size={20}>minimize</Symbol>
               </Action>
@@ -144,7 +155,7 @@ export function Titlebar() {
                   <Symbol size={20}>collapse_content</Symbol>
                 </Show>
               </Action>
-              <Action onClick={window.native.close}>
+              <Action onClick={() => window.native?.close()}>
                 <Ripple />
                 <Symbol size={20}>close</Symbol>
               </Action>

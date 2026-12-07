@@ -11,6 +11,8 @@ export const SidebarBase = styled("div", {
     overflow: "hidden",
     // zz: Main mockup: 8px below the top, only the top-left corner rounded
     marginTop: "8px",
+    // ...but right under our own window title bar, which already is that strip
+    "[data-window-frame] &": { marginTop: 0 },
     borderTopLeftRadius: "12px",
     // margin: "var(--gap-md) var(--gap-md) var(--gap-md) 0",
     // zz: Main / Home mockups: 256px
