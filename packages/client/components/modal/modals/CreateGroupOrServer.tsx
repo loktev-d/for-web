@@ -29,9 +29,9 @@ export function CreateGroupOrServer(
       onClose={props.onClose}
       title={<Trans>Create a group or server</Trans>}
       minWidth={440}
-      actions={[{ text: <Trans>Cancel</Trans> }]}
+      closeButton
     >
-      <div class={list}>
+      <div class={choiceList}>
         <Choice
           icon="group"
           title={<Trans>Group</Trans>}
@@ -53,7 +53,8 @@ export function CreateGroupOrServer(
   );
 }
 
-function Choice(props: {
+/** zz: choice tile, shared with CreateOrJoinServer */
+export function Choice(props: {
   icon: string;
   title: JSX.Element;
   description: JSX.Element;
@@ -73,7 +74,7 @@ function Choice(props: {
   );
 }
 
-const list = css({
+export const choiceList = css({
   display: "flex",
   flexDirection: "column",
   gap: "8px",

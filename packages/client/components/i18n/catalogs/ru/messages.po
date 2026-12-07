@@ -5363,3 +5363,9 @@ msgstr "Фиксированные пропорции"
 
 msgid "Freeform"
 msgstr "Свободно"
+
+msgid "Create or join a server"
+msgstr "Создать сервер или присоединиться"
+
+msgid "Paste an invite link or code from a friend."
+msgstr "Вставьте ссылку-приглашение или код от друга."

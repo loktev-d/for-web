@@ -5,6 +5,8 @@ import { Motion, Presence } from "solid-motionone";
 
 import { styled } from "styled-system/jsx";
 
+import { useLingui } from "@lingui/solid/macro";
+
 import { Layout, useDevice } from "@revolt/common";
 import { Symbol } from "@revolt/ui";
 import { css, cva } from "styled-system/css";
@@ -44,6 +46,10 @@ type Props = DialogProps & {
    * zz: corner radius override (px)
    */
   radius?: number;
+  /**
+   * zz: close X at the end of the title row
+   */
+  closeButton?: boolean;
 };
 
 /**
@@ -52,6 +58,7 @@ type Props = DialogProps & {
  * @specification https://m3.material.io/components/dialogs
  */
 export function Dialog(props: Props) {
+  const { t } = useLingui();
   const { layout } = useDevice();
   const fullscreen = () =>
     props.fullscreen === "desktop"
@@ -111,6 +118,32 @@ export function Dialog(props: Props) {
                   <Icon>{props.icon}</Icon>
                 </Show>
                 <Switch>
+                  <Match
+                    when={props.title && props.closeButton && !fullscreen()}
+                  >
+                    <div class={titleRow}>
+                      <Title>{props.title}</Title>
+                      <button
+                        type="button"
+                        class={closeButton}
+                        aria-label={t`Close`}
+                        onClick={() => props.onClose()}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                        >
+                          <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  </Match>
                   <Match when={props.title && !fullscreen()}>
                     <Title withIcon={typeof props.icon !== "undefined"}>
                       {props.title}
@@ -393,6 +426,36 @@ const fsDialogHeader = cva({
     gap: "1rem",
     alignItems: "center",
     flexShrink: 0,
+  },
+});
+
+/**
+ * zz: title with a close X (SharePicker mockup: 34px, 18px line X,
+ * #a9adb6), the X pulled into the padding so the title keeps its place
+ */
+const titleRow = css({
+  display: "flex",
+  alignItems: "flex-start",
+  gap: "8px",
+  marginBlockEnd: "14px",
+  "& > span": { flexGrow: 1, marginBlockEnd: 0, paddingTop: "1px" },
+});
+
+const closeButton = css({
+  flexShrink: 0,
+  width: "34px",
+  height: "34px",
+  margin: "-6px -8px -6px 0",
+  display: "grid",
+  placeItems: "center",
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  color: "var(--md-sys-color-on-surface-variant)",
+  background: "transparent",
+  "&:hover": {
+    color: "var(--md-sys-color-on-surface)",
+    background: "var(--md-sys-color-surface-container-highest)",
   },
 });
 
