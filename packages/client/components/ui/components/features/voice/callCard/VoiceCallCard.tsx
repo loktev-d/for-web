@@ -60,6 +60,22 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
     return !!channel && channelHasVideo(channel);
   };
   const [pipClosed, setPipClosed] = createSignal(false);
+
+  // zz: when the call ends the stage stays for a moment as an empty frame
+  // while the card's height runs down to its new slot (folds up)
+  const [closing, setClosing] = createSignal(false);
+  let wasInCall = false;
+  let closingTimer: ReturnType<typeof setTimeout> | undefined;
+  createEffect(() => {
+    const now = inCall();
+    if (wasInCall && !now) {
+      setClosing(true);
+      clearTimeout(closingTimer);
+      closingTimer = setTimeout(() => setClosing(false), 340);
+    } else if (now) setClosing(false);
+    wasInCall = now;
+  });
+  onCleanup(() => clearTimeout(closingTimer));
   createEffect(() => {
     if (info() || !inCall()) setPipClosed(false);
   });
@@ -232,6 +248,7 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
               <VoiceCallCard
                 channel={channel()!}
                 inCall={inCall()}
+                closing={closing()}
                 showCard={voice.showCard(channel()!)}
                 layout={voice.layout()}
               />
@@ -464,6 +481,7 @@ const resizeHandle = css({
 function VoiceCallCard(props: {
   channel: Channel;
   inCall: boolean;
+  closing: boolean;
   showCard: boolean;
   layout: VoiceLayout;
 }) {
@@ -472,12 +490,20 @@ function VoiceCallCard(props: {
   const phone = () => device.layout() === "phone" && props.inCall;
 
   return (
-    <Show when={props.showCard}>
+    <Show when={props.showCard || props.closing}>
       <Base layout={props.layout as never} phone={phone()}>
-        <Card active={props.inCall} layout={props.layout} phone={phone()}>
+        <Card
+          active={props.inCall || props.closing}
+          layout={props.layout}
+          phone={phone()}
+        >
           <Show
             when={props.inCall}
-            fallback={<VoiceCallCardPreview channel={props.channel} />}
+            fallback={
+              <Show when={!props.closing}>
+                <VoiceCallCardPreview channel={props.channel} />
+              </Show>
+            }
           >
             <VoiceCallCardActiveRoom />
           </Show>
