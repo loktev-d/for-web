@@ -14,6 +14,7 @@ import { ParticipantTile, tile } from "./ParticipantTile";
 import { VoiceCallCardActions } from "./VoiceCallCardActions";
 import { VoiceCallCardPhone } from "./VoiceCallCardPhone";
 import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
+import { VoiceCallCollapsedBar } from "./VoiceCallCollapsedBar";
 
 /**
  * Call card (active)
@@ -28,18 +29,20 @@ export function VoiceCallCardActiveRoom() {
     <Show
       when={device.layout() === "phone"}
       fallback={
-        <View collapsed={collapsed()}>
-          <Participants />
-          <VoiceCallControls>
-            <VoiceCallControlHolder left collapsed={collapsed()}>
-              <VoiceCallCardStatus />
-            </VoiceCallControlHolder>
-            <VoiceCallCardActions size="sm" />
-            <VoiceCallControlHolder right collapsed={collapsed()}>
-              <LayoutButtons />
-            </VoiceCallControlHolder>
-          </VoiceCallControls>
-        </View>
+        <Show when={!collapsed()} fallback={<VoiceCallCollapsedBar />}>
+          <View collapsed={collapsed()}>
+            <Participants />
+            <VoiceCallControls>
+              <VoiceCallControlHolder left collapsed={collapsed()}>
+                <VoiceCallCardStatus />
+              </VoiceCallControlHolder>
+              <VoiceCallCardActions size="sm" />
+              <VoiceCallControlHolder right collapsed={collapsed()}>
+                <LayoutButtons />
+              </VoiceCallControlHolder>
+            </VoiceCallControls>
+          </View>
+        </Show>
       }
     >
       <VoiceCallCardPhone />
@@ -49,52 +52,34 @@ export function VoiceCallCardActiveRoom() {
 
 function LayoutButtons() {
   const voice = useVoice();
-  const device = useDevice();
   const { t } = useLingui();
 
+  // zz: CallDocked mockup: collapse and full screen, 36px, grey
   return (
     <>
-      {/* TODO: Refactor call controls on mobile to make these buttons not overflow */}
-      <Show when={device.layout() === "desktop"}>
-        <IconButton
-          size="sm"
-          variant="standard"
-          onPress={() => voice.toggleLayout("collapsed")}
-          use:floating={{
-            tooltip: {
-              placement: "top",
-              content: t`Collapse call window`,
-            },
-          }}
-        >
-          <Symbol>unfold_less</Symbol>
-        </IconButton>
-        <IconButton
-          size="sm"
-          variant="standard"
-          onPress={() => voice.toggleLayout("expanded")}
-          use:floating={{
-            tooltip: {
-              placement: "top",
-              content:
-                voice.layout() === "expanded"
-                  ? t`Restore call window`
-                  : t`Maximize call window`,
-            },
-          }}
-        >
-          <Show
-            when={voice.layout() === "expanded"}
-            fallback={<Symbol>open_in_full</Symbol>}
-          >
-            <Symbol>close_fullscreen</Symbol>
-          </Show>
-        </IconButton>
-      </Show>
       <IconButton
         size="sm"
-        variant={"standard"}
+        variant="standard"
+        onPress={() => voice.toggleLayout("collapsed")}
+        use:floating={{
+          tooltip: { placement: "top", content: t`Collapse call` },
+        }}
+      >
+        <Symbol>keyboard_arrow_up</Symbol>
+      </IconButton>
+      <IconButton
+        size="sm"
+        variant="standard"
         onPress={() => voice.toggleLayout("fullscreen")}
+        use:floating={{
+          tooltip: {
+            placement: "top",
+            content:
+              voice.layout() === "fullscreen"
+                ? t`Exit full screen`
+                : t`Full screen`,
+          },
+        }}
       >
         <Show
           when={voice.layout() === "fullscreen"}
@@ -225,7 +210,7 @@ const View = styled("div", {
     justifyContent: "center",
     // zz: Call mockup: 14px between stage, tiles and toolbar, 20px edges
     gap: "14px",
-    padding: "14px 20px 20px",
+    padding: "18px",
     transition: "padding var(--transitions-medium)",
   },
   variants: {

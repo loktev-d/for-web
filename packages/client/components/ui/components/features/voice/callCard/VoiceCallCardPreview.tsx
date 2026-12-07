@@ -2,16 +2,18 @@ import { For, Show } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { Channel } from "@stoat/lib";
-import { styled } from "styled-system/jsx";
+import { css } from "styled-system/css";
 
 import { useUsers } from "@revolt/markdown/users";
 import { useVoice } from "@revolt/rtc";
-import { Avatar, Ripple, Text, typography } from "@revolt/ui/components/design";
+import { Avatar } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
-import { css } from "styled-system/css";
 
 /**
  * Call card (preview)
+ *
+ * zz: CallIdle mockup: a 64px strip over the chat with who is inside, who
+ * shows their screen, and a Join button
  */
 export function VoiceCallCardPreview(props: { channel: Channel }) {
   const voice = useVoice();
@@ -20,74 +22,165 @@ export function VoiceCallCardPreview(props: { channel: Channel }) {
   const ids = () => [...props.channel.voiceParticipants.keys()];
   const users = useUsers(ids);
 
-  function subtext() {
-    const names = users()
+  const names = () =>
+    users()
       .map((user) => user?.username)
-      .filter((x) => x);
+      .filter((x): x is string => !!x);
 
-    if (names.length > 3) {
-      return t`with ${names.length} others`;
-    } else if (names.length && names.length !== 0) {
-      return t`with ${names.join(", ")}`;
-    } else {
-      return t`Start the call`;
+  const streamer = () => {
+    for (const participant of props.channel.voiceParticipants.values()) {
+      if (participant.isScreensharing()) {
+        const index = ids().indexOf(participant.userId);
+        return names()[index] ?? users()[index]?.username;
+      }
     }
-  }
+  };
+
+  const title = () => {
+    const list = names();
+    if (!list.length) return t`Nobody here yet`;
+    if (list.length > 3) {
+      const shown = list.slice(0, 3).join(", ");
+      const more = list.length - 3;
+      return t`In the channel: ${shown} and ${more} more`;
+    }
+    const shown = list.join(", ");
+    return t`In the channel: ${shown}`;
+  };
 
   return (
-    <Preview onClick={() => voice.connect(props.channel)}>
-      <Ripple />
-      <Avatars>
-        <For each={users()} fallback={<Symbol size={24}>voice_chat</Symbol>}>
+    <section class={strip}>
+      <div class={avatars}>
+        <For
+          each={users().slice(0, 4)}
+          fallback={
+            <span class={emptyIcon}>
+              <Symbol size={18}>graphic_eq</Symbol>
+            </span>
+          }
+        >
           {(user) => (
-            <Avatar size={24} src={user?.avatar} fallback={user?.username} />
+            <span class={avatarRing}>
+              <Avatar size={30} src={user?.avatar} fallback={user?.username} />
+            </span>
           )}
         </For>
-      </Avatars>
-      <Text class="title" size="large">
+      </div>
+      <div class={text}>
+        <span class={titleText}>{title()}</span>
+        <span class={subText}>
+          <Show
+            when={streamer()}
+            fallback={
+              names().length ? (
+                <Trans>Voice channel</Trans>
+              ) : (
+                <Trans>Join and the others will see you here</Trans>
+              )
+            }
+          >
+            <span class={live}>LIVE</span>
+            <Trans>{streamer()} is sharing their screen</Trans>
+          </Show>
+        </span>
+      </div>
+      <button
+        type="button"
+        class={join}
+        onClick={() => voice.connect(props.channel)}
+      >
+        <Symbol size={18}>mic</Symbol>
         <Show
           when={voice.state() === "READY"}
-          fallback={<Trans>Switch to this voice channel</Trans>}
+          fallback={<Trans>Switch here</Trans>}
         >
-          <Trans>Join the voice channel</Trans>
+          <Trans>Join call</Trans>
         </Show>
-      </Text>
-      <p class={css(typography.raw({ class: "body" }), LineClampText)}>
-        {subtext()}
-      </p>
-    </Preview>
+      </button>
+    </section>
   );
 }
 
-const Preview = styled("div", {
-  base: {
-    position: "relative", // <Ripple />
-    borderRadius: "var(--borderRadius-lg)",
+const strip = css({
+  height: "100%",
+  boxSizing: "border-box",
+  display: "flex",
+  alignItems: "center",
+  gap: "14px",
+  padding: "0 14px",
+  color: "var(--md-sys-color-on-surface)",
+});
 
-    height: "100%",
-    justifyContent: "center",
+const avatars = css({
+  display: "flex",
+  flexShrink: 0,
+  "& > span:not(:first-child)": { marginInlineStart: "-8px" },
+});
 
-    display: "flex",
-    flexDirection: "column",
-    gap: "var(--gap-sm)",
-    padding: "var(--gap-lg)",
+const avatarRing = css({
+  display: "flex",
+  borderRadius: "50%",
+  boxShadow: "0 0 0 2px #121316",
+});
+
+const emptyIcon = css({
+  width: "34px",
+  height: "34px",
+  display: "grid",
+  placeItems: "center",
+  borderRadius: "50%",
+  color: "var(--md-sys-color-on-surface-variant)",
+  background: "#23252b",
+});
+
+const text = css({
+  flexGrow: 1,
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+  gap: "3px",
+  "& > span": {
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
   },
 });
 
-const Avatars = styled("div", {
-  base: {
-    display: "flex",
-    flexShrink: 0,
-    height: "fit-content",
+const titleText = css({ fontSize: "14px", fontWeight: 600 });
 
-    "& :not(:first-child)": {
-      marginInlineStart: "-9px",
-    },
-  },
+const subText = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  fontSize: "13px",
+  color: "var(--md-sys-color-on-surface-variant)",
 });
 
-const LineClampText = css.raw({
-  lineClamp: "2",
-  overflow: "hidden",
-  display: "-webkit-box",
+const live = css({
+  flexShrink: 0,
+  padding: "2px 6px",
+  borderRadius: "4px",
+  fontSize: "10px",
+  fontWeight: 700,
+  letterSpacing: "0.04em",
+  color: "#fff",
+  background: "#e5484d",
+});
+
+const join = css({
+  flexShrink: 0,
+  height: "38px",
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  padding: "0 16px",
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "14px",
+  fontWeight: 600,
+  color: "var(--md-sys-color-on-primary)",
+  background: "var(--md-sys-color-primary)",
+  "&:hover": { filter: "brightness(1.08)" },
 });

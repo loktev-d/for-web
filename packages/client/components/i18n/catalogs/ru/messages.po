@@ -5369,3 +5369,48 @@ msgstr "Создать сервер или присоединиться"
 
 msgid "Paste an invite link or code from a friend."
 msgstr "Вставьте ссылку-приглашение или код от друга."
+
+msgid "Nobody here yet"
+msgstr "Пока никого"
+
+msgid "In the channel: {shown} and {more} more"
+msgstr "В канале: {shown} и ещё {more}"
+
+msgid "In the channel: {shown}"
+msgstr "В канале: {shown}"
+
+msgid "Voice channel"
+msgstr "Голосовой канал"
+
+msgid "Join and the others will see you here"
+msgstr "Зайдите первым, остальные увидят вас здесь"
+
+msgid "{0} is sharing their screen"
+msgstr "{0} показывает экран"
+
+msgid "Switch here"
+msgstr "Перейти сюда"
+
+msgid "Join call"
+msgstr "Войти"
+
+msgid "{0} in the call"
+msgstr "В звонке: {0}"
+
+msgid "Expand call"
+msgstr "Развернуть звонок"
+
+msgid "Collapse call"
+msgstr "Свернуть звонок"
+
+msgid "Exit full screen"
+msgstr "Выйти из полноэкранного режима"
+
+msgid "Close mini player"
+msgstr "Закрыть мини-плеер"
+
+msgid "Hide chat"
+msgstr "Скрыть чат"
+
+msgid "Show chat"
+msgstr "Показать чат"

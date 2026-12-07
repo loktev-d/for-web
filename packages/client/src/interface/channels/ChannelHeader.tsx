@@ -49,6 +49,11 @@ interface Props {
    * Set sidebar state
    */
   setSidebarState?: Setter<SidebarState>;
+
+  /**
+   * zz: chat column toggle while the call is in theater mode
+   */
+  callChat?: { shown: Accessor<boolean>; toggle: () => void };
 }
 
 /**
@@ -209,6 +214,24 @@ export function ChannelHeader(props: Props) {
                   <kbd class={kbd}>Ctrl F</kbd>
                 </label>
               </Show>
+            </Show>
+
+            <Show when={props.callChat}>
+              <IconButton
+                variant={props.callChat!.shown() ? "filled" : "standard"}
+                selected={false}
+                onPress={() => props.callChat!.toggle()}
+                use:floating={{
+                  tooltip: {
+                    placement: "bottom",
+                    content: props.callChat!.shown()
+                      ? t`Hide chat`
+                      : t`Show chat`,
+                  },
+                }}
+              >
+                <Symbol>chat</Symbol>
+              </IconButton>
             </Show>
 
             <Show

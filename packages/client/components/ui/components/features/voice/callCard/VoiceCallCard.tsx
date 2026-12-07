@@ -1,19 +1,21 @@
 import {
-  JSX,
-  Match,
-  Show,
-  Switch,
   createContext,
   createEffect,
   createSignal,
+  JSX,
+  Match,
+  on,
   onCleanup,
   onMount,
+  Show,
+  Switch,
   useContext,
 } from "solid-js";
 import { Portal } from "solid-js/web";
 
 import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { Channel } from "@stoat/lib";
+import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useDevice } from "@revolt/common";
@@ -50,6 +52,17 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
 
   const [mode, setMode] = createSignal<Mode>();
   const [info, setInfo] = createSignal<Info>();
+
+  // zz: CallPip mockup: the mini-player is for video only (the sidebar
+  // shows a voice-only call); closing it lasts until the call is opened
+  const callHasVideo = () => {
+    const channel = voice.channel();
+    return !!channel && channelHasVideo(channel);
+  };
+  const [pipClosed, setPipClosed] = createSignal(false);
+  createEffect(() => {
+    if (info() || !inCall()) setPipClosed(false);
+  });
 
   let ref: HTMLDivElement | undefined,
     events: AbortController | null,
@@ -130,6 +143,7 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
         voice.layout() === "collapsed" ? "56px" : `${inf.parentRect.height}px`;
       setMode();
     } else if (
+      device.layout() === "phone" &&
       voice.layout() === "expanded" &&
       inf?.parentRect &&
       (!inf.drawer || inf.drawer === SlideState.SHOWN)
@@ -139,9 +153,11 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
       sty.height = `${inf.parentRect.height}px`;
       setMode();
     } else if (inf?.pos && (!inf.drawer || inf.drawer === SlideState.SHOWN)) {
+      // zz: the page reserves a slot for the card (strip, docked stage,
+      // collapsed bar or the theater stage), the card covers exactly it
       sty.transform = `translate(${inf.pos.x}px, ${inf.pos.y}px)`;
       sty.width = `${inf.pos.width}px`;
-      sty.height = voice.layout() === "collapsed" ? "56px" : "";
+      sty.height = `${inf.pos.height}px`;
       setMode();
     } else if (!inCall()) {
       const y = inf?.pos.y ?? ref.getBoundingClientRect().y;
@@ -209,8 +225,8 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
           fullscreen={voice.layout() === "fullscreen"}
         >
           <Switch>
-            <Match when={mode() && inCall()}>
-              <VoiceCallCardPiP />
+            <Match when={mode() && inCall() && callHasVideo() && !pipClosed()}>
+              <VoiceCallCardPiP onClose={() => setPipClosed(true)} />
             </Match>
             <Match when={channel()}>
               <VoiceCallCard
@@ -260,8 +276,9 @@ const Float = styled("div", {
     {
       mode: ["floating", "moving"],
       css: {
-        "--flt-w": "300px",
-        "--flt-h": "170px",
+        // zz: CallPip mockup: 352px wide, 16:9 video over a 48px footer
+        "--flt-w": "352px",
+        "--flt-h": "246px",
         width: "var(--flt-w)",
         height: "var(--flt-h)",
       },
@@ -269,12 +286,48 @@ const Float = styled("div", {
   ],
 });
 
-/** 'Marker' to send position information for mounting the floating call card */
-export function VoiceChannelCallCardMount(props: { channel: Channel }) {
+/** zz: someone in the channel shows a screen or a camera */
+export function channelHasVideo(channel: Channel) {
+  for (const participant of channel.voiceParticipants.values()) {
+    if (participant.isScreensharing() || participant.isCamera()) return true;
+  }
+  return false;
+}
+
+const CALL_HEIGHT_KEY = "zz.callHeight";
+const CALL_HEIGHT_MIN = 180;
+const [callHeight, setCallHeight] = createSignal(
+  Number(localStorage.getItem(CALL_HEIGHT_KEY)) || 270,
+);
+
+/**
+ * 'Marker' to send position information for mounting the floating call card
+ *
+ * zz: off the phone call screen it reserves the card's place in the page, so
+ * the card never covers the chat: a 64px strip when not in the call, the
+ * docked stage (height dragged by the handle under it) in the call, a 56px
+ * bar when collapsed, and all the room left of the chat in theater mode
+ */
+export function VoiceChannelCallCardMount(props: {
+  channel: Channel;
+  theater?: boolean;
+}) {
   const voice = useVoice();
   const state = useState();
+  const device = useDevice();
   const setInfo = useContext(callCardContext)!;
   let ref: HTMLDivElement | undefined;
+
+  const inThisCall = () => voice.channel()?.id === props.channel.id;
+
+  const slot = () => {
+    if (device.layout() === "phone" && inThisCall()) return "phone";
+    if (!voice.showCard(props.channel) || (voice.channel() && !inThisCall()))
+      return "none";
+    if (!inThisCall()) return "strip";
+    if (voice.layout() === "collapsed") return "collapsed";
+    return props.theater ? "theater" : "docked";
+  };
 
   function updateInfo() {
     const vc = voice.channel();
@@ -283,27 +336,119 @@ export function VoiceChannelCallCardMount(props: { channel: Channel }) {
         ? {
             channel: props.channel,
             pos: ref!.getBoundingClientRect(),
-            parentRect: ref!.parentElement!.getBoundingClientRect(),
+            parentRect:
+              ref!.parentElement!.parentElement!.getBoundingClientRect(),
             drawer: state.appDrawer()?.state,
           }
         : undefined,
     );
   }
 
-  createEffect(updateInfo);
+  createEffect(on([slot, callHeight, () => props.theater], updateInfo));
 
   onMount(() => {
-    const target = ref?.parentElement;
+    const target = ref?.parentElement?.parentElement;
     if (!target) return;
 
     createResizeObserver(target, updateInfo);
+    createResizeObserver(ref!, updateInfo);
   });
   onCleanup(() => {
     setInfo();
   });
 
-  return <div ref={ref!} />;
+  /** drag the handle to set the docked stage height */
+  function resize(e: PointerEvent) {
+    const handle = e.currentTarget as HTMLElement;
+    const start = e.clientY;
+    const from = callHeight();
+    const max = Math.max(
+      CALL_HEIGHT_MIN,
+      (ref!.parentElement!.parentElement!.clientHeight || innerHeight) - 220,
+    );
+    handle.setPointerCapture(e.pointerId);
+
+    const move = (ev: PointerEvent) =>
+      setCallHeight(
+        Math.round(
+          Math.min(max, Math.max(CALL_HEIGHT_MIN, from + ev.clientY - start)),
+        ),
+      );
+    const up = () => {
+      handle.removeEventListener("pointermove", move);
+      localStorage.setItem(CALL_HEIGHT_KEY, String(callHeight()));
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up, { once: true });
+  }
+
+  return (
+    <div class={mount({ slot: slot() })}>
+      <div
+        ref={ref!}
+        class={mountSlot({ slot: slot() })}
+        style={slot() === "docked" ? { height: `${callHeight()}px` } : {}}
+      />
+      <Show when={slot() === "docked"}>
+        <div
+          class={resizeHandle}
+          role="separator"
+          aria-orientation="horizontal"
+          onPointerDown={resize}
+        >
+          <span />
+        </div>
+      </Show>
+    </div>
+  );
 }
+
+const mount = cva({
+  base: { flexShrink: 0, display: "flex", flexDirection: "column" },
+  variants: {
+    slot: {
+      phone: {},
+      none: {},
+      strip: { padding: "14px 16px 0" },
+      docked: { padding: "14px 16px 0" },
+      collapsed: { padding: "12px 16px 4px" },
+      theater: { flexGrow: 1, minWidth: 0, padding: "14px 16px 16px" },
+    },
+  },
+});
+
+const mountSlot = cva({
+  base: { flexShrink: 0 },
+  variants: {
+    slot: {
+      phone: {},
+      none: {},
+      // CallIdle mockup: 12px 14px around 38px buttons
+      strip: { height: "64px" },
+      docked: {},
+      collapsed: { height: "56px" },
+      theater: { flexGrow: 1, minHeight: 0 },
+    },
+  },
+});
+
+const resizeHandle = css({
+  height: "14px",
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  cursor: "row-resize",
+  touchAction: "none",
+  "& > span": {
+    width: "36px",
+    height: "4px",
+    borderRadius: "2px",
+    background: "#3a3d44",
+    transition: "background var(--transitions-fast)",
+  },
+  "&:hover > span": { background: "var(--md-sys-color-outline)" },
+});
 
 /**
  * Call card
@@ -340,8 +485,6 @@ const Base = styled("div", {
     // zz: the card floats over the message list; fill the gap above and
     // around it with the chat background so messages do not show through
     top: 0,
-    padding: "calc(var(--gap-md) * 2) var(--gap-md) var(--gap-md)",
-    background: "var(--md-sys-color-surface-container-high)",
 
     width: "100%",
     height: "100%",
@@ -368,9 +511,7 @@ const Base = styled("div", {
         height: "100%",
         padding: 0,
       },
-      collapsed: {
-        background: "none",
-      },
+      collapsed: {},
     },
     phone: {
       true: {
@@ -383,6 +524,7 @@ const Base = styled("div", {
 const Card = styled("div", {
   base: {
     pointerEvents: "all",
+    overflow: "hidden",
 
     maxWidth: "100%",
     transition: "var(--transitions-fast) all",
@@ -394,14 +536,20 @@ const Card = styled("div", {
   },
   variants: {
     active: {
+      // zz: CallDocked mockup: the stage on #0e0f12, 12px corners
       true: {
         width: "100%",
         height: "100%",
+        borderRadius: "12px",
+        background: "#0e0f12",
       },
+      // zz: CallIdle mockup: a full-width strip on #121316, 1px #23252b
       false: {
-        width: "360px",
-        height: "120px",
-        cursor: "pointer",
+        width: "100%",
+        height: "100%",
+        borderRadius: "12px",
+        background: "#121316",
+        boxShadow: "inset 0 0 0 1px #23252b",
       },
     },
     layout: {
@@ -411,9 +559,7 @@ const Card = styled("div", {
       expanded: {
         borderRadius: "var(--borderRadius-xl)",
       },
-      collapsed: {
-        background: "none",
-      },
+      collapsed: {},
     },
     phone: {
       true: {

@@ -30,7 +30,10 @@ import {
   Text,
   main,
 } from "@revolt/ui";
-import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
+import {
+  VoiceChannelCallCardMount,
+  channelHasVideo,
+} from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
 
 import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
@@ -94,6 +97,26 @@ export function TextChannel(props: ChannelPageProps) {
 
   const canConnect = () =>
     props.channel.isVoice && props.channel.havePermission("Connect");
+
+  // zz: Call mockup: in this channel's call with a screen or camera on, the
+  // call takes the room and the chat moves to a 340px column on the right;
+  // under 1280px that column is hidden until the header's chat button
+  const theater = () =>
+    !phone() &&
+    voice.channel()?.id === props.channel.id &&
+    voice.layout() !== "collapsed" &&
+    voice.layout() !== "fullscreen" &&
+    channelHasVideo(props.channel);
+
+  const wideQuery = window.matchMedia("(min-width: 1280px)");
+  const [wide, setWide] = createSignal(wideQuery.matches);
+  const onWide = (e: MediaQueryListEvent) => setWide(e.matches);
+  wideQuery.addEventListener("change", onWide);
+  onCleanup(() => wideQuery.removeEventListener("change", onWide));
+
+  const [callChatChoice, setCallChatChoice] = createSignal<boolean>();
+  const callChatShown = () => callChatChoice() ?? wide();
+  createEffect(on(wide, () => setCallChatChoice(), { defer: true }));
 
   // Get a reference to the message box's load latest function
   let jumpToBottomRef: ((nearby?: string) => void) | undefined;
@@ -253,10 +276,18 @@ export function TextChannel(props: ChannelPageProps) {
               channel={props.channel}
               sidebarState={sidebarState}
               setSidebarState={setSidebarState}
+              callChat={
+                theater()
+                  ? {
+                      shown: callChatShown,
+                      toggle: () => setCallChatChoice(!callChatShown()),
+                    }
+                  : undefined
+              }
             />
           </Header>
         </Show>
-        <main class={main()}>
+        <main class={main()} classList={{ [theaterRow]: theater() }}>
           <Show
             when={canConnect()}
             fallback={
@@ -271,41 +302,55 @@ export function TextChannel(props: ChannelPageProps) {
               </BelowFloatingHeader>
             }
           >
-            <VoiceChannelCallCardMount channel={props.channel} />
+            <VoiceChannelCallCardMount
+              channel={props.channel}
+              theater={theater()}
+            />
           </Show>
 
-          <Messages
-            channel={props.channel}
-            lastReadId={lastId}
-            pendingMessages={(pendingProps) => (
-              <DraftMessages
-                channel={props.channel}
-                tail={pendingProps.tail}
-                sentIds={pendingProps.ids}
-              />
-            )}
-            highlightedMessageId={highlightMessageId}
-            clearHighlightedMessage={() => navigate(".")}
-            jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
-            atEndFor={[atEndFor, setAtEndFor]}
-          />
+          <div
+            class={chatPane({
+              theater: theater()
+                ? callChatShown()
+                  ? "side"
+                  : "hidden"
+                : undefined,
+            })}
+          >
+            <Messages
+              channel={props.channel}
+              lastReadId={lastId}
+              pendingMessages={(pendingProps) => (
+                <DraftMessages
+                  channel={props.channel}
+                  tail={pendingProps.tail}
+                  sentIds={pendingProps.ids}
+                />
+              )}
+              highlightedMessageId={highlightMessageId}
+              clearHighlightedMessage={() => navigate(".")}
+              jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
+              atEndFor={[atEndFor, setAtEndFor]}
+            />
 
-          {/* zz: on a phone the typing row sits above the composer */}
-          <Show when={phone()}>
-            <CompositionInfo channel={props.channel} />
-          </Show>
-          <MessageComposition
-            channel={props.channel}
-            onMessageSend={() => jumpToBottomRef?.()}
-          />
-          <Show when={!phone()}>
-            <CompositionInfo channel={props.channel} />
-          </Show>
+            {/* zz: on a phone the typing row sits above the composer */}
+            <Show when={phone()}>
+              <CompositionInfo channel={props.channel} />
+            </Show>
+            <MessageComposition
+              channel={props.channel}
+              onMessageSend={() => jumpToBottomRef?.()}
+            />
+            <Show when={!phone()}>
+              <CompositionInfo channel={props.channel} />
+            </Show>
+          </div>
         </main>
       </div>
       <Show
         when={
           !phone() &&
+          !theater() &&
           ((state.layout.getSectionState(
             LAYOUT_SECTIONS.MEMBER_SIDEBAR,
             true,
@@ -452,6 +497,35 @@ export function TextChannel(props: ChannelPageProps) {
     </Content>
   );
 }
+
+/**
+ * zz: the main area turns into a row in theater mode (call | chat)
+ */
+const theaterRow = css({ flexDirection: "row !important" });
+
+/**
+ * zz: messages and composer; a 340px column next to the call in theater
+ */
+const chatPane = cva({
+  base: {
+    flexGrow: 1,
+    minWidth: 0,
+    minHeight: 0,
+    display: "flex",
+    flexDirection: "column",
+  },
+  variants: {
+    theater: {
+      side: {
+        flexGrow: 0,
+        flexShrink: 0,
+        width: "340px",
+        borderLeft: "1px solid #23252b",
+      },
+      hidden: { display: "none" },
+    },
+  },
+});
 
 const chatColumn = css({
   flexGrow: 1,
