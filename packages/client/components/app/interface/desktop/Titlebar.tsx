@@ -1,13 +1,11 @@
 import { createSignal, Match, Show, Switch } from "solid-js";
 import { Motion, Presence } from "solid-motionone";
 
-import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useClientLifecycle } from "@revolt/client";
 import { State, TransitionType } from "@revolt/client/Controller";
 import { IconButton, Ripple, Symbol, typography } from "@revolt/ui";
-import { StoyakMark } from "@revolt/ui/components/design/StoyakMark";
 
 import { useLingui } from "@lingui/solid/macro";
 import { pendingUpdate } from "../../../../src/serviceWorkerInterface";
@@ -59,11 +57,6 @@ export function Titlebar() {
                 "-webkit-app-region": "drag",
               }}
             >
-              {/* zz: Stoyak mark (upright) and name instead of the Stoat wordmark */}
-              <span class={brandMark}>
-                <StoyakMark size={14} />
-              </span>
-              Stoyak{" "}
               <Show when={import.meta.env.DEV}>
                 <Symbol size={16}>build</Symbol>
               </Show>
@@ -242,14 +235,4 @@ const Action = styled("a", {
     height: "100%",
     aspectRatio: "3/2",
   },
-});
-
-const brandMark = css({
-  width: "18px",
-  height: "18px",
-  borderRadius: "5px",
-  display: "grid",
-  placeItems: "center",
-  color: "var(--md-sys-color-on-primary)",
-  background: "var(--md-sys-color-primary)",
 });
