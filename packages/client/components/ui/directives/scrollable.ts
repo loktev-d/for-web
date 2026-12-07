@@ -5,7 +5,13 @@ import { cva } from "styled-system/css";
 export const scrollableStyles = cva({
   base: {
     willChange: "transform",
-    scrollbarColor: "var(--md-sys-color-primary) transparent",
+    // zz: thin neutral thumb (#3a3d44, the mockups' outline grey), shown
+    // only while the pointer is over the list or the list has focus
+    scrollbarWidth: "thin",
+    scrollbarColor: "transparent transparent",
+    "&:hover, &:focus-within": {
+      scrollbarColor: "#3a3d44 transparent",
+    },
   },
   variants: {
     direction: {
