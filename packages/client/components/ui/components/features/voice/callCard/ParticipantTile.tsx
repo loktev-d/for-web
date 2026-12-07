@@ -25,6 +25,8 @@ import { useAvatarTint } from "@revolt/ui/components/utils/avatarTint";
 
 import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
 
+import { useStreamStats } from "./streamStats";
+
 type TileProps = {
   focus?: boolean;
   /**
@@ -86,6 +88,23 @@ export function ParticipantTile(props: TileProps) {
     () => user().avatar,
     () => participant.identity,
   );
+
+  // zz: Call mockup stage: the focused stream gets a stats chip next to
+  // LIVE and a bar with who streams, the stream volume and full screen
+  const stage = () => !!props.focus && isScreenShare() && !props.phone;
+  const stats = useStreamStats(() => track.publication?.track, stage);
+
+  const streamMuted = () =>
+    state.voice.getScreenShareMuted(participant.identity);
+  const streamVolume = () =>
+    Math.min(state.voice.getScreenShareVolume(participant.identity), 1);
+
+  function setStreamVolume(percent: number) {
+    if (percent > 0) {
+      state.voice.setScreenShareVolume(participant.identity, percent / 100);
+    }
+    state.voice.setScreenShareMuted(participant.identity, percent === 0);
+  }
 
   const getHeight = () => {
     if (!props.focus || videoDims().height == 0) return {};
@@ -184,9 +203,78 @@ export function ParticipantTile(props: TileProps) {
           />
         </Show>
         <Show when={isScreenShare()}>
-          <LiveBadge>LIVE</LiveBadge>
+          <div class={badges}>
+            <LiveBadge>LIVE</LiveBadge>
+            <Show when={stage() && stats()}>
+              <span class={chip}>{stats()}</span>
+            </Show>
+          </div>
         </Show>
-        <Show when={isVideo() || isScreenShare()}>
+        <Show when={stage()}>
+          <div class={streamBar}>
+            <Avatar
+              size={28}
+              src={user().avatar}
+              fallback={user().username}
+              interactive={false}
+            />
+            <span class={streamName}>{user().username}</span>
+            <div class={streamActions}>
+              <Show when={!user().user?.self}>
+                <div class={volume} onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    class={volumeIcon}
+                    aria-label={
+                      streamMuted()
+                        ? t`Unmute Screen Share`
+                        : t`Mute Screen Share`
+                    }
+                    onClick={() =>
+                      state.voice.setScreenShareMuted(
+                        participant.identity,
+                        !streamMuted(),
+                      )
+                    }
+                  >
+                    <Symbol size={18}>
+                      {streamMuted() ? "volume_off" : "volume_up"}
+                    </Symbol>
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    class={slider}
+                    aria-label={t`Stream volume`}
+                    value={streamMuted() ? 0 : streamVolume() * 100}
+                    onInput={(e) => setStreamVolume(+e.currentTarget.value)}
+                  />
+                </div>
+              </Show>
+              <button
+                type="button"
+                class={barButton}
+                aria-label={
+                  voice.layout() === "fullscreen"
+                    ? t`Exit full screen`
+                    : t`Full screen`
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  voice.toggleLayout("fullscreen");
+                }}
+              >
+                <Symbol size={18}>
+                  {voice.layout() === "fullscreen"
+                    ? "fullscreen_exit"
+                    : "fullscreen"}
+                </Symbol>
+              </button>
+            </div>
+          </div>
+        </Show>
+        <Show when={(isVideo() || isScreenShare()) && !stage()}>
           <Overlay showOnHover={isScreenShare() && !props.phone}>
             <OverlayInner>
               <OverflowingText>{user().username}</OverflowingText>
@@ -467,13 +555,119 @@ const Overlay = styled("div", {
   },
 });
 
+const badges = css({
+  gridArea: "1/1",
+  alignSelf: "start",
+  justifySelf: "start",
+  zIndex: 1,
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  // Call mockup: 14px in; MobileCall: 10px
+  margin: "14px",
+  pointerEvents: "none",
+  _phone: { margin: "10px" },
+});
+
+/**
+ * Call mockup: 12px, 4px 8px, radius 6, rgba(11,12,14,0.72)
+ */
+const chip = css({
+  padding: "4px 8px",
+  borderRadius: "6px",
+  fontSize: "12px",
+  whiteSpace: "nowrap",
+  color: "#ecedef",
+  background: "rgba(11, 12, 14, 0.72)",
+});
+
+/**
+ * Call mockup: a bottom bar on a gradient, 40px 14px 14px, gap 10;
+ * shown while the pointer is over the stream
+ */
+const streamBar = css({
+  gridArea: "1/1",
+  alignSelf: "end",
+  zIndex: 1,
+  minWidth: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  padding: "40px 14px 14px",
+  borderRadius: "0 0 12px 12px",
+  color: "#ecedef",
+  background: "linear-gradient(transparent, rgba(11, 12, 14, 0.85))",
+  opacity: 0,
+  transition: "opacity var(--transitions-fast)",
+  _groupHover: { opacity: 1 },
+  "&:focus-within": { opacity: 1 },
+});
+
+const streamName = css({
+  minWidth: 0,
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  textOverflow: "ellipsis",
+  fontSize: "14px",
+  fontWeight: 600,
+});
+
+const streamActions = css({
+  marginLeft: "auto",
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+});
+
+const volume = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "6px",
+  marginRight: "4px",
+  color: "#c9ccd2",
+  cursor: "default",
+});
+
+const volumeIcon = css({
+  display: "grid",
+  placeItems: "center",
+  padding: "2px",
+  border: 0,
+  cursor: "pointer",
+  color: "inherit",
+  background: "transparent",
+  "&:hover": { color: "#ecedef" },
+});
+
+/**
+ * Call mockup: 110px, accent colour
+ */
+const slider = css({
+  width: "110px",
+  cursor: "pointer",
+  accentColor: "var(--md-sys-color-primary)",
+});
+
+/**
+ * Call mockup: 36px, radius 8, rgba(35,37,43,0.9)
+ */
+const barButton = css({
+  width: "36px",
+  height: "36px",
+  display: "grid",
+  placeItems: "center",
+  border: 0,
+  borderRadius: "8px",
+  cursor: "pointer",
+  color: "#ecedef",
+  background: "rgba(35, 37, 43, 0.9)",
+  "&:hover": { background: "#2a2d33" },
+});
+
 const LiveBadge = styled("span", {
   base: {
-    gridArea: "1/1",
-    alignSelf: "start",
-    justifySelf: "start",
-    // Call mockup: 14px in, 3px 7px, radius 5, 11px
-    margin: "14px",
+    // Call mockup: 3px 7px, radius 5, 11px
     padding: "3px 7px",
     borderRadius: "5px",
     fontSize: "11px",
@@ -481,10 +675,8 @@ const LiveBadge = styled("span", {
     letterSpacing: "0.04em",
     color: "#fff",
     background: "#e5484d",
-    zIndex: 1,
-    // MobileCall mockup: 10px in, 10px text, 3px 6px, radius 4
+    // MobileCall mockup: 10px text, 3px 6px, radius 4
     _phone: {
-      margin: "10px",
       padding: "3px 6px",
       borderRadius: "4px",
       fontSize: "10px",

@@ -5417,3 +5417,9 @@ msgstr "Показать чат"
 
 msgid "Reconnecting…"
 msgstr "Переподключение…"
+
+msgid "Unmute Screen Share"
+msgstr "Включить звук стрима"
+
+msgid "Stream volume"
+msgstr "Громкость стрима"
