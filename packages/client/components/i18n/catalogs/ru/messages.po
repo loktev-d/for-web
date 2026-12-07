@@ -5414,3 +5414,6 @@ msgstr "Скрыть чат"
 
 msgid "Show chat"
 msgstr "Показать чат"
+
+msgid "Reconnecting…"
+msgstr "Переподключение…"

@@ -13,6 +13,7 @@ import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { Symbol } from "@revolt/ui";
 import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
+import { CallSpinner } from "@revolt/ui/components/features/voice/callCard/CallSpinner";
 
 import { UserMenu } from "../servers/UserMenu";
 
@@ -88,16 +89,12 @@ export function SidebarPanel() {
           {(channel) => (
             <Call>
               <div class={callRow}>
-                <Symbol
-                  size={18}
-                  color={
-                    connected()
-                      ? "var(--brand-presence-online)"
-                      : "var(--brand-presence-idle)"
-                  }
-                >
-                  signal_cellular_alt
-                </Symbol>
+                {/* zz: a spinner until the call is up */}
+                <Show when={connected()} fallback={<CallSpinner size={18} />}>
+                  <Symbol size={18} color="var(--brand-presence-online)">
+                    signal_cellular_alt
+                  </Symbol>
+                </Show>
                 <a
                   class={callText}
                   onClick={() => {

@@ -1,7 +1,8 @@
-import { useLingui } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { createEffect, createMemo, For, onMount, Show } from "solid-js";
 import { TrackLoop } from "solid-livekit-components";
+import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useDevice } from "@revolt/common";
@@ -10,6 +11,7 @@ import { IconButton } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { scrollableStyles } from "@revolt/ui/directives";
 
+import { CallSpinner } from "./CallSpinner";
 import { ParticipantTile, tile } from "./ParticipantTile";
 import { VoiceCallCardActions } from "./VoiceCallCardActions";
 import { VoiceCallCardPhone } from "./VoiceCallCardPhone";
@@ -23,6 +25,9 @@ export function VoiceCallCardActiveRoom() {
   const voice = useVoice();
   const device = useDevice();
   const collapsed = createMemo(() => voice.layout() === "collapsed");
+  // zz: a spinner over the stage until the call is up
+  const connecting = () =>
+    voice.state() === "CONNECTING" || voice.state() === "RECONNECTING";
 
   // zz: phones get their own call screen (MobileCall mockup)
   return (
@@ -31,6 +36,19 @@ export function VoiceCallCardActiveRoom() {
       fallback={
         <Show when={!collapsed()} fallback={<VoiceCallCollapsedBar />}>
           <View collapsed={collapsed()}>
+            <Show when={connecting()}>
+              <div class={connectingOverlay}>
+                <CallSpinner size={28} />
+                <span>
+                  <Show
+                    when={voice.state() === "RECONNECTING"}
+                    fallback={<Trans>Connecting…</Trans>}
+                  >
+                    <Trans>Reconnecting…</Trans>
+                  </Show>
+                </span>
+              </div>
+            </Show>
             <Participants />
             <VoiceCallControls>
               <VoiceCallControlHolder left collapsed={collapsed()}>
@@ -199,8 +217,23 @@ function FocusedParticipant() {
   );
 }
 
+const connectingOverlay = css({
+  position: "absolute",
+  inset: 0,
+  zIndex: 2,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: "12px",
+  fontSize: "14px",
+  color: "var(--md-sys-color-on-surface-variant)",
+  background: "#0e0f12",
+  borderRadius: "inherit",
+});
+
 const View = styled("div", {
   base: {
+    position: "relative",
     minHeight: 0,
     height: "100%",
     width: "100%",

@@ -1,3 +1,4 @@
+import { Show } from "solid-js";
 import {
   TrackLoop,
   useEnsureParticipant,
@@ -13,6 +14,8 @@ import { useUser } from "@revolt/markdown/users";
 import { useVoice } from "@revolt/rtc";
 import { Avatar } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
+
+import { CallSpinner } from "./CallSpinner";
 
 /**
  * zz: CallCollapsed mockup: the call folded into a 56px bar over the chat,
@@ -34,7 +37,22 @@ export function VoiceCallCollapsedBar() {
         <TrackLoop tracks={tracks}>{() => <Person />}</TrackLoop>
       </div>
       <span class={summary}>
-        <Trans>{count()} in the call</Trans>
+        <Show
+          when={voice.state() === "CONNECTED"}
+          fallback={
+            <>
+              <CallSpinner />
+              <Show
+                when={voice.state() === "RECONNECTING"}
+                fallback={<Trans>Connecting…</Trans>}
+              >
+                <Trans>Reconnecting…</Trans>
+              </Show>
+            </>
+          }
+        >
+          <Trans>{count()} in the call</Trans>
+        </Show>
       </span>
 
       <div class={controls}>
@@ -127,6 +145,9 @@ const person = cva({
 
 const summary = css({
   minWidth: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
   overflow: "hidden",
   whiteSpace: "nowrap",
   textOverflow: "ellipsis",
