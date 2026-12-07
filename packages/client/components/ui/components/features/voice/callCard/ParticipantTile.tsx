@@ -92,7 +92,7 @@ export function ParticipantTile(props: TileProps) {
   // zz: Call mockup stage: the focused stream gets a stats chip next to
   // LIVE and a bar with who streams, the stream volume and full screen
   const stage = () => !!props.focus && isScreenShare() && !props.phone;
-  const stats = useStreamStats(() => track.publication?.track, stage);
+  const stats = useStreamStats(() => track.publication, stage);
 
   const streamMuted = () =>
     state.voice.getScreenShareMuted(participant.identity);

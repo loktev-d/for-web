@@ -1,6 +1,6 @@
 import { Accessor, createSignal, onCleanup } from "solid-js";
 
-import { Track } from "livekit-client";
+import { TrackPublication } from "livekit-client";
 
 const CODECS: Record<string, string> = {
   h264: "H.264",
@@ -13,42 +13,58 @@ const CODECS: Record<string, string> = {
 /**
  * zz: Call mockup stream chip, "1080p · 60 FPS · H.264": what actually
  * arrives (or, for your own stream, the best layer that goes out), read
- * from WebRTC stats every two seconds while `enabled` is true
+ * from WebRTC stats every two seconds while `enabled` is true.
+ *
+ * Only layers that carry frames count: LiveKit pauses simulcast layers
+ * nobody watches, and their stats lose the frame rate, then the size. With
+ * nothing flowing, fall back to the track's own settings (for your own
+ * stream: what is captured)
  */
 export function useStreamStats(
-  track: Accessor<Track | undefined>,
+  publication: Accessor<TrackPublication | undefined>,
   enabled: Accessor<boolean>,
 ) {
   const [label, setLabel] = createSignal<string>();
 
   async function poll() {
-    const current = track();
+    const current = publication()?.track;
     if (!enabled() || !current) return setLabel(undefined);
 
     const report = await current.getRTCStatsReport().catch(() => undefined);
-    if (!report) return setLabel(undefined);
 
-    let best: Record<string, number | string | undefined> | undefined;
-    report.forEach((stat) => {
+    let height: number | undefined;
+    let fps: number | undefined;
+    let mime: string | undefined;
+
+    report?.forEach((stat) => {
       if (
         (stat.type === "inbound-rtp" || stat.type === "outbound-rtp") &&
         stat.kind === "video" &&
-        (stat.frameHeight ?? 0) >= ((best?.frameHeight as number) ?? 0)
+        stat.frameHeight &&
+        stat.framesPerSecond &&
+        stat.frameHeight >= (height ?? 0)
       ) {
-        best = stat;
+        height = stat.frameHeight;
+        fps = stat.framesPerSecond;
+        mime = stat.codecId && report.get(stat.codecId)?.mimeType;
       }
     });
 
-    if (!best?.frameHeight) return setLabel(undefined);
-
-    const parts = [`${best.frameHeight}p`];
-    if (typeof best.framesPerSecond === "number") {
-      parts.push(`${Math.round(best.framesPerSecond)} FPS`);
+    if (!height && current.mediaStreamTrack) {
+      const settings = current.mediaStreamTrack.getSettings();
+      height = settings.height;
+      fps = settings.frameRate;
     }
 
-    const codec = best.codecId && report.get(best.codecId as string);
-    const mime = codec?.mimeType?.split("/")[1]?.toLowerCase();
-    if (mime) parts.push(CODECS[mime] ?? mime.toUpperCase());
+    if (!height) return setLabel(undefined);
+
+    const parts = [`${height}p`];
+    if (fps) parts.push(`${Math.round(fps)} FPS`);
+
+    const codec = (mime ?? publication()?.mimeType)
+      ?.split("/")[1]
+      ?.toLowerCase();
+    if (codec) parts.push(CODECS[codec] ?? codec.toUpperCase());
 
     setLabel(parts.join(" · "));
   }
