@@ -61,6 +61,9 @@ export function StoyakMark(props: {
   function play() {
     if (running?.playState === "running") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // zz: Safari cannot animate the CSS `d` path, the knob would fly off the
+    // still shaft; keep the mark upright there
+    if (!CSS.supports("d", 'path("M0 0")')) return;
 
     running = shaft.animate(
       FRAMES.map(([offset, d, , , , easing]) => ({

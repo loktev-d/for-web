@@ -170,6 +170,14 @@ export function SidebarPanel() {
                 class={userButton}
                 role="button"
                 tabindex="0"
+                aria-haspopup="menu"
+                // zz: Enter / Space open the menu like a click does
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
               >
                 {/* Main mockup: 34px, dot 10 + 3 at -2 */}
                 <PresenceAvatar

@@ -71,7 +71,8 @@ export function ChannelHeader(props: Props) {
   let searchInput: HTMLInputElement | undefined;
   const onKey = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === "KeyF") {
-      if (!searchInput) return;
+      // the field unmounts on narrow windows, keep the browser's find then
+      if (!searchInput?.isConnected) return;
       e.preventDefault();
       searchInput.focus();
       searchInput.select();
@@ -298,7 +299,14 @@ export function ChannelHeader(props: Props) {
               </button>
             </Show>
 
-            <Show when={props.sidebarState && canIHasSidebar(props.channel)}>
+            {/* zz: theater mode has no members column, only search and pins */}
+            <Show
+              when={
+                props.sidebarState &&
+                !props.callChat &&
+                canIHasSidebar(props.channel)
+              }
+            >
               <button
                 type="button"
                 class={toolButton}
@@ -516,25 +524,14 @@ function PhoneChannelHeader(props: Props) {
           type="button"
           class={phoneButton()}
           aria-label={t`View members`}
-          aria-pressed={
-            sidebar() === "default" &&
-            state.layout.getSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, true)
+          aria-pressed={sidebar() === "members"}
+          onClick={() =>
+            props.setSidebarState!(
+              sidebar() === "members"
+                ? { state: "default" }
+                : { state: "members" },
+            )
           }
-          onClick={() => {
-            if (sidebar() === "default") {
-              state.layout.toggleSectionState(
-                LAYOUT_SECTIONS.MEMBER_SIDEBAR,
-                true,
-              );
-            } else {
-              state.layout.setSectionState(
-                LAYOUT_SECTIONS.MEMBER_SIDEBAR,
-                true,
-                true,
-              );
-              props.setSidebarState!({ state: "default" });
-            }
-          }}
         >
           <Symbol size={20}>group</Symbol>
         </button>

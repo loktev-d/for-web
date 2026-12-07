@@ -7,7 +7,7 @@ import { useModals } from "@revolt/modal";
 import { A, useNavigate, useParams } from "@revolt/routing";
 import { Button } from "@revolt/ui";
 
-import { FlowTitle, useFlowBubble } from "./Flow";
+import { FlowTitle } from "./Flow";
 
 type State =
   | {
@@ -31,24 +31,19 @@ export default function FlowVerify() {
   const modals = useModals();
   const navigate = useNavigate();
   const { login } = useClientLifecycle();
-  const bubble = useFlowBubble();
 
   const [state, setState] = createSignal<State>({
     state: "verifying",
   });
 
   onMount(async () => {
-    const finishVerifying = bubble?.beginSubmit();
-
     try {
       if (import.meta.env.DEV) {
         if (confirm("Mock verification?")) {
           if (confirm("Successful verification?")) {
             setState({ state: "success", mfa_ticket: "token" });
-            bubble?.flashSuccess();
           } else {
             setState({ state: "error", error: "InvalidToken" });
-            bubble?.flashError();
           }
 
           return;
@@ -60,12 +55,8 @@ export default function FlowVerify() {
       };
 
       setState({ state: "success", mfa_ticket: data.ticket?.token });
-      bubble?.flashSuccess();
     } catch (err) {
       setState({ state: "error", error: err });
-      bubble?.flashError();
-    } finally {
-      finishVerifying?.();
     }
   });
 

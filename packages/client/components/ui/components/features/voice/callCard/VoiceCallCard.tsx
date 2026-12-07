@@ -63,17 +63,19 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
 
   // zz: when the call ends the stage stays for a moment as an empty frame
   // while the card's height runs down to its new slot (folds up)
-  const [closing, setClosing] = createSignal(false);
-  let wasInCall = false;
+  // (only on the page of the channel whose call ended, not on another
+  // channel's strip)
+  const [closingId, setClosingId] = createSignal<string>();
+  let lastCallId: string | undefined;
   let closingTimer: ReturnType<typeof setTimeout> | undefined;
   createEffect(() => {
-    const now = inCall();
-    if (wasInCall && !now) {
-      setClosing(true);
+    const now = voice.channel()?.id;
+    if (lastCallId && !now) {
+      setClosingId(lastCallId);
       clearTimeout(closingTimer);
-      closingTimer = setTimeout(() => setClosing(false), 340);
-    } else if (now) setClosing(false);
-    wasInCall = now;
+      closingTimer = setTimeout(() => setClosingId(undefined), 340);
+    } else if (now) setClosingId(undefined);
+    lastCallId = now;
   });
   onCleanup(() => clearTimeout(closingTimer));
   createEffect(() => {
@@ -248,7 +250,7 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
               <VoiceCallCard
                 channel={channel()!}
                 inCall={inCall()}
-                closing={closing()}
+                closing={closingId() === channel()!.id}
                 showCard={voice.showCard(channel()!)}
                 layout={voice.layout()}
               />
@@ -313,8 +315,13 @@ export function channelHasVideo(channel: Channel) {
 
 const CALL_HEIGHT_KEY = "zz.callHeight";
 const CALL_HEIGHT_MIN = 180;
+/** room the docked stage leaves for the messages and the composer */
+const CALL_HEIGHT_CHAT = 220;
+const savedCallHeight = Number(localStorage.getItem(CALL_HEIGHT_KEY));
 const [callHeight, setCallHeight] = createSignal(
-  Number(localStorage.getItem(CALL_HEIGHT_KEY)) || 270,
+  Number.isFinite(savedCallHeight) && savedCallHeight >= CALL_HEIGHT_MIN
+    ? savedCallHeight
+    : 270,
 );
 
 /**
@@ -334,6 +341,15 @@ export function VoiceChannelCallCardMount(props: {
   const device = useDevice();
   const setInfo = useContext(callCardContext)!;
   let ref: HTMLDivElement | undefined;
+
+  // zz: the saved height came from some other window size; never let it
+  // squeeze the chat below CALL_HEIGHT_CHAT here
+  const [roomHeight, setRoomHeight] = createSignal(innerHeight);
+  const dockedHeight = () =>
+    Math.max(
+      CALL_HEIGHT_MIN,
+      Math.min(callHeight(), roomHeight() - CALL_HEIGHT_CHAT),
+    );
 
   const inThisCall = () => voice.channel()?.id === props.channel.id;
 
@@ -361,13 +377,17 @@ export function VoiceChannelCallCardMount(props: {
     );
   }
 
-  createEffect(on([slot, callHeight, () => props.theater], updateInfo));
+  createEffect(on([slot, dockedHeight, () => props.theater], updateInfo));
 
   onMount(() => {
     const target = ref?.parentElement?.parentElement;
     if (!target) return;
 
-    createResizeObserver(target, updateInfo);
+    setRoomHeight(target.clientHeight || innerHeight);
+    createResizeObserver(target, () => {
+      setRoomHeight(target.clientHeight || innerHeight);
+      updateInfo();
+    });
     createResizeObserver(ref!, updateInfo);
   });
   onCleanup(() => {
@@ -378,11 +398,8 @@ export function VoiceChannelCallCardMount(props: {
   function resize(e: PointerEvent) {
     const handle = e.currentTarget as HTMLElement;
     const start = e.clientY;
-    const from = callHeight();
-    const max = Math.max(
-      CALL_HEIGHT_MIN,
-      (ref!.parentElement!.parentElement!.clientHeight || innerHeight) - 220,
-    );
+    const from = dockedHeight();
+    const max = Math.max(CALL_HEIGHT_MIN, roomHeight() - CALL_HEIGHT_CHAT);
     handle.setPointerCapture(e.pointerId);
 
     const move = (ev: PointerEvent) =>
@@ -391,12 +408,18 @@ export function VoiceChannelCallCardMount(props: {
           Math.min(max, Math.max(CALL_HEIGHT_MIN, from + ev.clientY - start)),
         ),
       );
+    // zz: a cancelled touch or pen drag ends the drag too
     const up = () => {
       handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      handle.removeEventListener("lostpointercapture", up);
       localStorage.setItem(CALL_HEIGHT_KEY, String(callHeight()));
     };
     handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", up, { once: true });
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+    handle.addEventListener("lostpointercapture", up);
   }
 
   return (
@@ -404,7 +427,7 @@ export function VoiceChannelCallCardMount(props: {
       <div
         ref={ref!}
         class={mountSlot({ slot: slot() })}
-        style={slot() === "docked" ? { height: `${callHeight()}px` } : {}}
+        style={slot() === "docked" ? { height: `${dockedHeight()}px` } : {}}
       />
       <Show when={slot() === "docked"}>
         <div

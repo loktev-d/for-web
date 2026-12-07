@@ -572,11 +572,8 @@ export class Voice {
           },
           {
             screenShareEncoding: chosenQuality?.encoding,
-            // games: keep motion smooth; text/source: keep it sharp
-            degradationPreference:
-              chosenQuality?.contentHint === "text"
-                ? "maintain-resolution"
-                : "maintain-framerate",
+            // games: keep motion smooth
+            degradationPreference: "maintain-framerate",
           },
         );
 

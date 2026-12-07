@@ -56,6 +56,11 @@ export type SidebarState =
       state: "pins";
     }
   | {
+      // zz: the phone members screen; kept out of the persisted desktop
+      // MEMBER_SIDEBAR so neither layout opens or closes the other's panel
+      state: "members";
+    }
+  | {
       state: "default";
     };
 
@@ -216,14 +221,6 @@ export function TextChannel(props: ChannelPageProps) {
       () => props.channel.id,
       () => {
         setSidebarState({ state: "default" });
-        // zz: on a phone the members screen does not follow you to the next
-        // channel
-        if (phone())
-          state.layout.setSectionState(
-            LAYOUT_SECTIONS.MEMBER_SIDEBAR,
-            false,
-            true,
-          );
       },
     ),
   );
@@ -232,16 +229,10 @@ export function TextChannel(props: ChannelPageProps) {
   let phoneScrollTargetElement!: HTMLDivElement;
 
   const phonePanel = () =>
-    sidebarState().state !== "default"
-      ? sidebarState().state
-      : state.layout.getSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, true) &&
-          canIHasSidebar(props.channel)
-        ? "members"
-        : undefined;
+    sidebarState().state !== "default" ? sidebarState().state : undefined;
 
   function closePhonePanel() {
     setSidebarState({ state: "default" });
-    state.layout.setSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, false, true);
   }
 
   // If this is a server text channel, sync the members
@@ -350,13 +341,16 @@ export function TextChannel(props: ChannelPageProps) {
       <Show
         when={
           !phone() &&
-          !theater() &&
-          ((state.layout.getSectionState(
-            LAYOUT_SECTIONS.MEMBER_SIDEBAR,
-            true,
-          ) &&
+          // zz: theater mode drops the members column but keeps search and
+          // pins, which the header still offers
+          ((!theater() &&
+            state.layout.getSectionState(
+              LAYOUT_SECTIONS.MEMBER_SIDEBAR,
+              true,
+            ) &&
             canIHasSidebar(props.channel)) ||
-            sidebarState().state !== "default")
+            sidebarState().state === "search" ||
+            sidebarState().state === "pins")
         }
       >
         <div
@@ -367,7 +361,11 @@ export function TextChannel(props: ChannelPageProps) {
             class: sidebar(),
           }}
           style={{
-            width: sidebarState().state !== "default" ? "360px" : "",
+            width:
+              sidebarState().state === "search" ||
+              sidebarState().state === "pins"
+                ? "360px"
+                : "",
           }}
         >
           <Switch

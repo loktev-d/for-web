@@ -14,7 +14,7 @@ import { useState } from "@revolt/state";
 import { Symbol } from "@revolt/ui";
 import { StoyakMark } from "@revolt/ui/components/design/StoyakMark";
 
-import { BubbleProvider, FlowBase } from "./flows/Flow";
+import { FlowBase } from "./flows/Flow";
 
 /**
  * zz: Login mockup: dark hero on the left, form centred on the right
@@ -198,14 +198,6 @@ export function AuthPage(props: { children: JSX.Element }) {
 
   const isCreate = () => location.pathname.includes("/login/create");
 
-  // zz: the mascot bubble is gone; flows still report submits through
-  // this context, which now only has to exist
-  const bubbleControls = {
-    beginSubmit: () => () => {},
-    flashError() {},
-    flashSuccess() {},
-  };
-
   const reduceMotion =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -309,9 +301,7 @@ export function AuthPage(props: { children: JSX.Element }) {
             </button>
           </Show>
           <div ref={flowElement} class={flowColumn}>
-            <BubbleProvider value={bubbleControls}>
-              <FlowBase>{props.children}</FlowBase>
-            </BubbleProvider>
+            <FlowBase>{props.children}</FlowBase>
           </div>
           <Show when={isCreate()}>
             <p class={switchLine}>

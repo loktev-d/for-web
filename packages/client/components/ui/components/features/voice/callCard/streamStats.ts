@@ -26,11 +26,16 @@ export function useStreamStats(
 ) {
   const [label, setLabel] = createSignal<string>();
 
+  // a slow answer for a track we no longer show must not win over a newer one
+  let request = 0;
+
   async function poll() {
+    const id = ++request;
     const current = publication()?.track;
     if (!enabled() || !current) return setLabel(undefined);
 
     const report = await current.getRTCStatsReport().catch(() => undefined);
+    if (id !== request || current !== publication()?.track) return;
 
     let height: number | undefined;
     let fps: number | undefined;

@@ -9,8 +9,6 @@ import { styled } from "styled-system/jsx";
 
 import { TranslatedError } from "@revolt/i18n/errors";
 
-import { useFlowBubble } from "./Flow";
-
 const ErrorContainer = styled("span", {
   base: {
     color: "var(--md-sys-color-error)",
@@ -285,7 +283,6 @@ interface Props {
  */
 export function Form(props: Props) {
   const [error, setError] = createSignal();
-  const bubble = useFlowBubble();
   let hcaptcha: HCaptchaFunctions | undefined;
 
   /**
@@ -306,29 +303,22 @@ export function Form(props: Props) {
     if (invalidField) {
       invalidField.reportValidity();
       invalidField.focus();
-      bubble?.flashError();
       return;
     }
 
     const formData = new FormData(form);
-    const finishSubmit = bubble?.beginSubmit();
+
+    if (props.captcha) {
+      if (!hcaptcha) return alert("hCaptcha not loaded!");
+      const response = await hcaptcha.execute();
+      formData.set("captcha", response!.response);
+    }
 
     try {
-      if (props.captcha) {
-        if (!hcaptcha) return alert("hCaptcha not loaded!");
-        const response = await hcaptcha.execute();
-        formData.set("captcha", response!.response);
-      }
-
-      try {
-        if ((await props.onSubmit(formData)) !== false) bubble?.flashSuccess();
-      } catch (err) {
-        console.error(err);
-        setError(err);
-        bubble?.flashError();
-      }
-    } finally {
-      finishSubmit?.();
+      await props.onSubmit(formData);
+    } catch (err) {
+      console.error(err);
+      setError(err);
     }
   }
 
