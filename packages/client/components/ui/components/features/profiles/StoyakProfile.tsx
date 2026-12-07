@@ -59,10 +59,12 @@ export function ProfileHero(props: {
   actions: JSX.Element;
 }) {
   const { t } = useLingui();
-  const tint = useAvatarTint(
-    () => props.user.avatarURL,
-    () => props.user.id,
-  );
+  // zz: in a server the card shows the server avatar (falls back to the
+  // profile one), like the member list and messages do
+  const avatarURL = () => props.member?.avatarURL ?? props.user.avatarURL;
+  const animatedAvatarURL = () =>
+    props.member?.animatedAvatarURL ?? props.user.animatedAvatarURL;
+  const tint = useAvatarTint(avatarURL, () => props.user.id);
   const [copied, setCopied] = createSignal(false);
 
   const name = () => props.member?.displayName ?? props.user.displayName;
@@ -94,7 +96,7 @@ export function ProfileHero(props: {
         {/* Profile mockup: card 66 + 5px ring, dot 14 + 4 at 2px;
             full 98 + 7px ring, dot 18 + 5 at 6px */}
         <PresenceAvatar
-          src={props.user.animatedAvatarURL}
+          src={animatedAvatarURL()}
           fallback={props.user.username}
           size={props.full ? 98 : 66}
           ring={props.full ? 7 : 5}
@@ -102,7 +104,10 @@ export function ProfileHero(props: {
           dot={props.full ? 18 : 14}
           dotBorder={props.full ? 5 : 4}
           dotOffset={props.full ? 6 : 2}
-          interactive={!!props.onClickAvatar && !!props.user.avatar}
+          interactive={
+            !!props.onClickAvatar &&
+            !!(props.member?.avatar ?? props.user.avatar)
+          }
           onClick={() => props.onClickAvatar?.()}
         />
         <Show when={props.full}>

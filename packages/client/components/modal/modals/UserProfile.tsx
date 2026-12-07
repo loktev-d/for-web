@@ -89,8 +89,9 @@ function UserProfileDialog(
               : undefined
           }
           onClickAvatar={() => {
-            if (props.user.avatar)
-              openModal({ type: "image_viewer", file: props.user.avatar });
+            // zz: the avatar shown is the server one when there is one
+            const file = props.member?.avatar ?? props.user.avatar;
+            if (file) openModal({ type: "image_viewer", file });
           }}
           actions={
             <>
