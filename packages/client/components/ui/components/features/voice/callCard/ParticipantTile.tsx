@@ -295,7 +295,20 @@ export const tile = cva({
       },
     },
     video: {
-      true: {},
+      // zz: a video or stream tile gets its own frame, so letterboxing
+      // does not melt into the #0e0f12 stage: #17181c, 1px #2a2d33
+      // (the border is drawn over the video, which covers the tile)
+      true: {
+        background: "#17181c",
+        "&::after": {
+          content: '""',
+          gridArea: "1/1",
+          zIndex: 1,
+          borderRadius: "inherit",
+          boxShadow: "inset 0 0 0 1px #2a2d33",
+          pointerEvents: "none",
+        },
+      },
       // zz: avatar and name scale with the tile (see AvatarOnly); only
       // without video, size containment would zero an auto-width video
       false: { containerType: "size" },
