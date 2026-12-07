@@ -296,6 +296,9 @@ export const tile = cva({
     },
     video: {
       true: {},
+      // zz: avatar and name scale with the tile (see AvatarOnly); only
+      // without video, size containment would zero an auto-width video
+      false: { containerType: "size" },
     },
     fullscreen: {
       true: {
@@ -351,10 +354,21 @@ const AvatarOnly = styled("div", {
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: "8px",
     minWidth: 0,
     padding: "0 10px",
     overflow: "hidden",
+    // zz: Call mockups keep the avatar at ~40% of the tile height (52px
+    // in a 128px tile); big tiles (one person, a DM call) grow it to match
+    "& > svg": {
+      width: "clamp(52px, 38cqh, 128px) !important",
+      height: "clamp(52px, 38cqh, 128px) !important",
+    },
+    gap: "clamp(8px, 4cqh, 14px)",
+    fontSize: "clamp(13px, 6cqh, 18px)",
+    _phone: {
+      "& > svg": { width: "56px !important", height: "56px !important" },
+      gap: "8px",
+    },
   },
 });
 
@@ -364,7 +378,7 @@ const TileName = styled("div", {
     alignItems: "center",
     gap: "5px",
     maxWidth: "100%",
-    fontSize: "13px",
+    fontSize: "inherit",
     fontWeight: 600,
     // MobileCall mockup: 14px name, 14px mute icon
     _phone: {
