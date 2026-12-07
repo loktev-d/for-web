@@ -1882,7 +1882,7 @@ msgstr "ID скопирован в буфер обмена"
 #: src/interface/navigation/channels/HomeSidebar.tsx
 #: src/interface/navigation/servers/UserMenu.tsx
 msgid "Idle"
-msgstr "Неактивен"
+msgstr "Отошёл"
 
 #: components/modal/modals/ReportContent.tsx
 msgid "Illegal hacking or cracking"
@@ -2502,7 +2502,7 @@ msgstr "В сети"
 
 #: src/interface/navigation/servers/UserMenu.tsx
 msgid "Only mentions will notify you"
-msgstr "Только упоминания будут уведомлять вас"
+msgstr "Уведомления только об упоминаниях"
 
 #: components/modal/modals/Invite.tsx
 msgid "Open"
@@ -4132,7 +4132,7 @@ msgstr "Вы заглушили этого пользователя."
 
 #: src/interface/navigation/servers/UserMenu.tsx
 msgid "You will not receive any notifications"
-msgstr "Вы более не будете получать уведомления"
+msgstr "Без уведомлений"
 
 #: components/app/interface/settings/user/Account.tsx
 msgid ""
@@ -5423,3 +5423,21 @@ msgstr "Включить звук стрима"
 
 msgid "Stream volume"
 msgstr "Громкость стрима"
+
+msgid "Gaming"
+msgstr "Катаю"
+
+msgid "Back soon"
+msgstr "Скоро вернусь"
+
+msgid "Sleeping"
+msgstr "Сплю"
+
+msgid "You appear offline to everyone"
+msgstr "Для всех вы не в сети"
+
+msgid "Status and account"
+msgstr "Статус и аккаунт"
+
+msgid "Set a status"
+msgstr "Задать статус"
