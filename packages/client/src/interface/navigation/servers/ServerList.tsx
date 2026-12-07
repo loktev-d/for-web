@@ -15,10 +15,10 @@ import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
 import { ResolvedEntry, useState } from "@revolt/state";
 import { Avatar, Column, Symbol, Text, Time, Unreads } from "@revolt/ui";
+import { StoyakMark } from "@revolt/ui/components/design/StoyakMark";
 import { VoiceStatus } from "@revolt/ui/components/design/VoiceStatus";
 import { Tooltip } from "@revolt/ui/components/floating";
 
-import { HomeMark } from "./HomeMark";
 import { RailEntry, createRailDrag } from "./railDrag";
 
 interface Props {
@@ -288,7 +288,10 @@ export const ServerList = (props: Props) => {
               fallback={
                 // zz: Stoyak logo filling the 44px tile (the avatar scales
                 // its fallback by 44/32, so 32 renders as 44)
-                <HomeMark size={32} onReady={(play) => (playHomeMark = play)} />
+                <StoyakMark
+                  size={32}
+                  onReady={(play) => (playHomeMark = play)}
+                />
               }
               holepunch={homeNotifications() ? "top-right" : undefined}
               overlay={

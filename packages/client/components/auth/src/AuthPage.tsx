@@ -12,6 +12,7 @@ import { useModals } from "@revolt/modal";
 import { A, useLocation } from "@revolt/routing";
 import { useState } from "@revolt/state";
 import { Symbol } from "@revolt/ui";
+import { StoyakMark } from "@revolt/ui/components/design/StoyakMark";
 
 import { BubbleProvider, FlowBase } from "./flows/Flow";
 
@@ -146,13 +147,16 @@ const switchLine = css({
 });
 
 /**
- * Stoyak mark: ".i." on an amber square, then the name
+ * Stoyak mark: the joystick logo on an amber square, then the name; hover
+ * plays the logo animation once
  */
 function Brand() {
+  let play: (() => void) | undefined;
+
   return (
-    <div class={brand}>
-      <span class={brandMark} aria-hidden="true">
-        .i.
+    <div class={brand} onPointerEnter={() => play?.()}>
+      <span class={brandMark}>
+        <StoyakMark size={40} onReady={(fn) => (play = fn)} />
       </span>
       <span class={brandName}>Stoyak</span>
     </div>
@@ -171,11 +175,9 @@ const brandMark = css({
   borderRadius: "11px",
   display: "grid",
   placeItems: "center",
+  overflow: "hidden",
   background: "var(--md-sys-color-primary)",
   color: "var(--md-sys-color-on-primary)",
-  fontSize: "18px",
-  fontWeight: 800,
-  letterSpacing: "0.02em",
 });
 
 const brandName = css({

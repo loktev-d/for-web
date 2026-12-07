@@ -48,10 +48,10 @@ const FRAMES = STEPS.reduce<[number, string, number, number, number, string][]>(
   [],
 );
 
-export function HomeMark(props: {
-  /** receives a function that plays the animation once (on click) */
+export function StoyakMark(props: {
+  /** receives a function that plays the animation once */
   onReady?: (play: () => void) => void;
-  /** rendered size in svg px (the avatar scales its fallback by 44/32) */
+  /** rendered size in px (inside an avatar, svg units) */
   size: number;
 }) {
   let shaft!: SVGPathElement;
