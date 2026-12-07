@@ -409,7 +409,9 @@ const mount = cva({
     slot: {
       phone: {},
       none: {},
-      strip: { padding: "14px 16px 0" },
+      // a bar under the header, edge to edge, so it reads as part of the
+      // page rather than a card floating over the messages
+      strip: {},
       docked: { padding: "14px 16px 0" },
       collapsed: { padding: "12px 16px 4px" },
       theater: { flexGrow: 1, minWidth: 0, padding: "14px 16px 16px" },
@@ -543,13 +545,14 @@ const Card = styled("div", {
         borderRadius: "12px",
         background: "#0e0f12",
       },
-      // zz: CallIdle mockup: a full-width strip on #121316, 1px #23252b
+      // zz: CallIdle: a bar right under the channel header on #121316
+      // with a 1px #23252b line below, like a second header row
       false: {
         width: "100%",
         height: "100%",
-        borderRadius: "12px",
+        borderRadius: 0,
         background: "#121316",
-        boxShadow: "inset 0 0 0 1px #23252b",
+        boxShadow: "inset 0 -1px 0 #23252b",
       },
     },
     layout: {
