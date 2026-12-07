@@ -250,7 +250,7 @@ export const ServerList = (props: Props) => {
     return intent?.type === "move" && intent.before === undefined;
   };
 
-  /** zz: plays the logo animation once, on hover */
+  /** zz: plays the logo animation once, on click */
   let playHomeMark: (() => void) | undefined;
 
   return (
@@ -271,7 +271,7 @@ export const ServerList = (props: Props) => {
                 : undefined
             }
             href="/app"
-            onPointerEnter={() => playHomeMark?.()}
+            onClick={() => playHomeMark?.()}
             use:floating={{
               tooltip: {
                 content:
