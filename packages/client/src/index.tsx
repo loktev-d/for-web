@@ -170,7 +170,8 @@ const routes = () => (
     </Route>
     <Route path="/" component={Interface as never}>
       <Route path="/pwa" component={PWARedirect} />
-      <Route path="/dev" component={DevelopmentPage} />
+      {/* zz: the playground is for local builds only */}
+      {import.meta.env.DEV && <Route path="/dev" component={DevelopmentPage} />}
       <Route path="/discover/*" component={Discover} />
       <Route path="/settings" component={SettingsRedirect} />
       <Route path="/invite/:code" component={InviteRedirect} />

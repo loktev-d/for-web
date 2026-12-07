@@ -60,16 +60,16 @@ export default defineConfig({
         type: "module",
       },
       manifest: {
-        name: "Stoat",
-        short_name: "Stoat",
+        name: "Stoyak",
+        short_name: "Stoyak",
         description: "User-first open source chat platform.",
         categories: ["communication", "chat", "messaging"],
         start_url: base,
         scope: pwaScope,
         display_override: ["window-controls-overlay"],
         display: "standalone",
-        background_color: "#191919",
-        theme_color: "#191919",
+        background_color: "#0e0f12",
+        theme_color: "#0e0f12",
         icons: [
           {
             src: `${base}assets/web/android-chrome-192x192.png`,
