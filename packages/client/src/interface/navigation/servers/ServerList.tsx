@@ -432,7 +432,24 @@ export const ServerList = (props: Props) => {
             <Avatar
               size={phone() ? 48 : 44}
               fallback={
-                <Show when={phone()} fallback={<Symbol>add</Symbol>}>
+                <Show
+                  when={phone()}
+                  fallback={
+                    // Main mockup: 20px line "+", stroke 2 (svg units: 44/32)
+                    <svg
+                      aria-hidden="true"
+                      width="14.55"
+                      height="14.55"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  }
+                >
                   {/* MobileChannels mockup: a 22px "+" (svg units: 48/32) */}
                   <span class={phonePlus}>+</span>
                 </Show>
@@ -979,12 +996,18 @@ const LineDivider = styled("div", {
  */
 const addEntry = css({
   color: "var(--md-sys-color-on-surface-variant)",
+  // Main and MobileChannels mockups: 1px dashed #3a3d44, #a9adb6 "+";
+  // Main: 12px corners (svg units: 44/32)
   "& foreignObject > div": {
-    border: "1px dashed var(--md-sys-color-outline)",
+    border: "0.73px dashed #3a3d44",
+    borderRadius: "8.73px",
   },
-  // MobileChannels mockup: 1px dashed #3a3d44
+  "& foreignObject > div > div": {
+    color: "var(--md-sys-color-on-surface-variant)",
+  },
+  // MobileChannels mockup: 1px dashed #3a3d44 (svg units: 48/32)
   _phone: {
-    "& foreignObject > div": { borderColor: "#3a3d44" },
+    "& foreignObject > div": { borderWidth: "0.67px" },
   },
 });
 
