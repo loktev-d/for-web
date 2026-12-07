@@ -173,11 +173,13 @@ const Base = styled("div", {
         color: "var(--md-sys-color-on-primary-container)",
         background: "var(--md-sys-color-primary-container)",
       },
-      // zz: same colour as the channel sidebar under it, so the window
-      // frame runs into the app instead of sitting on top as a band
+      // zz: same colour as the server rail on the left (the app backdrop),
+      // so the window frame runs into it
       false: {
         color: "var(--md-sys-color-outline)",
-        background: "var(--md-sys-color-surface-container-low)",
+        // the exact expression of the app backdrop in Interface.tsx
+        background:
+          "color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 78%, black)",
       },
     },
   },
