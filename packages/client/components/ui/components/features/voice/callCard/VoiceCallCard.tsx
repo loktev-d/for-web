@@ -409,9 +409,9 @@ const mount = cva({
     slot: {
       phone: {},
       none: {},
-      // a bar under the header, edge to edge, so it reads as part of the
-      // page rather than a card floating over the messages
-      strip: {},
+      // the strip floats over the top of the messages, which scroll on
+      // behind it and show through the gaps around it
+      strip: { position: "relative", height: 0, zIndex: 1 },
       docked: { padding: "14px 16px 0" },
       collapsed: { padding: "12px 16px 4px" },
       theater: { flexGrow: 1, minWidth: 0, padding: "14px 16px 16px" },
@@ -425,8 +425,14 @@ const mountSlot = cva({
     slot: {
       phone: {},
       none: {},
-      // CallIdle mockup: 12px 14px around 38px buttons
-      strip: { height: "64px" },
+      // CallIdle mockup: 64px, 14px from the header, 16px from the sides
+      strip: {
+        position: "absolute",
+        top: "14px",
+        left: "16px",
+        right: "16px",
+        height: "64px",
+      },
       docked: {},
       collapsed: { height: "56px" },
       theater: { flexGrow: 1, minHeight: 0 },
@@ -545,14 +551,13 @@ const Card = styled("div", {
         borderRadius: "12px",
         background: "#0e0f12",
       },
-      // zz: CallIdle: a bar right under the channel header on #121316
-      // with a 1px #23252b line below, like a second header row
+      // zz: CallIdle mockup: a full-width strip on #121316, 1px #23252b
       false: {
         width: "100%",
         height: "100%",
-        borderRadius: 0,
+        borderRadius: "12px",
         background: "#121316",
-        boxShadow: "inset 0 -1px 0 #23252b",
+        boxShadow: "inset 0 0 0 1px #23252b",
       },
     },
     layout: {

@@ -107,7 +107,7 @@ const strip = css({
   display: "flex",
   alignItems: "center",
   gap: "14px",
-  padding: "0 16px",
+  padding: "0 14px",
   color: "var(--md-sys-color-on-surface)",
 });
 
