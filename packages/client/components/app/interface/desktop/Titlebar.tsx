@@ -7,9 +7,9 @@ import { styled } from "styled-system/jsx";
 import { useClientLifecycle } from "@revolt/client";
 import { State, TransitionType } from "@revolt/client/Controller";
 import { IconButton, Ripple, Symbol, typography } from "@revolt/ui";
+import { StoyakMark } from "@revolt/ui/components/design/StoyakMark";
 
 import { useLingui } from "@lingui/solid/macro";
-import Wordmark from "../../../../public/assets/web/wordmark.svg?component-solid";
 import { pendingUpdate } from "../../../../src/serviceWorkerInterface";
 
 const isMacOS = navigator.platform.startsWith("Mac");
@@ -59,12 +59,11 @@ export function Titlebar() {
                 "-webkit-app-region": "drag",
               }}
             >
-              <Wordmark
-                class={css({
-                  height: "18px",
-                  marginBlockStart: "1px",
-                })}
-              />{" "}
+              {/* zz: Stoyak mark (upright) and name instead of the Stoat wordmark */}
+              <span class={brandMark}>
+                <StoyakMark size={14} />
+              </span>
+              Stoyak{" "}
               <Show when={import.meta.env.DEV}>
                 <Symbol size={16}>build</Symbol>
               </Show>
@@ -181,9 +180,11 @@ const Base = styled("div", {
         color: "var(--md-sys-color-on-primary-container)",
         background: "var(--md-sys-color-primary-container)",
       },
+      // zz: same colour as the channel sidebar under it, so the window
+      // frame runs into the app instead of sitting on top as a band
       false: {
         color: "var(--md-sys-color-outline)",
-        background: "var(--md-sys-color-surface-container-high)",
+        background: "var(--md-sys-color-surface-container-low)",
       },
     },
   },
@@ -241,4 +242,14 @@ const Action = styled("a", {
     height: "100%",
     aspectRatio: "3/2",
   },
+});
+
+const brandMark = css({
+  width: "18px",
+  height: "18px",
+  borderRadius: "5px",
+  display: "grid",
+  placeItems: "center",
+  color: "var(--md-sys-color-on-primary)",
+  background: "var(--md-sys-color-primary)",
 });
