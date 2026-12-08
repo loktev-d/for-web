@@ -36,6 +36,7 @@ export function ScreenSharePickerModal(
   const list = () => (tab() === "windows" ? windows() : screens());
 
   const [picked, setPicked] = createSignal(list()[0]?.idx);
+  const [broken, setBroken] = createSignal(new Set<number>());
 
   const quality = createQuality(
     () => props.qualities,
@@ -104,14 +105,22 @@ export function ScreenSharePickerModal(
             >
               <span class={icon}>
                 <Show
-                  when={source.image}
+                  when={source.image && !broken().has(source.idx)}
                   fallback={
                     <Symbol size={22}>
                       {source.isFullScreen ? "desktop_windows" : "web_asset"}
                     </Symbol>
                   }
                 >
-                  <img src={source.image} alt="" class={iconImage} />
+                  <img
+                    src={source.image}
+                    alt=""
+                    class={iconImage}
+                    // zz: Windows may give an empty icon for a busy window
+                    onError={() =>
+                      setBroken((set) => new Set(set).add(source.idx))
+                    }
+                  />
                 </Show>
               </span>
               <span class={cardText}>

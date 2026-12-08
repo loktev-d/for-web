@@ -174,6 +174,7 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
   }
 
   let touchActive = false;
+  let fromLongPress = false;
 
   function onTouchDown(event: PointerEvent) {
     if (event.pointerType === "touch") touchActive = true;
@@ -187,11 +188,13 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
    * Show the tooltip from a long press and hide it on the next tap anywhere
    */
   function showFromLongPress() {
+    fromLongPress = true;
     trigger("tooltip", true);
     document.addEventListener("pointerdown", dismissLongPress, true);
   }
 
   function dismissLongPress() {
+    fromLongPress = false;
     trigger("tooltip", false);
     document.removeEventListener("pointerdown", dismissLongPress, true);
   }
@@ -285,5 +288,27 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
     ),
   );
 
-  onCleanup(() => unregisterFloatingElement(element));
+  // zz: a hover tooltip closes when its element is gone or no longer under
+  // the pointer. pointerleave never comes when the element is removed or
+  // moved away under a still pointer (clicked "Call" and the row changed),
+  // which left "Call smoketest" stuck in a corner.
+  createEffect(
+    on(show, (current) => {
+      if (!current?.tooltip) return;
+      const timer = setInterval(() => {
+        if (
+          !element.isConnected ||
+          (!fromLongPress && !element.matches(":hover"))
+        ) {
+          setShow(undefined);
+        }
+      }, 300);
+      onCleanup(() => clearInterval(timer));
+    }),
+  );
+
+  onCleanup(() => {
+    setShow(undefined);
+    unregisterFloatingElement(element);
+  });
 }
