@@ -21,6 +21,7 @@ import {
   ScreenShareCaptureOptions,
   ScreenSharePresets,
   Track,
+  TrackEvent,
   VideoEncoding,
   VideoPresets,
 } from "livekit-client";
@@ -335,9 +336,11 @@ export class Voice {
     // longer the current one, so it can't stay connected in the background.
     const isCurrent = () => this.room() === room;
 
-    // zz: viewer count. Tell the call whose screen share we receive (a tile
-    // subscribes to a stream only while it is on screen); our API fork
-    // turns it into the participant attribute `zz.watching` all clients see
+    // zz: viewer count. Tell the call whose screen share is on our screen;
+    // our API fork turns it into the participant attribute `zz.watching`
+    // all clients see. A collapsed call keeps the subscription, so what
+    // counts is adaptive stream visibility (an attached, visible element
+    // in a visible window), which also drops when the window is hidden
     let watchingSent = "";
     let watchingTimer: ReturnType<typeof setTimeout> | undefined;
     const reportWatching = () => {
@@ -345,10 +348,10 @@ export class Voice {
       watchingTimer = setTimeout(() => {
         if (!isCurrent() || room.state !== "connected") return;
         const streams = [...room.remoteParticipants.values()]
-          .filter(
-            (p) =>
-              p.getTrackPublication(Track.Source.ScreenShare)?.isSubscribed,
-          )
+          .filter((p) => {
+            const pub = p.getTrackPublication(Track.Source.ScreenShare);
+            return !!pub?.isSubscribed && pub.isEnabled;
+          })
           .map((p) => p.identity)
           .sort();
         const key = streams.join(",");
@@ -360,11 +363,16 @@ export class Voice {
         });
       }, 500);
     };
-    const onScreenShare = (_: unknown, pub: { source: Track.Source }) => {
-      if (pub.source === Track.Source.ScreenShare) reportWatching();
-    };
-    room.addListener("trackSubscribed", onScreenShare);
-    room.addListener("trackUnsubscribed", onScreenShare);
+    room.addListener("trackSubscribed", (track, pub) => {
+      if (pub.source !== Track.Source.ScreenShare) return;
+      track.on(TrackEvent.VisibilityChanged, reportWatching);
+      reportWatching();
+    });
+    room.addListener("trackUnsubscribed", (track, pub) => {
+      if (pub.source !== Track.Source.ScreenShare) return;
+      track.off(TrackEvent.VisibilityChanged, reportWatching);
+      reportWatching();
+    });
 
     // Gather latency
     const selected = await Promise.any(
