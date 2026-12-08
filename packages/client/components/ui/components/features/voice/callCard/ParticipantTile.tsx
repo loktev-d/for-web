@@ -205,7 +205,11 @@ export function ParticipantTile(props: TileProps) {
           />
         </Show>
         <Show when={isScreenShare()}>
-          <div class={badges}>
+          <div
+            class={
+              badges + (voice.layout() === "fullscreen" ? " " + hoverOnly : "")
+            }
+          >
             <LiveBadge>LIVE</LiveBadge>
             <Show when={stage() && stats()}>
               <span class={chip}>{stats()}</span>
@@ -597,6 +601,16 @@ const viewerChip = css({
   display: "flex",
   alignItems: "center",
   gap: "5px",
+});
+
+/**
+ * zz: with the stream full screen, LIVE and the chips show only under the
+ * pointer, like the bottom bar
+ */
+const hoverOnly = css({
+  opacity: 0,
+  transition: "opacity var(--transitions-fast)",
+  _groupHover: { opacity: 1 },
 });
 
 /**
