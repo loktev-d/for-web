@@ -842,10 +842,24 @@ export class Channel {
    * @requires our server (PUT /channels/:id/zz_watching)
    */
   async setWatchingStreams(streams: string[]) {
-    await this.#collection.client.api.put(
-      `/channels/${this.id}/zz_watching` as never,
-      { streams } as never,
+    // stoat-api only sends body fields of routes it knows, so a route of
+    // our own goes out as plain fetch with the same base URL and session
+    const api = this.#collection.client.api as unknown as {
+      baseURL: string;
+      config: { headers?: Record<string, string> };
+    };
+    const response = await fetch(
+      `${api.baseURL}/channels/${this.id}/zz_watching`,
+      {
+        method: "PUT",
+        headers: {
+          ...api.config.headers,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ streams }),
+      },
     );
+    if (!response.ok) throw new Error(`zz_watching: ${response.status}`);
   }
 
   /**
