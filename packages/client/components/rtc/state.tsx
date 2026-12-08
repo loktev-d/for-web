@@ -287,12 +287,16 @@ export class Voice {
       this.#setState("CONNECTED");
       // zz: joining resets is_receiving on the server
       if (this.#settings.deafen) channel.setDeafened(true).catch(() => {});
-      if (this.speakingPermission)
-        room.localParticipant
-          .setMicrophoneEnabled(this.#settings.micOn)
-          .then((track) => {
-            this.#settings.micOn = track != null;
-          });
+      // zz: a deafened user joins with the microphone off too; it used to
+      // go live here and the next undeafen then switched it off again
+      if (
+        this.speakingPermission &&
+        this.#settings.micOn &&
+        !this.#settings.deafen
+      )
+        room.localParticipant.setMicrophoneEnabled(true).then((track) => {
+          this.#settings.micOn = track != null;
+        });
       for (const p of room.remoteParticipants.values()) {
         const screenShareTrack = p.getTrackPublication(
           Track.Source.ScreenShare,
@@ -439,55 +443,68 @@ export class Voice {
     }
   }
 
-  async toggleDeafen(fromMute?: boolean) {
-    try {
-      const room = this.room();
-      if (!room) throw "invalid state";
-      await room.localParticipant.setMicrophoneEnabled(
-        (this.#settings.micOn || !!fromMute) &&
-          !room.localParticipant.isMicrophoneEnabled,
-      );
-
-      this.#settings.deafen = !this.#settings.deafen;
-      // zz: let everyone see the headphones icon (our API fork)
-      this.channel()
-        ?.setDeafened(this.#settings.deafen)
-        .catch(() => {});
-      if (fromMute) {
-        this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
-      }
-      if (this.#settings.deafen) {
-        this.sound.playSound("deafen");
-      } else {
-        this.sound.playSound("undeafen");
-      }
-    } catch (e) {
-      this.onErr(e);
-    }
+  // zz: one mute/deafen change at a time: quick clicks (the overlay card,
+  // a hotkey) used to overlap while the microphone was starting
+  #micQueue: Promise<void> = Promise.resolve();
+  #queueMic(change: () => Promise<void>) {
+    this.#micQueue = this.#micQueue.then(change, change);
+    return this.#micQueue;
   }
 
-  async toggleMute() {
-    if (this.#settings.deafen) {
-      this.toggleDeafen(true);
-      return;
-    }
-    try {
-      const room = this.room();
-      if (!room) throw "invalid state";
-      await room.localParticipant.setMicrophoneEnabled(
-        !room.localParticipant.isMicrophoneEnabled,
-      );
+  toggleDeafen(fromMute?: boolean) {
+    return this.#queueMic(async () => {
+      try {
+        const room = this.room();
+        if (!room) throw "invalid state";
+        const deafen = !this.#settings.deafen;
+        // zz: set the microphone from the new state instead of flipping it,
+        // so it can't end up the other way round from what the UI shows
+        const microphone =
+          !deafen &&
+          (this.#settings.micOn || !!fromMute) &&
+          this.speakingPermission;
+        await room.localParticipant.setMicrophoneEnabled(microphone);
 
-      this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
-
-      if (this.#settings.micOn) {
-        this.sound.playSound("unmute");
-      } else {
-        this.sound.playSound("mute");
+        this.#settings.deafen = deafen;
+        // zz: let everyone see the headphones icon (our API fork)
+        this.channel()
+          ?.setDeafened(this.#settings.deafen)
+          .catch(() => {});
+        if (fromMute) {
+          this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
+        }
+        if (this.#settings.deafen) {
+          this.sound.playSound("deafen");
+        } else {
+          this.sound.playSound("undeafen");
+        }
+      } catch (e) {
+        this.onErr(e);
       }
-    } catch (e) {
-      this.onErr(e);
-    }
+    });
+  }
+
+  toggleMute() {
+    if (this.#settings.deafen) return this.toggleDeafen(true);
+    return this.#queueMic(async () => {
+      // deafened while this waited in the queue
+      if (this.#settings.deafen) return;
+      try {
+        const room = this.room();
+        if (!room) throw "invalid state";
+        await room.localParticipant.setMicrophoneEnabled(!this.#settings.micOn);
+
+        this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
+
+        if (this.#settings.micOn) {
+          this.sound.playSound("unmute");
+        } else {
+          this.sound.playSound("mute");
+        }
+      } catch (e) {
+        this.onErr(e);
+      }
+    });
   }
 
   async toggleCamera() {
