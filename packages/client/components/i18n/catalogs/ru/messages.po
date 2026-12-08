@@ -5498,3 +5498,33 @@ msgstr "Скрыта"
 
 msgid "Show {name} again"
 msgstr "Снова показывать {name}"
+
+msgid "Shift+` or Esc: back to the game"
+msgstr "Shift+` или Esc — назад в игру"
+
+msgid "Overlay"
+msgstr "Оверлей"
+
+msgid "Overlay in games"
+msgstr "Оверлей в играх"
+
+msgid "Who is in the call and who is talking, over the game. Works in borderless window mode and in most fullscreen games; nothing is injected into the game. Shift+` to move it or to mute."
+msgstr "Кто в звонке и кто говорит — поверх игры. Работает в режиме «оконный без рамки» и в большинстве полноэкранных игр, в саму игру ничего не внедряется. Shift+` — передвинуть или выключить микрофон."
+
+msgid "Only who is talking"
+msgstr "Только говорящих"
+
+msgid "Hide the others until they speak."
+msgstr "Остальные появятся, когда заговорят."
+
+msgid "Without a game too"
+msgstr "И без игры"
+
+msgid "Show it in every call, for games Stoyak does not recognise."
+msgstr "Показывать в любом звонке — для игр, которые Stoyak не узнаёт."
+
+msgid "Overlay position"
+msgstr "Положение оверлея"
+
+msgid "Moved with Shift+`"
+msgstr "Передвинут через Shift+`"

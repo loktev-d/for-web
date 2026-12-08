@@ -26,6 +26,11 @@ declare type DesktopConfig = {
   activity?: boolean;
   activityDetails?: boolean;
   activityHidden?: string[];
+  /** zz: since Stoyak 0.3.0 */
+  overlay?: boolean;
+  overlayWithoutGame?: boolean;
+  overlaySpeakingOnly?: boolean;
+  overlayPosition?: { x: number; y: number } | null;
   windowState: {
     isMaximised: boolean;
   };
@@ -68,6 +73,13 @@ declare global {
               | null,
           ) => void,
         ): void;
+      };
+      /** zz: since Stoyak 0.3.0 */
+      overlay?: {
+        update(
+          state: import("@revolt/client/overlay").OverlayState | null,
+        ): void;
+        onAction(callback: (action: string) => void): void;
       };
     };
 
@@ -115,6 +127,11 @@ export default function Native() {
     customFrame: () => set({ customFrame: !config().customFrame }),
     activity: () => set({ activity: !config().activity }),
     activityDetails: () => set({ activityDetails: !config().activityDetails }),
+    overlay: () => set({ overlay: !config().overlay }),
+    overlayWithoutGame: () =>
+      set({ overlayWithoutGame: !config().overlayWithoutGame }),
+    overlaySpeakingOnly: () =>
+      set({ overlaySpeakingOnly: !config().overlaySpeakingOnly }),
     spellchecker: () => set({ spellchecker: !config().spellchecker }),
     hardwareAcceleration: () =>
       set({ hardwareAcceleration: !config().hardwareAcceleration }),
@@ -123,7 +140,10 @@ export default function Native() {
   const hidden = () => config().activityHidden ?? [];
 
   function ConfigSwitch<
-    K extends keyof Omit<DesktopConfig, "windowState" | "activityHidden">,
+    K extends keyof Omit<
+      DesktopConfig,
+      "windowState" | "activityHidden" | "overlayPosition"
+    >,
   >(key: K, title: JSX.Element, description: JSX.Element) {
     return (
       <SwitchRow
@@ -232,6 +252,51 @@ export default function Native() {
                 />
               )}
             </For>
+          </Show>
+        </SettingsSection>
+      </Show>
+
+      {/* zz: in-game overlay, Stoyak 0.3.0 and newer */}
+      <Show when={config().overlay !== undefined}>
+        <SettingsSection list title={<Trans>Overlay</Trans>}>
+          {ConfigSwitch(
+            "overlay",
+            <Trans>Overlay in games</Trans>,
+            <Trans>
+              Who is in the call and who is talking, over the game. Works in
+              borderless window mode and in most fullscreen games; nothing is
+              injected into the game. Shift+` to move it or to mute.
+            </Trans>,
+          )}
+          <Show when={config().overlay}>
+            {ConfigSwitch(
+              "overlaySpeakingOnly",
+              <Trans>Only who is talking</Trans>,
+              <Trans>Hide the others until they speak.</Trans>,
+            )}
+            {ConfigSwitch(
+              "overlayWithoutGame",
+              <Trans>Without a game too</Trans>,
+              <Trans>
+                Show it in every call, for games Stoyak does not recognise.
+              </Trans>,
+            )}
+            <Show when={config().overlayPosition}>
+              <ListRow
+                icon={<Symbol size={20}>open_with</Symbol>}
+                title={<Trans>Overlay position</Trans>}
+                description={<Trans>Moved with Shift+`</Trans>}
+                trailing={
+                  <ActionButton
+                    size="sm"
+                    variant="quiet"
+                    onClick={() => set({ overlayPosition: null })}
+                  >
+                    <Trans>Reset</Trans>
+                  </ActionButton>
+                }
+              />
+            </Show>
           </Show>
         </SettingsSection>
       </Show>

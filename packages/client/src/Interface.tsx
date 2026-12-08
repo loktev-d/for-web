@@ -31,6 +31,7 @@ import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 import { LoadingScreen, useSnackbar } from "@revolt/ui";
 
 import { useLingui } from "@lingui/solid/macro";
+import { useOverlayReporter } from "@revolt/client/overlay";
 import { Keybind, KeybindAction } from "@revolt/keybinds";
 import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer";
 import { Sidebar } from "./interface/Sidebar";
@@ -44,6 +45,8 @@ const Interface = (props: { children: JSX.Element }) => {
   const client = useClient();
   // zz: tell our server what Stoyak says we are playing
   useActivityReporter(client);
+  // zz: and who is in our call, for Stoyak's in-game overlay
+  useOverlayReporter();
   const snackbar = useSnackbar();
 
   const { t } = useLingui();
