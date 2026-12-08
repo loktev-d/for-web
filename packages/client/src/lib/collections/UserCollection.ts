@@ -45,6 +45,15 @@ export class UserCollection extends ClassCollection<User, HydratedUser> {
    */
   getOrCreate(id: string, data: APIUser): User {
     if (this.has(id) && !this.isPartial(id)) {
+      // zz: the cached copy may have missed live presence events (e.g. while
+      // the socket was reconnecting), so take presence and status from the
+      // fresh copy the server just sent, or people stay "offline" for good
+      if (typeof data.online === "boolean") {
+        this.updateUnderlyingObject(id, {
+          online: data.online,
+          status: data.status ?? undefined,
+        });
+      }
       return this.get(id)!;
     } else {
       const instance = new User(this, id);
