@@ -21,6 +21,11 @@ export default defineConfig({
   theme: {
     extend: {
       keyframes: {
+        // zz: the "is typing" dots, one after another
+        typingDot: {
+          "0%, 60%, 100%": { opacity: 0.35, transform: "translateY(0)" },
+          "30%": { opacity: 1, transform: "translateY(-2px)" },
+        },
         // zz: a call tile appearing
         callTileIn: {
           "0%": { opacity: 0, transform: "scale(0.92)" },

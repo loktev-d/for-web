@@ -149,7 +149,7 @@ export function CompositionInfo(props: Props) {
 }
 
 /**
- * Three fading dots in front of the names
+ * Three dots in front of the names, a wave running through them
  */
 const dots = cva({
   base: {
@@ -161,11 +161,18 @@ const dots = cva({
       height: "5px",
       borderRadius: "50%",
       background: "var(--md-sys-color-on-surface-variant)",
+      animation: "typingDot 1.2s ease-in-out infinite",
     },
-    "& span:nth-child(2)": { background: "var(--md-sys-color-outline)" },
-    "& span:nth-child(3)": {
-      background:
-        "color-mix(in srgb, var(--md-sys-color-outline) 55%, var(--md-sys-color-surface-container-high))",
+    "& span:nth-child(2)": { animationDelay: "0.15s" },
+    "& span:nth-child(3)": { animationDelay: "0.3s" },
+    // the mockup's three fixed shades, without motion
+    "@media (prefers-reduced-motion: reduce)": {
+      "& span": { animation: "none" },
+      "& span:nth-child(2)": { background: "var(--md-sys-color-outline)" },
+      "& span:nth-child(3)": {
+        background:
+          "color-mix(in srgb, var(--md-sys-color-outline) 55%, var(--md-sys-color-surface-container-high))",
+      },
     },
   },
 });
