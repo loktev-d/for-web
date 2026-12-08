@@ -5,7 +5,6 @@ import {
   useIsMuted,
   useIsSpeaking,
   useTrackRefContext,
-  VideoTrack,
 } from "solid-livekit-components";
 
 import { useLingui } from "@lingui/solid/macro";
@@ -25,6 +24,7 @@ import { useAvatarTint } from "@revolt/ui/components/utils/avatarTint";
 
 import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
 
+import { SharedVideoTrack } from "./SharedVideoTrack";
 import { useStreamStats } from "./streamStats";
 import { useStreamViewers } from "./streamViewers";
 
@@ -47,8 +47,6 @@ export function ParticipantTile(props: TileProps) {
   const participant = useEnsureParticipant();
   const track = useTrackRefContext();
   const user = useUser(participant.identity);
-
-  let videoRef: HTMLVideoElement | undefined;
 
   const [videoDims, setVideoDims] = createSignal<{
     height: number;
@@ -185,23 +183,21 @@ export function ParticipantTile(props: TileProps) {
             </AvatarOnly>
           }
         >
-          <VideoTrack
+          <SharedVideoTrack
             style={{
               "grid-area": "1/1",
-              "object-fit": "contain",
               width: "100%",
               height: "100%",
+              "min-height": 0,
               overflow: "hidden",
             }}
             trackRef={track as TrackReference}
-            manageSubscription={true}
-            ref={videoRef}
-            on:resize={() => {
+            onResize={(element) =>
               setVideoDims({
-                height: videoRef?.videoHeight || 0,
-                width: videoRef?.videoWidth || 0,
-              });
-            }}
+                height: element.videoHeight || 0,
+                width: element.videoWidth || 0,
+              })
+            }
           />
         </Show>
         <Show when={isScreenShare()}>
