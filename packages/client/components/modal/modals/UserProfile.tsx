@@ -9,6 +9,10 @@ import { useDevice } from "@revolt/common";
 import { Markdown } from "@revolt/markdown";
 import { Avatar, Dialog, DialogProps, Profile } from "@revolt/ui";
 import {
+  ActivityBlock,
+  userActivity,
+} from "@revolt/ui/components/features/profiles/Activity";
+import {
   ProfileHero,
   ProfileIconActions,
   ProfileMainActions,
@@ -195,7 +199,10 @@ function UserProfileDialog(
               </div>
             </Match>
             <Match when={true}>
-              <div class={grid}>
+              <div class={grid} data-activity={!!userActivity(props.user)}>
+                <Show when={userActivity(props.user)}>
+                  {(activity) => <ActivityBlock activity={activity()} full />}
+                </Show>
                 <Show when={query.data?.content}>
                   <ProfileSection title={t`About me`}>
                     <div class={bio}>
@@ -286,8 +293,13 @@ const grid = css({
   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   gap: "16px",
   alignItems: "start",
-  // an odd last section takes the whole row
-  "& > :last-child:nth-child(odd)": { gridColumn: "1 / -1" },
+  // an odd last section takes the whole row (zz: the activity is a whole
+  // row of its own, so with it the count is shifted by one)
+  "&[data-activity=false] > :last-child:nth-child(odd)": {
+    gridColumn: "1 / -1",
+  },
+  "&[data-activity=true] > :first-child, &[data-activity=true] > :last-child:nth-child(even)":
+    { gridColumn: "1 / -1" },
 });
 
 const bio = css({

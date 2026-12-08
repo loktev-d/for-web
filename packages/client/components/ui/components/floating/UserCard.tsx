@@ -8,6 +8,7 @@ import { useDevice } from "@revolt/common";
 import { useModals } from "@revolt/modal";
 
 import { Profile } from "../features";
+import { ActivityBlock, userActivity } from "../features/profiles/Activity";
 import {
   ProfileHero,
   ProfileIconActions,
@@ -74,6 +75,9 @@ export function UserCard(
           }
         />
         <div class={body}>
+          <Show when={userActivity(props.user)}>
+            {(activity) => <ActivityBlock activity={activity()} />}
+          </Show>
           <Show when={hasRoles()}>
             <div class={block}>
               <span class={sectionTitle}>

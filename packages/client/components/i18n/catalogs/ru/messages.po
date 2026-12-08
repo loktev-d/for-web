@@ -5444,3 +5444,30 @@ msgstr "Задать статус"
 
 msgid "Viewers: {0}"
 msgstr "Зрителей: {0}"
+
+msgid "Playing"
+msgstr "Играет"
+
+msgid "Playing <0>{0}</0>"
+msgstr "Играет в <0>{0}</0>"
+
+msgid "just started"
+msgstr "только начал"
+
+msgid "for {0} min"
+msgstr "уже {0} мин"
+
+msgid "for {0} h {1} min"
+msgstr "уже {0} ч {1} мин"
+
+msgid "{0} min"
+msgstr "{0} мин"
+
+msgid "{0} h {1} min"
+msgstr "{0} ч {1} мин"
+
+msgid "Now playing"
+msgstr "Сейчас играют"
+
+msgid "in voice"
+msgstr "в голосе"

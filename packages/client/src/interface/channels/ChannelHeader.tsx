@@ -29,6 +29,10 @@ import {
   Symbol,
   UserStatus,
 } from "@revolt/ui";
+import {
+  ActivityLine,
+  userActivity,
+} from "@revolt/ui/components/features/profiles/Activity";
 
 import { HeaderIcon } from "../common/CommonHeader";
 
@@ -448,6 +452,18 @@ function PhoneChannelHeader(props: Props) {
                 other="# members"
               />
             </span>
+          </Match>
+          <Match
+            when={
+              props.channel.type === "DirectMessage" &&
+              userActivity(props.channel.recipient)
+            }
+          >
+            {(activity) => (
+              <span class={phoneSub}>
+                <ActivityLine activity={activity()} />
+              </span>
+            )}
           </Match>
           <Match when={props.channel.type === "DirectMessage" && status()}>
             <span class={phoneSub}>

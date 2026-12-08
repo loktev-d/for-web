@@ -12,6 +12,10 @@ import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { Avatar, Header, Symbol } from "@revolt/ui";
 import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
+import {
+  ActivityLine,
+  userActivity,
+} from "@revolt/ui/components/features/profiles/Activity";
 
 import { HeaderIcon } from "./common/CommonHeader";
 
@@ -373,7 +377,14 @@ function FriendRow(props: { user: User; voice?: Channel }) {
       />
       <div class={rowText}>
         <span class={rowName}>{props.user.displayName}</span>
-        <span class={rowSub}>{status()}</span>
+        <span class={rowSub}>
+          <Show
+            when={!props.voice && userActivity(props.user)}
+            fallback={status()}
+          >
+            {(activity) => <ActivityLine activity={activity()} />}
+          </Show>
+        </span>
       </div>
       <button
         type="button"

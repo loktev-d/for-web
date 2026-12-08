@@ -14,6 +14,10 @@ import { TextWithEmoji } from "@revolt/markdown";
 import { userInformation } from "@revolt/markdown/users";
 import { Deferred, Symbol, Tooltip, Username } from "@revolt/ui";
 import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
+import {
+  ActivityLine,
+  userActivity,
+} from "@revolt/ui/components/features/profiles/Activity";
 
 interface Props {
   /**
@@ -368,7 +372,14 @@ function Member(props: {
             </Tooltip>
           </Show>
         </span>
-        <Show when={online() && status()}>
+        <Show when={userActivity(target())}>
+          {(activity) => (
+            <span class={rowSub}>
+              <ActivityLine activity={activity()} />
+            </span>
+          )}
+        </Show>
+        <Show when={!userActivity(target()) && online() && status()}>
           <Tooltip
             content={() => <TextWithEmoji content={status()!} />}
             placement="top-start"

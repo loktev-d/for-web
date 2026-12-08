@@ -21,6 +21,10 @@ import { useModals } from "@revolt/modal";
 import { useLocation, useNavigate } from "@revolt/routing";
 import { Avatar } from "@revolt/ui";
 import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
+import {
+  ActivityLine,
+  userActivity,
+} from "@revolt/ui/components/features/profiles/Activity";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { SidebarPanel } from "./SidebarPanel";
@@ -348,6 +352,9 @@ function Entry(
                 one="# member"
                 other="# members"
               />
+            </Match>
+            <Match when={userActivity(local.channel.recipient)}>
+              {(activity) => <ActivityLine activity={activity()} />}
             </Match>
             <Match when={status()}>
               <TextWithEmoji content={status()!} />

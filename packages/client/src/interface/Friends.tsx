@@ -13,6 +13,14 @@ import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { Avatar, Header } from "@revolt/ui";
 import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
+import {
+  ActivityElapsed,
+  ActivityImage,
+  ActivityLine,
+  UserActivity,
+  activityLines,
+  userActivity,
+} from "@revolt/ui/components/features/profiles/Activity";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 /**
@@ -294,8 +302,19 @@ function FriendRow(props: { user: User }) {
       />
       <div class={rowText}>
         <span class={rowName}>{props.user.displayName}</span>
-        <Show when={status()}>
-          <span class={rowSub}>{status()}</span>
+        <Show
+          when={userActivity(props.user)}
+          fallback={
+            <Show when={status()}>
+              <span class={rowSub}>{status()}</span>
+            </Show>
+          }
+        >
+          {(activity) => (
+            <span class={rowSub}>
+              <ActivityLine activity={activity()} />
+            </span>
+          )}
         </Show>
       </div>
       <Show when={props.user.relationship === "Friend"}>
@@ -329,13 +348,17 @@ function FriendRow(props: { user: User }) {
 }
 
 /**
- * Right column: every voice channel with people in it, with "Join"
- *
- * The mockup shows "Now playing" (games); there is no game activity on the
- * server yet, so this shows who sits in which voice channel and who streams
+ * Right column: "Now playing" as in the mockup (who plays what and in which
+ * voice channel), then every voice channel with people in it, with "Join"
  */
 function VoiceNow() {
   const client = useClient();
+
+  const players = createMemo(() =>
+    client()
+      .users.filter((user) => !user.self && !!userActivity(user))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+  );
 
   const rooms = createMemo(() =>
     client()
@@ -347,7 +370,15 @@ function VoiceNow() {
 
   return (
     <aside class={aside}>
-      <h2 class={asideTitle}>
+      <Show when={players().length}>
+        <h2 class={asideTitle}>
+          <Trans>Now playing</Trans>
+        </h2>
+        <For each={players()}>
+          {(user) => <Player user={user} activity={userActivity(user)!} />}
+        </For>
+      </Show>
+      <h2 class={asideTitle} data-second={players().length > 0}>
         <Trans>In voice now</Trans>
       </h2>
       <For
@@ -361,6 +392,104 @@ function VoiceNow() {
         {(channel) => <VoiceRoom channel={channel} />}
       </For>
     </aside>
+  );
+}
+
+/**
+ * One player: who and how long, the game, the voice channel they sit in.
+ * Without Rich Presence lines and voice it is the short mockup card
+ * (picture, game, "name · 37 min")
+ */
+function Player(props: { user: User; activity: UserActivity }) {
+  const client = useClient();
+  const navigate = useNavigate();
+  const voice = useVoice();
+  const { openModal } = useModals();
+
+  const voiceRoom = () =>
+    client().channels.find(
+      (channel) =>
+        channel.isVoice && channel.voiceParticipants.has(props.user.id),
+    );
+  const lines = () => activityLines(props.activity);
+  const short = () => !lines() && !voiceRoom();
+  const open = () => openModal({ type: "user_profile", user: props.user });
+
+  return (
+    <div class={room}>
+      <Show when={!short()}>
+        <button type="button" class={person} data-link onClick={open}>
+          <Avatar
+            size={32}
+            src={props.user.animatedAvatarURL}
+            fallback={props.user.displayName}
+          />
+          <span class={playerName}>
+            <span class={rowName}>{props.user.displayName}</span>
+            <span class={playTime}>
+              <ActivityElapsed startedAt={props.activity.started_at} bare />
+            </span>
+          </span>
+        </button>
+      </Show>
+      <div
+        class={game}
+        role={short() ? "button" : undefined}
+        onClick={() => short() && open()}
+      >
+        <ActivityImage
+          activity={props.activity}
+          size={52}
+          background="var(--md-sys-color-surface-container-high)"
+        />
+        <span class={playerName}>
+          <span class={rowName}>{props.activity.name}</span>
+          <span class={rowSub}>
+            <Show when={short()} fallback={lines()}>
+              {props.user.displayName}
+              <Show when={props.activity.started_at}>
+                {" · "}
+                <ActivityElapsed startedAt={props.activity.started_at} bare />
+              </Show>
+            </Show>
+          </span>
+        </span>
+      </div>
+      <Show when={voiceRoom()}>
+        {(channel) => (
+          <div class={roomBar}>
+            <Symbol size={15} color="var(--brand-presence-online)">
+              volume_up
+            </Symbol>
+            <span class={roomName}>
+              <span class={rowSub}>
+                <Trans>in voice</Trans>{" "}
+              </span>
+              {channel().name ?? channel().recipient?.displayName}
+            </span>
+            <Show
+              when={voice.channel()?.id !== channel().id}
+              fallback={
+                <span class={joined}>
+                  <Trans>You're here</Trans>
+                </span>
+              }
+            >
+              <button
+                type="button"
+                class={joinLink}
+                onClick={() => {
+                  navigate(channel().path);
+                  voice.connect(channel());
+                }}
+              >
+                <Trans>Join voice</Trans>
+              </button>
+            </Show>
+          </div>
+        )}
+      </Show>
+    </div>
   );
 }
 
@@ -659,6 +788,7 @@ const aside = css({
 
 const asideTitle = css({
   margin: 0,
+  "&[data-second=true]": { marginTop: "12px" },
   color: "var(--md-sys-color-on-surface)",
   fontSize: "16px",
   fontWeight: 600,
@@ -685,6 +815,41 @@ const person = css({
   alignItems: "center",
   gap: "10px",
   minWidth: 0,
+  "&[data-link]": {
+    padding: 0,
+    border: 0,
+    textAlign: "start",
+    cursor: "pointer",
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    color: "inherit",
+    background: "transparent",
+  },
+});
+
+const playerName = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "2px",
+  minWidth: 0,
+  "& > span": {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
+
+const playTime = css({
+  fontSize: "12px",
+  color: "var(--md-sys-color-tertiary)",
+});
+
+const game = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  minWidth: 0,
+  "&[role=button]": { cursor: "pointer" },
 });
 
 const live = css({

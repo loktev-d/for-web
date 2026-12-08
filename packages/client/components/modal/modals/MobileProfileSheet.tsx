@@ -15,6 +15,10 @@ import { useVoice } from "@revolt/rtc";
 import { Avatar, DialogProps, Profile } from "@revolt/ui";
 import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
 import {
+  ActivityBlock,
+  userActivity,
+} from "@revolt/ui/components/features/profiles/Activity";
+import {
   ProfileRoleChips,
   useMutuals,
   useShortDate,
@@ -27,8 +31,6 @@ import { useModals } from "..";
  * zz: profile as a bottom sheet on phones (MobileProfile mockup): banner
  * with a grabber, 84px avatar, name block, three big action tiles, then
  * about / mutuals / roles
- *
- * The mockup's "playing" card is left out: the server does not report it.
  */
 export function MobileProfileSheet(
   props: DialogProps & { user: User; member?: ServerMember },
@@ -339,6 +341,10 @@ export function MobileProfileSheet(
                     )}
                   </For>
                 </div>
+
+                <Show when={userActivity(props.user)}>
+                  {(activity) => <ActivityBlock activity={activity()} mobile />}
+                </Show>
 
                 <Show when={query.data?.content}>
                   <section class={card}>
