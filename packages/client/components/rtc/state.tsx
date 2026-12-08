@@ -335,6 +335,37 @@ export class Voice {
     // longer the current one, so it can't stay connected in the background.
     const isCurrent = () => this.room() === room;
 
+    // zz: viewer count. Tell the call whose screen share we receive (a tile
+    // subscribes to a stream only while it is on screen); our API fork
+    // turns it into the participant attribute `zz.watching` all clients see
+    let watchingSent = "";
+    let watchingTimer: ReturnType<typeof setTimeout> | undefined;
+    const reportWatching = () => {
+      clearTimeout(watchingTimer);
+      watchingTimer = setTimeout(() => {
+        if (!isCurrent() || room.state !== "connected") return;
+        const streams = [...room.remoteParticipants.values()]
+          .filter(
+            (p) =>
+              p.getTrackPublication(Track.Source.ScreenShare)?.isSubscribed,
+          )
+          .map((p) => p.identity)
+          .sort();
+        const key = streams.join(",");
+        if (key === watchingSent) return;
+        watchingSent = key;
+        channel.setWatchingStreams(streams).catch(() => {
+          // try again on the next change
+          watchingSent = "\0";
+        });
+      }, 500);
+    };
+    const onScreenShare = (_: unknown, pub: { source: Track.Source }) => {
+      if (pub.source === Track.Source.ScreenShare) reportWatching();
+    };
+    room.addListener("trackSubscribed", onScreenShare);
+    room.addListener("trackUnsubscribed", onScreenShare);
+
     // Gather latency
     const selected = await Promise.any(
       this.config.features.livekit.nodes.map(async (node) => {

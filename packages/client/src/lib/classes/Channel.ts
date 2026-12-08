@@ -837,6 +837,18 @@ export class Channel {
   }
 
   /**
+   * zz: tell the call whose screen share we watch (user ids), for the
+   * viewer count; our API fork sets the participant attribute `zz.watching`
+   * @requires our server (PUT /channels/:id/zz_watching)
+   */
+  async setWatchingStreams(streams: string[]) {
+    await this.#collection.client.api.put(
+      `/channels/${this.id}/zz_watching` as never,
+      { streams } as never,
+    );
+  }
+
+  /**
    * Join a call
    * @param node Target node
    * @param forceDisconnect Whether to disconnect existing call

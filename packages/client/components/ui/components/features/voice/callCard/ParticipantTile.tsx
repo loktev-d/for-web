@@ -26,6 +26,7 @@ import { useAvatarTint } from "@revolt/ui/components/utils/avatarTint";
 import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
 
 import { useStreamStats } from "./streamStats";
+import { useStreamViewers } from "./streamViewers";
 
 type TileProps = {
   focus?: boolean;
@@ -93,6 +94,7 @@ export function ParticipantTile(props: TileProps) {
   // LIVE and a bar with who streams, the stream volume and full screen
   const stage = () => !!props.focus && isScreenShare() && !props.phone;
   const stats = useStreamStats(() => track.publication, stage);
+  const viewers = useStreamViewers(voice.room, () => participant.identity);
 
   const streamMuted = () =>
     state.voice.getScreenShareMuted(participant.identity);
@@ -207,6 +209,15 @@ export function ParticipantTile(props: TileProps) {
             <LiveBadge>LIVE</LiveBadge>
             <Show when={stage() && stats()}>
               <span class={chip}>{stats()}</span>
+            </Show>
+            <Show when={stage()}>
+              <span
+                class={chip + " " + viewerChip}
+                aria-label={t`Viewers: ${viewers()}`}
+              >
+                <Symbol size={13}>visibility</Symbol>
+                {viewers()}
+              </span>
             </Show>
           </div>
         </Show>
@@ -579,6 +590,13 @@ const chip = css({
   whiteSpace: "nowrap",
   color: "#ecedef",
   background: "rgba(11, 12, 14, 0.72)",
+});
+
+/** Call mockup: eye icon and the number, gap 5 */
+const viewerChip = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "5px",
 });
 
 /**

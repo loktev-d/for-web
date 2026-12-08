@@ -5441,3 +5441,6 @@ msgstr "Статус и аккаунт"
 
 msgid "Set a status"
 msgstr "Задать статус"
+
+msgid "Viewers: {0}"
+msgstr "Зрителей: {0}"
