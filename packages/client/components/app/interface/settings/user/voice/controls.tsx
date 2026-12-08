@@ -547,6 +547,42 @@ export function ChoiceGroup<T extends string>(props: {
   );
 }
 
+/**
+ * Segmented choice of a few short options, one line (GameOverlaySettings
+ * mockup): 30px buttons in a 2px-padded well, the current one amber
+ */
+export function Segmented<T extends string>(props: {
+  value: T;
+  options: { value: T; title: JSX.Element }[];
+  onChange: (value: T) => void;
+  label?: string;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={props.label}
+      class={segmented}
+      style={{
+        "grid-template-columns": `repeat(${props.options.length}, minmax(0, 1fr))`,
+      }}
+    >
+      <For each={props.options}>
+        {(option) => (
+          <button
+            type="button"
+            role="radio"
+            class={segment}
+            aria-checked={option.value === props.value}
+            onClick={() => props.onChange(option.value)}
+          >
+            {option.title}
+          </button>
+        )}
+      </For>
+    </div>
+  );
+}
+
 /** colour dots, 28px with the selection ring (ServerSettings mockup) */
 export function SwatchRow(props: {
   value?: string;
@@ -812,6 +848,38 @@ const choice = css({
       background: "#2a2416",
     },
   },
+});
+
+const segmented = css({
+  display: "grid",
+  gap: "2px",
+  padding: "2px",
+  borderRadius: "8px",
+  background: "var(--md-sys-color-surface-container-lowest)",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+});
+
+const segment = css({
+  height: "30px",
+  minWidth: 0,
+  border: 0,
+  borderRadius: "6px",
+  background: "transparent",
+  color: "var(--md-sys-color-on-surface-variant)",
+  fontFamily: "inherit",
+  fontSize: "12px",
+  fontWeight: 500,
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  cursor: "pointer",
+  "&:hover": { color: "var(--md-sys-color-on-surface)" },
+  "&[aria-checked=true]": {
+    background: "#2a2416",
+    color: "var(--md-sys-color-primary)",
+    fontWeight: 600,
+  },
+  _phone: { height: "36px", fontSize: "14px" },
 });
 
 const choiceTitle = css({

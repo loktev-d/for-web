@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/solid/macro";
 import { RoomEvent, Track } from "livekit-client";
 
 import { useClient } from "@revolt/client";
+import { useModals } from "@revolt/modal";
 import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 
@@ -13,6 +14,7 @@ import { useState } from "@revolt/state";
  */
 export interface OverlayState {
   channel: string;
+  server?: string;
   members: {
     id: string;
     name: string;
@@ -21,6 +23,7 @@ export interface OverlayState {
     muted?: boolean;
     deafened?: boolean;
     streaming?: boolean;
+    self?: boolean;
   }[];
   muted: boolean;
   deafened: boolean;
@@ -51,6 +54,7 @@ export function useOverlayReporter() {
   const voice = useVoice();
   const client = useClient();
   const state = useState();
+  const { openModal } = useModals();
 
   // bumped by LiveKit events, which are not reactive
   const [tick, setTick] = createSignal(0);
@@ -85,13 +89,34 @@ export function useOverlayReporter() {
 
       next = {
         channel: channel.name ?? "",
+        server: server?.name,
         muted: !voice.microphone(),
         deafened: voice.deafen(),
         labels: {
-          mute: t`Mute`,
-          deafen: t`Deafen`,
+          mute: t`Turn off microphone`,
+          unmute: t`Unmute`,
+          deafen: t`Turn off sound`,
+          undeafen: t`Undeafen`,
           leave: t`Disconnect`,
-          hint: t({ message: "Shift+` or Esc: back to the game" }),
+          settings: t`Overlay settings`,
+          you: t`you`,
+          or: t`or`,
+          back: t`to get back to the game`,
+          mutedSelf: t`Your microphone is off`,
+          deafenedSelf: t`Your sound is off`,
+          look: t`Overlay look`,
+          people: t`Members`,
+          peopleAll: t`Everyone`,
+          peopleSpeaking: t`Only talking`,
+          names: t`Names`,
+          namesAlways: t`Always`,
+          namesSpeaking: t`When talking`,
+          namesNever: t`Never`,
+          avatars: t`Avatars`,
+          sizeLarge: t`Large`,
+          sizeSmall: t`Small`,
+          opacity: t`Opacity`,
+          allSettings: t`All overlay settings`,
         },
         members: participants.map((participant) => {
           const id = participant.identity;
@@ -122,6 +147,7 @@ export function useOverlayReporter() {
             streaming:
               !!participant.getTrackPublication(Track.Source.ScreenShare) ||
               !!voiceState?.isScreensharing(),
+            self: local,
           };
         }),
       };
@@ -139,5 +165,11 @@ export function useOverlayReporter() {
     if (action === "mute") void voice.toggleMute();
     else if (action === "deafen") void voice.toggleDeafen();
     else if (action === "leave") voice.disconnect();
+    else if (action === "settings")
+      openModal({
+        type: "settings",
+        config: "user",
+        context: { page: "overlay" },
+      });
   });
 }

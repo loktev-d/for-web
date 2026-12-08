@@ -22,6 +22,7 @@ import { Feedback } from "./user/Feedback";
 import { LanguageSettings } from "./user/Language";
 import Native from "./user/Native";
 import Notifications from "./user/notifications/Notifications";
+import OverlaySettings from "./user/Overlay";
 import { EditProfile } from "./user/profile";
 import { Sessions } from "./user/Sessions";
 import { EditSubscription } from "./user/subscriptions";
@@ -81,6 +82,8 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         return <Native />;
       case "voice":
         return <VoiceSettings />;
+      case "overlay":
+        return <OverlaySettings />;
       case "notifications":
         return <Notifications isDesktop={!!window.native} />;
       default:
@@ -205,6 +208,13 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               ) : (
                 <Trans>Voice</Trans>
               ),
+            },
+            // zz: Stoyak 0.3.0 and newer
+            {
+              id: "overlay",
+              hidden: !window.native?.overlay,
+              icon: null,
+              title: <Trans>Overlay</Trans>,
             },
             {
               id: "notifications",

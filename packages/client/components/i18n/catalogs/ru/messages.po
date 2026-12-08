@@ -4669,7 +4669,6 @@ msgstr "1080p · 60 к/с"
 msgid "Sharp text · 5 fps"
 msgstr "Чёткий текст · 5 к/с"
 
-
 #. zz: Stoyak stream settings
 #: components/modal/modals/ScreenShareSettings.tsx
 msgid "Stream settings"
@@ -4682,7 +4681,6 @@ msgstr "Запомнить и больше не спрашивать"
 #: components/modal/modals/ScreenShareSettings.tsx
 msgid "This browser can't share sound from this source"
 msgstr "Браузер не может передать звук этого источника"
-
 
 #. zz: Stoyak stream dialogs
 #: components/modal/modals/streamControls.tsx
@@ -4728,7 +4726,6 @@ msgstr "Видео в H.264, обычно кодирует видеокарта"
 #: components/modal/modals/streamControls.tsx
 msgid "Sound of what you share"
 msgstr "Звук того, что показываешь"
-
 
 #: components/ui/components/features/profiles/StoyakProfile.tsx
 msgid "Send a message"
@@ -5499,32 +5496,110 @@ msgstr "Скрыта"
 msgid "Show {name} again"
 msgstr "Снова показывать {name}"
 
-msgid "Shift+` or Esc: back to the game"
-msgstr "Shift+` или Esc — назад в игру"
-
 msgid "Overlay"
 msgstr "Оверлей"
 
 msgid "Overlay in games"
 msgstr "Оверлей в играх"
 
-msgid "Who is in the call and who is talking, over the game. Works in borderless window mode and in most fullscreen games; nothing is injected into the game. Shift+` to move it or to mute."
-msgstr "Кто в звонке и кто говорит — поверх игры. Работает в режиме «оконный без рамки» и в большинстве полноэкранных игр, в саму игру ничего не внедряется. Shift+` — передвинуть или выключить микрофон."
-
-msgid "Only who is talking"
-msgstr "Только говорящих"
-
-msgid "Hide the others until they speak."
-msgstr "Остальные появятся, когда заговорят."
-
 msgid "Without a game too"
 msgstr "И без игры"
 
-msgid "Show it in every call, for games Stoyak does not recognise."
-msgstr "Показывать в любом звонке — для игр, которые Stoyak не узнаёт."
+msgid "Who is in the call and who is talking, over the game. Nothing is injected into the game."
+msgstr "Кто в звонке и кто говорит — поверх игры. В игру ничего не внедряется."
 
-msgid "Overlay position"
-msgstr "Положение оверлея"
+msgid "Show it in every call, for games Stoyak does not recognise"
+msgstr "Показывать в любом звонке — для игр, которые Stoyak не узнаёт"
 
-msgid "Moved with Shift+`"
-msgstr "Передвинут через Shift+`"
+msgid "Look"
+msgstr "Вид"
+
+msgid "Only talking"
+msgstr "Только говорящие"
+
+msgid "Names"
+msgstr "Ники"
+
+msgid "Always"
+msgstr "Всегда"
+
+msgid "When talking"
+msgstr "У говорящих"
+
+msgid "Never"
+msgstr "Никогда"
+
+msgid "Avatar size"
+msgstr "Размер аватарок"
+
+msgid "Large"
+msgstr "Крупные"
+
+msgid "Small"
+msgstr "Мелкие"
+
+msgid "Opacity"
+msgstr "Прозрачность"
+
+msgid "Controls"
+msgstr "Управление"
+
+msgid "Overlay hotkey"
+msgstr "Клавиша управления"
+
+msgid "Makes the overlay clickable: move it, mute, deafen"
+msgstr "Делает оверлей кликабельным: передвинуть, микрофон, звук"
+
+msgid "Press the keys…"
+msgstr "Нажми сочетание…"
+
+msgid "Position"
+msgstr "Положение"
+
+msgid "Moved by hand"
+msgstr "Передвинут вручную"
+
+msgid "Left edge, a third of the way down"
+msgstr "У левого края, на трети высоты"
+
+msgid "Friend"
+msgstr "Друг"
+
+msgid "Another friend"
+msgstr "Ещё друг"
+
+msgid "General"
+msgstr "Общий"
+
+msgid "Turn off microphone"
+msgstr "Выключить микрофон"
+
+msgid "Turn off sound"
+msgstr "Выключить звук"
+
+msgid "Overlay settings"
+msgstr "Настройки оверлея"
+
+msgid "you"
+msgstr "ты"
+
+msgid "or"
+msgstr "или"
+
+msgid "to get back to the game"
+msgstr "— назад в игру"
+
+msgid "Your microphone is off"
+msgstr "Твой микрофон выключен"
+
+msgid "Your sound is off"
+msgstr "Твой звук выключен"
+
+msgid "Overlay look"
+msgstr "Вид оверлея"
+
+msgid "Avatars"
+msgstr "Аватарки"
+
+msgid "All overlay settings"
+msgstr "Все настройки оверлея"
