@@ -51,6 +51,19 @@ const SCREEN_SHARE_1080P60 = {
   encoding: { maxBitrate: 6_000_000, maxFramerate: 60 },
 };
 
+/**
+ * zz: 1440p ("2K") for those whose uplink and GPU allow it; H.264 at
+ * 8 Mbps (30 fps) and 12 Mbps (60 fps)
+ */
+const SCREEN_SHARE_1440P30 = {
+  resolution: { width: 2560, height: 1440, frameRate: 30 },
+  encoding: { maxBitrate: 8_000_000, maxFramerate: 30 },
+};
+const SCREEN_SHARE_1440P60 = {
+  resolution: { width: 2560, height: 1440, frameRate: 60 },
+  encoding: { maxBitrate: 12_000_000, maxFramerate: 60 },
+};
+
 type State =
   | "READY"
   | "DISCONNECTED"
@@ -272,6 +285,8 @@ export class Voice {
 
     room.addListener("connected", () => {
       this.#setState("CONNECTED");
+      // zz: joining resets is_receiving on the server
+      if (this.#settings.deafen) channel.setDeafened(true).catch(() => {});
       if (this.speakingPermission)
         room.localParticipant
           .setMicrophoneEnabled(this.#settings.micOn)
@@ -434,6 +449,10 @@ export class Voice {
       );
 
       this.#settings.deafen = !this.#settings.deafen;
+      // zz: let everyone see the headphones icon (our API fork)
+      this.channel()
+        ?.setDeafened(this.#settings.deafen)
+        .catch(() => {});
       if (fromMute) {
         this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
       }
@@ -540,6 +559,26 @@ export class Voice {
         encoding: SCREEN_SHARE_1080P60.encoding,
       };
       // zz: no "source 5 fps" text mode, nobody streams documents here
+    }
+
+    if (
+      (limit[0] === 0 || limit[0] >= 2560) &&
+      (limit[1] === 0 || limit[1] >= 1440)
+    ) {
+      qualities.ultra = {
+        name: "ultra",
+        resolution: SCREEN_SHARE_1440P30.resolution,
+        fullName: `1440p 30FPS`,
+        contentHint: "motion",
+        encoding: SCREEN_SHARE_1440P30.encoding,
+      };
+      qualities.ultra60 = {
+        name: "ultra60",
+        resolution: SCREEN_SHARE_1440P60.resolution,
+        fullName: `1440p 60FPS`,
+        contentHint: "motion",
+        encoding: SCREEN_SHARE_1440P60.encoding,
+      };
     }
 
     return qualities;

@@ -15,9 +15,16 @@ const NoiseSuppresionStates: NoiseSuppresionState[] = [
 
 /**
  * Possible screen share qualities: low is 720p@30fps, low60 720p@60fps,
- * high 1080p@30fps and high60 1080p@60fps (games).
+ * high 1080p@30fps, high60 1080p@60fps (games), ultra 1440p@30fps and
+ * ultra60 1440p@60fps (zz: needs video_resolution >= 2560x1440 on the server).
  */
-export type ScreenShareQualityName = "low" | "low60" | "high" | "high60";
+export type ScreenShareQualityName =
+  | "low"
+  | "low60"
+  | "high"
+  | "high60"
+  | "ultra"
+  | "ultra60";
 
 /**
  * Array of available screen share quality names.
@@ -27,6 +34,8 @@ export const ScreenShareQualityNames: ScreenShareQualityName[] = [
   "low60",
   "high",
   "high60",
+  "ultra",
+  "ultra60",
 ];
 
 export interface TypeVoice {

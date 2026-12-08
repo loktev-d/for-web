@@ -24,7 +24,8 @@ export function VoiceStatefulUserIcons(props: {
 
   return (
     <>
-      <Show when={isMuted()}>
+      {/* zz: with call audio off the headphones say it all */}
+      <Show when={isMuted() && !props.deafened}>
         <Symbol
           size={16}
           color="var(--md-sys-color-error)"
@@ -42,7 +43,9 @@ export function VoiceStatefulUserIcons(props: {
         </Symbol>
       </Show>
       <Show when={props.deafened}>
-        <Symbol size={16}>headset_off</Symbol>
+        <Symbol size={16} color="var(--md-sys-color-error)">
+          headset_off
+        </Symbol>
       </Show>
       <Show when={props.camera}>
         <Symbol size={16}>camera_video</Symbol>

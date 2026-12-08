@@ -19,6 +19,8 @@ const PRESETS: Partial<Record<ScreenShareQualityName, [number, number]>> = {
   low60: [720, 60],
   high: [1080, 30],
   high60: [1080, 60],
+  ultra: [1440, 30],
+  ultra60: [1440, 60],
 };
 
 /**

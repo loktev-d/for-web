@@ -8,14 +8,14 @@ import {
 } from "solid-livekit-components";
 
 import { Channel, VoiceParticipant } from "@stoat/lib";
-import { Track } from "livekit-client";
+import { Track, isLocalParticipant } from "livekit-client";
 import { cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
 import { useDevice } from "@revolt/common";
 import { useUser } from "@revolt/markdown/users";
-import { InRoom } from "@revolt/rtc";
+import { InRoom, useVoice } from "@revolt/rtc";
 
 import { Avatar, Ripple, typography } from "../../design";
 import { Row } from "../../layout";
@@ -89,14 +89,24 @@ function ParticipantLive() {
     source: Track.Source.ScreenShare,
   });
 
+  // zz: LiveKit cannot tell who turned call audio off; our API fork keeps
+  // it in the voice state (is_receiving), our own comes straight from here
+  const voice = useVoice();
+  const voiceState = () =>
+    voice.channel()?.voiceParticipants.get(participant.identity);
+  const deafened = () =>
+    isLocalParticipant(participant)
+      ? voice.deafen()
+      : voiceState()?.isReceiving() === false;
+
   return (
     <CommonUser
       userId={participant.identity}
       speaking={isSpeaking()}
       muted={isMuted()}
-      deafened={false}
+      deafened={deafened()}
       camera={!cameraOff()}
-      screenshare={!screenOff()}
+      screenshare={!screenOff() || !!voiceState()?.isScreensharing()}
       isLive
     />
   );

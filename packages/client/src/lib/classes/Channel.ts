@@ -837,29 +837,42 @@ export class Channel {
   }
 
   /**
-   * zz: tell the call whose screen share we watch (user ids), for the
-   * viewer count; our API fork sets the participant attribute `zz.watching`
-   * @requires our server (PUT /channels/:id/zz_watching)
+   * zz: PUT to a route of our API fork. stoat-api only sends body fields of
+   * routes it knows, so these go out as plain fetch with the same base URL
+   * and session
    */
-  async setWatchingStreams(streams: string[]) {
-    // stoat-api only sends body fields of routes it knows, so a route of
-    // our own goes out as plain fetch with the same base URL and session
+  async #zzPut(route: string, body: unknown) {
     const api = this.#collection.client.api as unknown as {
       baseURL: string;
       config: { headers?: Record<string, string> };
     };
     const response = await fetch(
-      `${api.baseURL}/channels/${this.id}/zz_watching`,
+      `${api.baseURL}/channels/${this.id}/${route}`,
       {
         method: "PUT",
-        headers: {
-          ...api.config.headers,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ streams }),
+        headers: { ...api.config.headers, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
       },
     );
-    if (!response.ok) throw new Error(`zz_watching: ${response.status}`);
+    if (!response.ok) throw new Error(`${route}: ${response.status}`);
+  }
+
+  /**
+   * zz: tell the call whose screen share we watch (user ids), for the
+   * viewer count; our API fork sets the participant attribute `zz.watching`
+   * @requires our server (PUT /channels/:id/zz_watching)
+   */
+  async setWatchingStreams(streams: string[]) {
+    await this.#zzPut("zz_watching", { streams });
+  }
+
+  /**
+   * zz: tell everyone we turned call audio off (voice state is_receiving,
+   * which upstream never updates)
+   * @requires our server (PUT /channels/:id/zz_deafened)
+   */
+  async setDeafened(deafened: boolean) {
+    await this.#zzPut("zz_deafened", { deafened });
   }
 
   /**
