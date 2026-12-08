@@ -5471,3 +5471,30 @@ msgstr "Сейчас играют"
 
 msgid "in voice"
 msgstr "в голосе"
+
+msgid "Activity"
+msgstr "Активность"
+
+msgid "Show what I play"
+msgstr "Показывать, во что я играю"
+
+msgid "Friends see the game in your profile and next to your name. Stoyak finds games in the process list and takes Rich Presence from games that support Discord."
+msgstr "Друзья увидят игру в профиле и рядом с ником. Stoyak находит игры среди запущенных процессов и берёт Rich Presence у игр, которые поддерживают Discord."
+
+msgid "Details from the game"
+msgstr "Подробности из игры"
+
+msgid "Map, mode, party and pictures, if the game sends them."
+msgstr "Карта, режим, группа и картинки, если игра их присылает."
+
+msgid "Playing now"
+msgstr "Запущена сейчас"
+
+msgid "Don't show"
+msgstr "Не показывать"
+
+msgid "Hidden"
+msgstr "Скрыта"
+
+msgid "Show {name} again"
+msgstr "Снова показывать {name}"

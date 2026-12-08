@@ -16,6 +16,7 @@ import { ChannelContextMenu, ServerContextMenu } from "@revolt/app";
 import { MessageCache } from "@revolt/app/interface/channels/text/MessageCache";
 import { Titlebar } from "@revolt/app/interface/desktop/Titlebar";
 import { useClient, useClientLifecycle } from "@revolt/client";
+import { useActivityReporter } from "@revolt/client/activity";
 import { State } from "@revolt/client/Controller";
 import { NotificationsWorker } from "@revolt/client/NotificationsWorker";
 import { useModals } from "@revolt/modal";
@@ -41,6 +42,8 @@ import { pendingUpdate } from "./serviceWorkerInterface";
 const Interface = (props: { children: JSX.Element }) => {
   const state = useState();
   const client = useClient();
+  // zz: tell our server what Stoyak says we are playing
+  useActivityReporter(client);
   const snackbar = useSnackbar();
 
   const { t } = useLingui();

@@ -1,9 +1,14 @@
-import { createSignal, JSX, onMount, Show } from "solid-js";
+import { createSignal, For, JSX, onMount, Show } from "solid-js";
 
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
+
+import { nativeActivity } from "@revolt/client/activity";
+import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import {
+  ActionButton,
   Hint,
+  ListRow,
   SettingsPage,
   SettingsSection,
   SwitchRow,
@@ -17,6 +22,10 @@ declare type DesktopConfig = {
   spellchecker: boolean;
   hardwareAcceleration: boolean;
   discordRpc: boolean;
+  /** zz: since Stoyak 0.2.0 */
+  activity?: boolean;
+  activityDetails?: boolean;
+  activityHidden?: string[];
   windowState: {
     isMaximised: boolean;
   };
@@ -46,6 +55,20 @@ declare global {
       ): void;
       screenPickerCallback(idx: number, audio: boolean): void;
       isWayland?(): Promise<boolean>;
+      /** zz: since Stoyak 0.2.0 */
+      activity?: {
+        get(): Promise<
+          | import("@revolt/ui/components/features/profiles/Activity").UserActivity
+          | null
+        >;
+        onChange(
+          callback: (
+            activity:
+              | import("@revolt/ui/components/features/profiles/Activity").UserActivity
+              | null,
+          ) => void,
+        ): void;
+      };
     };
 
     desktopConfig: {
@@ -63,6 +86,7 @@ declare global {
  * Desktop Configuration Page
  */
 export default function Native() {
+  const { t } = useLingui();
   const [autostart, setAutostart] = createSignal(false);
   // Type assertion is here because we can be certain the desktop config is
   // defined by time the user gets to the settings page.
@@ -89,17 +113,18 @@ export default function Native() {
     startMinimisedToTray: () =>
       set({ startMinimisedToTray: !config().startMinimisedToTray }),
     customFrame: () => set({ customFrame: !config().customFrame }),
-    discordRpc: () => set({ discordRpc: !config().discordRpc }),
+    activity: () => set({ activity: !config().activity }),
+    activityDetails: () => set({ activityDetails: !config().activityDetails }),
     spellchecker: () => set({ spellchecker: !config().spellchecker }),
     hardwareAcceleration: () =>
       set({ hardwareAcceleration: !config().hardwareAcceleration }),
   };
 
-  function ConfigSwitch<K extends keyof Omit<DesktopConfig, "windowState">>(
-    key: K,
-    title: JSX.Element,
-    description: JSX.Element,
-  ) {
+  const hidden = () => config().activityHidden ?? [];
+
+  function ConfigSwitch<
+    K extends keyof Omit<DesktopConfig, "windowState" | "activityHidden">,
+  >(key: K, title: JSX.Element, description: JSX.Element) {
     return (
       <SwitchRow
         title={title}
@@ -143,12 +168,75 @@ export default function Native() {
         )}
       </SettingsSection>
 
+      {/* zz: game activity, Stoyak 0.2.0 and newer */}
+      <Show when={config().activity !== undefined}>
+        <SettingsSection list title={<Trans>Activity</Trans>}>
+          {ConfigSwitch(
+            "activity",
+            <Trans>Show what I play</Trans>,
+            <Trans>
+              Friends see the game in your profile and next to your name. Stoyak
+              finds games in the process list and takes Rich Presence from games
+              that support Discord.
+            </Trans>,
+          )}
+          <Show when={config().activity}>
+            {ConfigSwitch(
+              "activityDetails",
+              <Trans>Details from the game</Trans>,
+              <Trans>
+                Map, mode, party and pictures, if the game sends them.
+              </Trans>,
+            )}
+            <Show when={nativeActivity()}>
+              {(activity) => (
+                <ListRow
+                  icon={<Symbol size={20}>sports_esports</Symbol>}
+                  title={activity().name}
+                  description={<Trans>Playing now</Trans>}
+                  trailing={
+                    <ActionButton
+                      size="sm"
+                      onClick={() =>
+                        set({
+                          activityHidden: [...hidden(), activity().name],
+                        })
+                      }
+                    >
+                      <Trans>Don't show</Trans>
+                    </ActionButton>
+                  }
+                />
+              )}
+            </Show>
+            <For each={hidden()}>
+              {(name) => (
+                <ListRow
+                  icon={<Symbol size={20}>visibility_off</Symbol>}
+                  title={name}
+                  description={<Trans>Hidden</Trans>}
+                  trailing={
+                    <ActionButton
+                      size="sm"
+                      variant="quiet"
+                      aria-label={t`Show ${name} again`}
+                      onClick={() =>
+                        set({
+                          activityHidden: hidden().filter((n) => n !== name),
+                        })
+                      }
+                    >
+                      <Trans>Show</Trans>
+                    </ActionButton>
+                  }
+                />
+              )}
+            </For>
+          </Show>
+        </SettingsSection>
+      </Show>
+
       <SettingsSection list title={<Trans>Other</Trans>}>
-        {ConfigSwitch(
-          "discordRpc",
-          <Trans>Discord RPC</Trans>,
-          <Trans>Show your Stoyak status in Discord rich presence.</Trans>,
-        )}
         {ConfigSwitch(
           "spellchecker",
           <Trans>Spellchecker</Trans>,
