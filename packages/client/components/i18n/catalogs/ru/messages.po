@@ -5603,3 +5603,25 @@ msgstr "Аватарки"
 
 msgid "All overlay settings"
 msgstr "Все настройки оверлея"
+
+msgid "Attachment viewer"
+msgstr "Просмотр вложений"
+
+msgid "Download failed"
+msgstr "Не удалось скачать файл"
+
+msgid "Go to message"
+msgstr "К сообщению"
+
+msgid "Download"
+msgstr "Скачать"
+
+msgid "Previous attachment"
+msgstr "Предыдущее вложение"
+
+msgid "Next attachment"
+msgstr "Следующее вложение"
+
+
+msgid "Attachment {0} of {1}"
+msgstr "Вложение {0} из {1}"

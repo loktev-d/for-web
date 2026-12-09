@@ -4564,3 +4564,28 @@ msgstr "Your session ended, possibly because you logged out on another device. L
 #: components/i18n/errors.tsx
 msgid "Your user has already been created? Try logging in again or refreshing the app."
 msgstr "Your user has already been created? Try logging in again or refreshing the app."
+
+msgid "Attachment viewer"
+msgstr "Attachment viewer"
+
+msgid "Download failed"
+msgstr "Download failed"
+
+msgid "Go to message"
+msgstr "Go to message"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Previous attachment"
+msgstr "Previous attachment"
+
+msgid "Next attachment"
+msgstr "Next attachment"
+
+
+msgid "Attachment {0} of {1}"
+msgstr "Attachment {0} of {1}"
+
+msgid "Attachment"
+msgstr "Attachment"

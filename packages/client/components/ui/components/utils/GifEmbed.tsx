@@ -22,14 +22,6 @@ export function Gif(props: {
   const { openModal } = useModals();
   const { message, reactPicker } = useMessage();
 
-  /**
-   * Link to the page the embed came from (not the raw media)
-   */
-  const pageUrl = () =>
-    props.gif.type === "Website"
-      ? props.gif.originalUrl || props.gif.url
-      : undefined;
-
   return (
     <GifFavouriterHolder>
       <GifFavouriter gif={props.gif} />
@@ -58,8 +50,8 @@ export function Gif(props: {
                 !props.noModal &&
                 openModal({
                   type: "image_viewer",
+                  message,
                   gif: props.gif,
-                  originalUrl: pageUrl(),
                 })
               }
             />
@@ -94,8 +86,8 @@ export function Gif(props: {
                 !props.noModal &&
                 openModal({
                   type: "image_viewer",
+                  message,
                   gif: props.gif,
-                  originalUrl: pageUrl(),
                 })
               }
             />

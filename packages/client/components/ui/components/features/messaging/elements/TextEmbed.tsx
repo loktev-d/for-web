@@ -11,7 +11,7 @@ import { Text } from "@revolt/ui/components/design";
 import { Column } from "@revolt/ui/components/layout";
 import { OverflowingText, SizedContent } from "@revolt/ui/components/utils";
 
-import { MessageContextMenu } from "@revolt/app";
+import { MessageContextMenu, useMessage } from "@revolt/app";
 import { Attachment } from "./Attachment";
 import { SpecialEmbed } from "./SpecialEmbed";
 
@@ -86,6 +86,7 @@ const Description = styled("div", {
  */
 export function TextEmbed(props: { embed: TextEmbedClass | WebsiteEmbed }) {
   const { openModal } = useModals();
+  const { message } = useMessage();
 
   return (
     <Base style={{ "border-color": props.embed.colour }}>
@@ -159,7 +160,10 @@ export function TextEmbed(props: { embed: TextEmbedClass | WebsiteEmbed }) {
             props.embed.type === "Text" && (props.embed as TextEmbedClass).media
           }
         >
-          <Attachment file={(props.embed as TextEmbedClass).media!} />
+          <Attachment
+            message={message}
+            file={(props.embed as TextEmbedClass).media!}
+          />
         </Show>
 
         <Show when={props.embed.type === "Website"}>
@@ -211,6 +215,7 @@ export function TextEmbed(props: { embed: TextEmbedClass | WebsiteEmbed }) {
                   onClick={() =>
                     openModal({
                       type: "image_viewer",
+                      message,
                       embed: (props.embed as WebsiteEmbed).image!,
                     })
                   }

@@ -66,6 +66,7 @@ export function Attachment(props: { file: File; message?: Message }) {
             onClick={() =>
               openModal({
                 type: "image_viewer",
+                message: props.message,
                 file: props.file,
               })
             }

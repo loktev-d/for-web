@@ -1,305 +1,409 @@
+import { useLingui } from "@lingui/solid/macro";
+import Panzoom, { type PanzoomObject } from "@panzoom/panzoom";
 import {
-  Match,
+  For,
   Show,
-  Switch,
   createEffect,
+  createMemo,
   createSignal,
-  on,
   onCleanup,
 } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Motion, Presence } from "solid-motionone";
-
-import Panzoom, { PanzoomObject } from "@panzoom/panzoom";
-import { css, cva } from "styled-system/css";
-import { styled } from "styled-system/jsx";
-
-import { Column, Dialog, DialogProps, IconButton, Text } from "@revolt/ui";
-import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { MessageContextMenu } from "@revolt/app";
-import { Modals } from "../types";
+import { useModals } from "@revolt/modal";
+import { useNavigate } from "@revolt/routing";
+import { type DialogProps, Dialog } from "@revolt/ui";
+import { Symbol } from "@revolt/ui/components/utils/Symbol";
+import { Time } from "@revolt/ui/components/utils/Time";
+
+import type { Modals } from "../types";
+import styles from "./ImageViewer.module.css";
 
 export function ImageViewerModal(
   props: DialogProps & Modals & { type: "image_viewer" },
 ) {
-  const [ref, setRef] = createSignal<HTMLElement>();
+  const { t } = useLingui();
+  const navigate = useNavigate();
+  const { showError } = useModals();
+  const gallery = createMemo(() => {
+    const clicked = props.file;
+    if (!clicked) return [];
+    const images = props.message?.attachments?.filter(
+      (f) => f.metadata.type === "Image",
+    );
+    return images?.some((f) => f.id === clicked.id) ? images : [clicked];
+  });
+  const [selectedId, select] = createSignal(props.file?.id);
+  const index = () =>
+    Math.max(
+      0,
+      gallery().findIndex((f) => f.id === selectedId()),
+    );
+  const file = () => gallery()[index()];
+  const multiple = () => gallery().length > 1;
+  const embed = () => props.embed ?? props.gif?.video ?? props.gif?.image;
+  const src = () =>
+    file()?.originalUrl ?? props.embed?.proxiedURL ?? embed()?.url;
+  const dimensions = () => {
+    const meta = file()?.metadata;
+    return meta && "width" in meta ? meta : embed();
+  };
+  const [revealed, setRevealed] = createSignal(new Set([props.file?.id]));
+  const hidden = () => file()?.isSpoiler && !revealed().has(file()?.id);
+  const scale = () => zoom?.getScale() ?? 1;
+  let zoom: PanzoomObject | undefined;
+  let strip: HTMLDivElement | undefined;
+  let swipeStart: Touch | undefined;
 
-  let panzoom: PanzoomObject;
+  function move(delta: number) {
+    const next = gallery()[index() + delta];
+    if (!next) return;
+    const focused = document.activeElement;
+    select(next.id);
+    if (focused instanceof HTMLButtonElement && focused.disabled)
+      (strip?.children[index()] as HTMLButtonElement | undefined)?.focus({
+        preventScroll: true,
+      });
+  }
 
-  function onPointerDown(e: PointerEvent) {
-    if (e.button !== 2) {
-      panzoom.handleDown(e);
+  function startSwipe(event: TouchEvent) {
+    swipeStart =
+      multiple() && scale() === 1 && event.touches.length === 1
+        ? event.touches[0]
+        : undefined;
+  }
+
+  function endSwipe(event: TouchEvent) {
+    const start = swipeStart;
+    swipeStart = undefined;
+    const end = event.changedTouches[0];
+    if (!start || !end || end.identifier !== start.identifier || scale() !== 1)
       return;
+    const dx = end.clientX - start.clientX;
+    if (
+      Math.abs(dx) >= 48 &&
+      Math.abs(dx) > Math.abs(end.clientY - start.clientY) * 1.5
+    )
+      move(dx < 0 ? 1 : -1);
+  }
+
+  function bindMedia(el: HTMLImageElement | HTMLVideoElement) {
+    // The ref runs before insertion. Effects run once the media has its viewport.
+    createEffect(() => {
+      const viewport = el.parentElement!;
+      const instance = Panzoom(el, {
+        minScale: 1,
+        maxScale: 5,
+        panOnlyWhenZoomed: true,
+        contain: "outside",
+      });
+      zoom = instance;
+      const wheel = (event: WheelEvent) => instance.zoomWithWheel(event);
+      viewport.addEventListener("wheel", wheel, { passive: false });
+      onCleanup(() => {
+        viewport.removeEventListener("wheel", wheel);
+        instance.destroy();
+        if (zoom === instance) zoom = undefined;
+      });
+    });
+  }
+
+  createEffect(() => {
+    const current = index();
+    strip?.children[current]?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  });
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      event.stopPropagation();
+      move(event.key === "ArrowLeft" ? -1 : 1);
+    }
+    if (event.key === "Tab") {
+      const buttons = (
+        event.currentTarget as HTMLElement
+      ).querySelectorAll<HTMLElement>("button:not(:disabled), a[href]");
+      const first = buttons[0],
+        last = buttons[buttons.length - 1];
+      if (
+        event.shiftKey &&
+        (document.activeElement === first ||
+          document.activeElement === event.currentTarget)
+      ) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
     }
   }
 
-  function onMouseWheel(event: WheelEvent) {
-    panzoom.zoom(panzoom.getScale() - event.deltaY / 1000);
+  const [downloading, setDownloading] = createSignal(false);
+  async function download() {
+    const current = file();
+    if (!current || downloading()) return;
+    setDownloading(true);
+    try {
+      const response = await fetch(current.originalUrl);
+      if (!response.ok) throw new Error(t`Download failed`);
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = current.filename || current.id;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setDownloading(false);
+    }
   }
 
-  createEffect(
-    on(
-      () => ref(),
-      (ref) => {
-        if (ref) {
-          const zoom = Panzoom(ref, {
-            minScale: 0.1,
-            maxScale: 5,
-            noBind: true,
-          });
-
-          panzoom = zoom;
-
-          ref.addEventListener("pointerdown", onPointerDown);
-          document.addEventListener("pointermove", panzoom.handleMove);
-          document.addEventListener("pointerup", panzoom.handleUp);
-          document.addEventListener("pointerleave", panzoom.handleUp);
-          document.addEventListener("pointercancel", panzoom.handleUp);
-          document.addEventListener("wheel", onMouseWheel as never);
-
-          onCleanup(() => {
-            ref.removeEventListener("pointerdown", onPointerDown);
-            document.removeEventListener("pointercancel", panzoom.handleUp);
-            document.removeEventListener("pointermove", panzoom.handleMove);
-            document.removeEventListener("pointerup", panzoom.handleUp);
-            document.removeEventListener("pointerleave", panzoom.handleUp);
-            document.removeEventListener("wheel", onMouseWheel as never);
-          });
-        }
-      },
-    ),
+  const contextMenu = () => (
+    <MessageContextMenu file={file() ?? embed()} gif={props.gif} />
   );
+  const previousFocus = document.activeElement;
+  onCleanup(() => {
+    if (
+      document.activeElement === document.body &&
+      previousFocus instanceof HTMLElement &&
+      previousFocus.isConnected
+    )
+      previousFocus.focus({ preventScroll: true });
+  });
 
   return (
     <Portal mount={document.getElementById("floating")!}>
       <Dialog.Scrim
         dark
+        style={{ "--background": "transparent" }}
         padding={false}
         overflow={false}
         show={props.show}
-        onClick={props.onClose}
       >
-        <Presence>
-          <Show when={props?.show}>
-            <Motion.div
-              class={css({
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-
-                minHeight: 0,
-                width: "100%",
-                height: "100%",
-
-                paddingInline: "20px",
-              })}
-              initial={{ opacity: 0, scale: 1.1 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 1.1 }}
-              transition={{
-                duration: 0.3,
-                easing: [0.17, 0.67, 0.58, 0.98],
-              }}
-            >
-              <Relative>
-                <Bar>
-                  <Switch fallback={<div />}>
-                    <Match when={props.file}>
-                      <Card onClick={(e) => e.stopPropagation()}>
-                        <Column>
-                          <Text class="title">{props.file!.filename}</Text>
-                          <Text class="label">
-                            {props.file!.humanReadableSize}
-                          </Text>
-                        </Column>
-                      </Card>
-                    </Match>
-                  </Switch>
-                  <Card onClick={(e) => e.stopPropagation()}>
-                    <IconButton onPress={() => panzoom?.zoomOut()}>
-                      <Symbol>zoom_out</Symbol>
-                    </IconButton>
-                    <IconButton onPress={() => panzoom?.zoomIn()}>
-                      <Symbol>zoom_in</Symbol>
-                    </IconButton>
-                    <Show when={props.file}>
-                      <a
-                        target="_blank"
-                        href={props.file?.originalUrl}
-                        download={props.file?.filename}
+        <Show when={props.show}>
+          <section
+            class={styles.viewer}
+            role="dialog"
+            tabIndex={-1}
+            ref={(el) =>
+              queueMicrotask(
+                () => el.isConnected && el.focus({ preventScroll: true }),
+              )
+            }
+            aria-modal="true"
+            aria-label={t`Attachment viewer`}
+            onKeyDown={onKeyDown}
+            onClick={(e) => {
+              if (
+                e.target === e.currentTarget ||
+                (e.target as HTMLElement).hasAttribute("data-backdrop")
+              )
+                props.onClose();
+            }}
+          >
+            <header class={styles.header} data-backdrop>
+              <Show when={props.message}>
+                {(message) => (
+                  <div class={styles.author}>
+                    <span class={styles.avatar}>
+                      <Show
+                        when={message().avatarURL}
+                        fallback={message().username?.[0]}
                       >
-                        <IconButton>
-                          <Symbol>download</Symbol>
-                        </IconButton>
-                      </a>
-                    </Show>
-                    <Show when={props.embed || props.gif}>
-                      <a
-                        target="_blank"
-                        rel="noreferrer"
-                        href={
-                          props.originalUrl ||
-                          props.embed?.url ||
-                          props.gif?.url
-                        }
-                      >
-                        <IconButton>
-                          <Symbol>open_in_new</Symbol>
-                        </IconButton>
-                      </a>
-                    </Show>
-                    <IconButton onPress={props.onClose}>
-                      <Symbol>close</Symbol>
-                    </IconButton>
-                  </Card>
-                </Bar>
-              </Relative>
-              <Switch>
-                <Match when={props.file}>
-                  <img
-                    class={Image()}
-                    use:floating={{
-                      contextMenu: () => (
-                        <MessageContextMenu file={props.file} />
-                      ),
+                        {(url) => <img src={url()} alt="" />}
+                      </Show>
+                    </span>
+                    <div>
+                      <strong>{message().username}</strong>
+                      <small>
+                        <Time
+                          value={message().createdAt}
+                          format="messageHeader"
+                        />
+                        <Show when={message().channel?.displayName}>
+                          {(name) => (
+                            <>
+                              {" "}
+                              · {message().channel?.serverId ? "# " : ""}
+                              {name()}
+                            </>
+                          )}
+                        </Show>
+                      </small>
+                    </div>
+                  </div>
+                )}
+              </Show>
+              <div class={styles.actions}>
+                <Show when={props.message?.channel}>
+                  <button
+                    class={styles.headerAction}
+                    title={t`Go to message`}
+                    aria-label={t`Go to message`}
+                    onClick={() => {
+                      props.onClose();
+                      navigate(props.message!.path);
                     }}
-                    ref={setRef}
-                    style={{
-                      "aspect-ratio": `${(props.file!.metadata as { width: number }).width}/${(props.file!.metadata as { height: number }).height}`,
+                  >
+                    <Symbol size={20}>chat_bubble_outline</Symbol>
+                    <span>{t`Go to message`}</span>
+                  </button>
+                </Show>
+                <Show when={file()}>
+                  <button
+                    class={styles.headerAction}
+                    disabled={downloading()}
+                    onClick={download}
+                    title={t`Download`}
+                    aria-label={t`Download`}
+                  >
+                    <Symbol size={20}>download</Symbol>
+                    <span>{t`Download`}</span>
+                  </button>
+                </Show>
+                <button
+                  class={styles.close}
+                  onClick={props.onClose}
+                  title={t`Close`}
+                  aria-label={t`Close`}
+                >
+                  <Symbol size={21}>close</Symbol>
+                </button>
+              </div>
+            </header>
+            <div class={styles.stage} data-backdrop>
+              <Show when={multiple()}>
+                <button
+                  class={styles.prev}
+                  disabled={index() === 0}
+                  title={t`Previous attachment`}
+                  aria-label={t`Previous attachment`}
+                  onClick={() => move(-1)}
+                >
+                  <Symbol>chevron_left</Symbol>
+                </button>
+              </Show>
+              <div class={styles.space} data-backdrop>
+                <div
+                  class={styles.frame}
+                  style={{
+                    "--ratio":
+                      (dimensions()?.width || 1) / (dimensions()?.height || 1),
+                    "--natural": (dimensions()?.width || 1088) + "px",
+                  }}
+                  data-backdrop
+                >
+                  <div
+                    class={styles.window}
+                    onTouchStart={startSwipe}
+                    onTouchEnd={endSwipe}
+                    onTouchCancel={() => {
+                      swipeStart = undefined;
                     }}
-                    src={props.file!.originalUrl}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                    }}
-                  />
-                </Match>
-                <Match when={props.embed}>
-                  <img
-                    class={Image()}
-                    ref={setRef}
-                    use:floating={{
-                      contextMenu: () => (
-                        <MessageContextMenu file={props.embed} />
-                      ),
-                    }}
-                    style={{
-                      "aspect-ratio": `${props.embed!.width}/${props.embed!.height}`,
-                    }}
-                    src={props.embed!.proxiedURL}
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                </Match>
-                <Match when={props.gif}>
-                  {(gif) => (
-                    <Switch>
-                      <Match when={gif().video}>
-                        {(video) => (
-                          <video
-                            class={Video()}
-                            ref={setRef}
-                            use:floating={{
-                              contextMenu: () => (
-                                <MessageContextMenu
-                                  file={video()}
-                                  gif={gif()}
-                                />
-                              ),
-                            }}
-                            playsinline
-                            loop
-                            muted
-                            autoplay
-                            style={{
-                              "aspect-ratio": `${video().width}/${video().height}`,
-                            }}
-                            src={video().url}
-                            onClick={(e) => e.stopPropagation()}
-                          />
+                  >
+                    <Show
+                      when={!hidden()}
+                      fallback={
+                        <button
+                          class={styles.reveal}
+                          onClick={() =>
+                            setRevealed(new Set([...revealed(), file()?.id]))
+                          }
+                        >{t`Click to show spoiler`}</button>
+                      }
+                    >
+                      <Show when={src()} keyed>
+                        {(url) => (
+                          <Show
+                            when={props.gif?.video}
+                            fallback={
+                              <img
+                                ref={bindMedia}
+                                src={url}
+                                alt={file()?.filename ?? t`Attachment`}
+                                draggable={false}
+                                use:floating={{ contextMenu }}
+                              />
+                            }
+                          >
+                            <video
+                              ref={bindMedia}
+                              src={url}
+                              playsinline
+                              loop
+                              muted
+                              autoplay
+                              use:floating={{ contextMenu }}
+                            />
+                          </Show>
                         )}
-                      </Match>
-                      <Match when={gif().image}>
-                        {(image) => (
+                      </Show>
+                    </Show>
+                  </div>
+                  <div class={styles.caption}>
+                    <strong>
+                      {file()?.filename ?? props.gif?.title ?? t`Attachment`}
+                    </strong>
+                    <small>
+                      {dimensions() &&
+                        `${dimensions()!.width} × ${dimensions()!.height}`}
+                      {file()?.size ? " · " + file()!.humanReadableSize : ""}
+                    </small>
+                  </div>
+                </div>
+              </div>
+              <Show when={multiple()}>
+                <button
+                  class={styles.next}
+                  disabled={index() === gallery().length - 1}
+                  title={t`Next attachment`}
+                  aria-label={t`Next attachment`}
+                  onClick={() => move(1)}
+                >
+                  <Symbol>chevron_right</Symbol>
+                </button>
+              </Show>
+            </div>
+            <Show when={multiple()}>
+              <footer class={styles.footer} data-backdrop>
+                <div class={styles.strip} ref={strip}>
+                  <For each={gallery()}>
+                    {(item, i) => (
+                      <button
+                        title={item.filename}
+                        aria-label={item.filename ?? t`Attachment`}
+                        aria-current={i() === index() ? "true" : undefined}
+                        onClick={() => select(item.id)}
+                      >
+                        <Show
+                          when={!item.isSpoiler || revealed().has(item.id)}
+                          fallback={<Symbol size={20}>visibility_off</Symbol>}
+                        >
                           <img
-                            class={Image()}
-                            ref={setRef}
-                            use:floating={{
-                              contextMenu: () => (
-                                <MessageContextMenu
-                                  file={image()}
-                                  gif={gif()}
-                                />
-                              ),
-                            }}
-                            style={{
-                              "aspect-ratio": `${image().width}/${image().height}`,
-                            }}
-                            src={image().url}
-                            onClick={(e) => e.stopPropagation()}
+                            src={item.createFileURL() ?? item.previewUrl}
+                            alt=""
+                            draggable={false}
                           />
-                        )}
-                      </Match>
-                    </Switch>
-                  )}
-                </Match>
-              </Switch>
-              <div />
-            </Motion.div>
-          </Show>
-        </Presence>
+                        </Show>
+                      </button>
+                    )}
+                  </For>
+                </div>
+                <small aria-live="polite">{t`Attachment ${index() + 1} of ${gallery().length}`}</small>
+              </footer>
+            </Show>
+          </section>
+        </Show>
       </Dialog.Scrim>
     </Portal>
   );
 }
-
-const Image = cva({
-  base: {
-    minHeight: 0,
-    alignSelf: "center",
-    objectFit: "contain",
-
-    background: "rgba(0, 0, 0, 0.6)",
-  },
-});
-
-const Video = cva({
-  base: {
-    minHeight: 0,
-    alignSelf: "center",
-    objectFit: "contain",
-
-    background: "rgba(0, 0, 0, 0.6)",
-  },
-});
-
-const Relative = styled("div", {
-  base: {
-    position: "relative",
-  },
-});
-
-const Bar = styled("div", {
-  base: {
-    width: "100%",
-    position: "absolute",
-
-    height: "120px",
-    flexShrink: 0,
-
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-});
-
-const Card = styled("div", {
-  base: {
-    zIndex: 999,
-    display: "flex",
-    gap: "var(--gap-md)",
-    padding: "var(--gap-md)",
-    borderRadius: "var(--borderRadius-lg)",
-    background: "var(--md-sys-color-surface)",
-    color: "var(--md-sys-color-on-surface)",
-  },
-});

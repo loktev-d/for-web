@@ -167,10 +167,10 @@ export type Modals =
     }
   | {
       type: "image_viewer";
+      message?: Message;
       embed?: ImageEmbed;
       gif?: WebsiteEmbed;
       file?: StoatFile;
-      originalUrl?: string;
     }
   | {
       type: "join_server";

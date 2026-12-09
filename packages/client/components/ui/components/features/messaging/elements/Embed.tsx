@@ -41,15 +41,6 @@ export function Embed(props: { embed: MessageEmbed }) {
   const image = () =>
     props.embed.type === "Image" ? (props.embed as ImageEmbed) : undefined;
 
-  /**
-   * Link to the page the embed came from (not the raw media)
-   */
-  const pageUrl = () =>
-    props.embed.type === "Website"
-      ? (props.embed as WebsiteEmbed).originalUrl ||
-        (props.embed as WebsiteEmbed).url
-      : undefined;
-
   return (
     <Switch fallback={`Could not render ${props.embed.type}!`}>
       <Match when={isGIF()}>
@@ -73,8 +64,8 @@ export function Embed(props: { embed: MessageEmbed }) {
             onClick={() =>
               openModal({
                 type: "image_viewer",
+                message,
                 embed: image(),
-                originalUrl: pageUrl(),
               })
             }
           />
