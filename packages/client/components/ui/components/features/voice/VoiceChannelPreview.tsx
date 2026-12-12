@@ -16,6 +16,7 @@ import { UserContextMenu } from "@revolt/app";
 import { useDevice } from "@revolt/common";
 import { useUser } from "@revolt/markdown/users";
 import { InRoom, useVoice } from "@revolt/rtc";
+import { useScreenShare } from "@revolt/rtc/useScreenShare";
 
 import { Avatar, Ripple, typography } from "../../design";
 import { Row } from "../../layout";
@@ -39,7 +40,7 @@ export function VoiceChannelPreview(props: { channel: Channel }) {
 }
 
 /**
- * Use API as the source of truth
+ * Use LiveKit as the source of truth
  */
 function VariantLive() {
   const tracks = useTracks(
@@ -55,7 +56,7 @@ function VariantLive() {
 }
 
 /**
- * Use LiveKit as the source of truth
+ * Use API as the source of truth
  */
 function VariantPreview(props: { channel: Channel }) {
   return (
@@ -84,10 +85,7 @@ function ParticipantLive() {
 
   // zz: show camera / LIVE in the sidebar for the room we are in too
   const cameraOff = useIsMuted({ participant, source: Track.Source.Camera });
-  const screenOff = useIsMuted({
-    participant,
-    source: Track.Source.ScreenShare,
-  });
+  const screenshare = useScreenShare(participant);
 
   // zz: LiveKit cannot tell who turned call audio off; our API fork keeps
   // it in the voice state (is_receiving), our own comes straight from here
@@ -106,7 +104,7 @@ function ParticipantLive() {
       muted={isMuted()}
       deafened={deafened()}
       camera={!cameraOff()}
-      screenshare={!screenOff() || !!voiceState()?.isScreensharing()}
+      screenshare={screenshare()}
       isLive
     />
   );

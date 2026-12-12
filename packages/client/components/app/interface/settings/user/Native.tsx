@@ -64,6 +64,7 @@ declare global {
       ): void;
       screenPickerCallback(idx: number, audio: boolean): void;
       isWayland?(): Promise<boolean>;
+      streamVisibility?(rects: number[][]): Promise<number[] | null>;
       /** zz: since Stoyak 0.2.0 */
       activity?: {
         get(): Promise<

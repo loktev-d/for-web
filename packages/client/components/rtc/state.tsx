@@ -40,6 +40,7 @@ import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callC
 import { Device, useDevice } from "@revolt/common";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
+import { monitorStreams } from "./streamVisibility";
 import { VoiceProcessor } from "./VoiceProcessor";
 
 /**
@@ -92,6 +93,7 @@ export class Voice {
 
   room: Accessor<Room | undefined>;
   #setRoom: Setter<Room | undefined>;
+  #stopWatching?: () => void;
 
   vidTracks: Accessor<TrackReferenceOrPlaceholder[]>;
 
@@ -369,7 +371,11 @@ export class Voice {
         const streams = [...room.remoteParticipants.values()]
           .filter((p) => {
             const pub = p.getTrackPublication(Track.Source.ScreenShare);
-            return !!pub?.isSubscribed && pub.isEnabled;
+            return (
+              !!pub?.isSubscribed &&
+              pub.isEnabled &&
+              !visibility?.excluded(pub.track)
+            );
           })
           .map((p) => p.identity)
           .sort();
@@ -382,13 +388,24 @@ export class Voice {
         });
       }, 500);
     };
+    const measure = globalThis.window?.native?.streamVisibility;
+    const visibility = measure
+      ? monitorStreams(measure, reportWatching)
+      : undefined;
+    this.#stopWatching = () => {
+      clearTimeout(watchingTimer);
+      visibility?.stop();
+    };
+    room.addListener("disconnected", this.#stopWatching);
     room.addListener("trackSubscribed", (track, pub) => {
       if (pub.source !== Track.Source.ScreenShare) return;
+      visibility?.add(track);
       track.on(TrackEvent.VisibilityChanged, reportWatching);
       reportWatching();
     });
     room.addListener("trackUnsubscribed", (track, pub) => {
       if (pub.source !== Track.Source.ScreenShare) return;
+      visibility?.remove(track);
       track.off(TrackEvent.VisibilityChanged, reportWatching);
       reportWatching();
     });
@@ -424,6 +441,8 @@ export class Voice {
       const room = this.room();
       if (!room) return;
 
+      this.#stopWatching?.();
+      this.#stopWatching = undefined;
       room.removeAllListeners();
       room.disconnect();
 

@@ -144,9 +144,7 @@ export function useOverlayReporter() {
             deafened: local
               ? voice.deafen()
               : voiceState?.isReceiving() === false,
-            streaming:
-              !!participant.getTrackPublication(Track.Source.ScreenShare) ||
-              !!voiceState?.isScreensharing(),
+            streaming: participant.isScreenShareEnabled,
             self: local,
           };
         }),
