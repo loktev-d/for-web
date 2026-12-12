@@ -11,7 +11,17 @@ class FakeRoom {
   static instances: FakeRoom[] = [];
 
   connected = false;
-  localParticipant = { setMicrophoneEnabled: vi.fn(async () => null) };
+  localParticipant = {
+    isMicrophoneEnabled: false,
+    setMicrophoneEnabled: vi.fn(async (enabled: boolean) => {
+      this.localParticipant.isMicrophoneEnabled = enabled;
+      return enabled ? {} : null;
+    }),
+  };
+
+  emit(event: string) {
+    this.listeners.get(event)?.();
+  }
   remoteParticipants = new Map();
 
   private finishConnect?: () => void;
@@ -54,7 +64,7 @@ class FakeRoom {
   }
 
   /**
-   * Register a listener, only "connected" is ever called
+   * Register a room listener
    */
   addListener(event: string, listener: () => void) {
     this.listeners.set(event, listener);
@@ -141,6 +151,7 @@ const channel = (id: string) => {
   return {
     id,
     havePermission: () => true,
+    setDeafened: vi.fn(async () => {}),
     joinCall: vi.fn(() => joined),
     finishJoin: () => finishJoin(),
   };
@@ -156,7 +167,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 /**
  * Voice state with stubbed settings, modals, sounds and device
  */
-const createVoice = () =>
+const createVoice = (playSound = vi.fn()) =>
   createRoot(
     () =>
       new Voice(
@@ -168,7 +179,7 @@ const createVoice = () =>
           deafen: false,
         } as never,
         { openModal: vi.fn() } as never,
-        { playSound: vi.fn() } as never,
+        { playSound } as never,
         { setWakeLocked: vi.fn(), releaseWakeLock: vi.fn() } as never,
       ),
   );
@@ -208,7 +219,7 @@ const expectOnlyIn = (voice: VoiceState, target: TestChannel) => {
 const join = (voice: VoiceState, target: TestChannel) =>
   voice.connect(target as never);
 
-describe("Voice: switching channels quickly", () => {
+describe("Voice: call lifecycle and sounds", () => {
   beforeEach(() => {
     FakeRoom.instances = [];
     vi.stubGlobal(
@@ -219,6 +230,84 @@ describe("Voice: switching channels quickly", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  test("only local controls play mute and deafen feedback during the call", async () => {
+    const play = vi.fn();
+    const voice = createVoice(play);
+    await voice.toggleMute();
+    await voice.toggleDeafen();
+    const a = channel("a");
+    const joining = join(voice, a);
+    a.finishJoin();
+    await settle();
+    const room = FakeRoom.instances[0];
+    room.completeConnect();
+    await joining;
+    room.emit("participantConnected");
+    room.emit("trackMuted");
+    room.emit("trackUnmuted");
+    room.emit("trackPublished");
+    room.emit("trackUnpublished");
+    room.emit("participantDisconnected");
+    await voice.toggleMute();
+    await voice.toggleMute();
+    await voice.toggleDeafen();
+    await voice.toggleDeafen();
+    voice.disconnect();
+    await voice.toggleMute();
+    await voice.toggleDeafen();
+    expect(play.mock.calls.flat()).toEqual([
+      "userJoinVoice",
+      "userJoinVoice",
+      "userLeaveVoice",
+      "mute",
+      "unmute",
+      "deafen",
+      "undeafen",
+      "userLeaveVoice",
+    ]);
+  });
+
+  test("a cancelled connection is silent", async () => {
+    const play = vi.fn();
+    const voice = createVoice(play);
+    const a = channel("a");
+    const joining = join(voice, a);
+    await voice.toggleDeafen();
+    await voice.toggleDeafen();
+    voice.disconnect();
+    a.finishJoin();
+    await joining;
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  test("a pending mic action cannot make a sound after leaving", async () => {
+    const play = vi.fn();
+    const voice = createVoice(play);
+    const a = channel("a");
+    const joining = join(voice, a);
+    a.finishJoin();
+    await settle();
+    const room = FakeRoom.instances[0];
+    room.completeConnect();
+    await joining;
+    let finish!: () => void;
+    room.localParticipant.setMicrophoneEnabled.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => {
+            room.localParticipant.isMicrophoneEnabled = false;
+            resolve(null);
+          };
+        }),
+    );
+    const pending = voice.toggleMute();
+    await settle();
+    voice.disconnect();
+    finish();
+    await pending;
+    expect(play.mock.calls.flat()).toEqual(["userJoinVoice", "userLeaveVoice"]);
   });
 
   test("joining a single channel connects to it", async () => {

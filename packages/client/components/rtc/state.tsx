@@ -124,7 +124,6 @@ export class Voice {
   private openModal;
   private config;
   private limits;
-  private screenShareTracks: Set<string>;
   private voiceProcessor?: VoiceProcessor;
 
   constructor(
@@ -178,8 +177,6 @@ export class Voice {
     this.config = inst.config;
     this.limits = inst.limits;
     this.openModal = modals.openModal;
-
-    this.screenShareTracks = new Set();
 
     // Setup settings listeners
     this.settingsListeners();
@@ -299,14 +296,6 @@ export class Voice {
         room.localParticipant.setMicrophoneEnabled(true).then((track) => {
           this.#settings.micOn = track != null;
         });
-      for (const p of room.remoteParticipants.values()) {
-        const screenShareTrack = p.getTrackPublication(
-          Track.Source.ScreenShare,
-        );
-        if (screenShareTrack) {
-          this.screenShareTracks.add(screenShareTrack.trackSid);
-        }
-      }
       this.sound.playSound("userJoinVoice");
     });
 
@@ -328,28 +317,6 @@ export class Voice {
 
     room.addListener("participantDisconnected", () => {
       this.sound.playSound("userLeaveVoice");
-    });
-
-    room.addListener("trackPublished", (pub) => {
-      if (pub.source === Track.Source.ScreenShare) {
-        pub.once("subscribed", (track) => {
-          // Play the sound once playback starts, which might be quite a bit after subscription
-          // as it starts paused for the screen share settings modal.
-          track.once("videoPlaybackStarted", () => {
-            this.sound.playSound("streamStart");
-            if (track.sid) {
-              this.screenShareTracks.add(track.sid);
-            }
-          });
-        });
-      }
-    });
-
-    room.addListener("trackUnpublished", (unpub) => {
-      if (this.screenShareTracks.has(unpub.trackSid)) {
-        this.sound.playSound("streamEnd");
-        this.screenShareTracks.delete(unpub.trackSid);
-      }
     });
 
     // Another connect() or disconnect() may run while this one is waiting,
@@ -441,6 +408,7 @@ export class Voice {
       const room = this.room();
       if (!room) return;
 
+      const wasConnected = this.state() === "CONNECTED";
       this.#stopWatching?.();
       this.#stopWatching = undefined;
       room.removeAllListeners();
@@ -454,9 +422,7 @@ export class Voice {
         this.vidTracks = () => [];
       });
 
-      this.screenShareTracks = new Set();
-
-      this.sound.playSound("userLeaveVoice");
+      if (wasConnected) this.sound.playSound("userLeaveVoice");
     } catch (e) {
       this.onErr(e);
     }
@@ -465,64 +431,65 @@ export class Voice {
   // zz: one mute/deafen change at a time: quick clicks (the overlay card,
   // a hotkey) used to overlap while the microphone was starting
   #micQueue: Promise<void> = Promise.resolve();
-  #queueMic(change: () => Promise<void>) {
-    this.#micQueue = this.#micQueue.then(change, change);
-    return this.#micQueue;
-  }
-
-  toggleDeafen(fromMute?: boolean) {
-    return this.#queueMic(async () => {
+  #queueMic(
+    change: (
+      room: Room,
+    ) => Promise<"mute" | "unmute" | "deafen" | "undeafen" | undefined>,
+  ) {
+    const room = this.room();
+    if (!room) return Promise.resolve();
+    const connected = this.state() === "CONNECTED";
+    const run = async () => {
+      if (room !== this.room()) return;
       try {
-        const room = this.room();
-        if (!room) throw "invalid state";
-        const deafen = !this.#settings.deafen;
-        // zz: set the microphone from the new state instead of flipping it,
-        // so it can't end up the other way round from what the UI shows
-        const microphone =
-          !deafen &&
-          (this.#settings.micOn || !!fromMute) &&
-          this.speakingPermission;
-        await room.localParticipant.setMicrophoneEnabled(microphone);
-
-        this.#settings.deafen = deafen;
-        // zz: let everyone see the headphones icon (our API fork)
-        this.channel()
-          ?.setDeafened(this.#settings.deafen)
-          .catch(() => {});
-        if (fromMute) {
-          this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
-        }
-        if (this.#settings.deafen) {
-          this.sound.playSound("deafen");
-        } else {
-          this.sound.playSound("undeafen");
+        const sound = await change(room);
+        // Only local actions in the same live call produce feedback.
+        if (
+          sound &&
+          connected &&
+          room === this.room() &&
+          this.state() === "CONNECTED"
+        ) {
+          this.sound.playSound(sound);
         }
       } catch (e) {
         this.onErr(e);
       }
+    };
+    this.#micQueue = this.#micQueue.then(run, run);
+    return this.#micQueue;
+  }
+
+  toggleDeafen(fromMute?: boolean) {
+    return this.#queueMic(async (room) => {
+      const deafen = !this.#settings.deafen;
+      const microphone =
+        !deafen &&
+        (this.#settings.micOn || !!fromMute) &&
+        this.speakingPermission;
+      await room.localParticipant.setMicrophoneEnabled(microphone);
+      if (room !== this.room()) return;
+      this.#settings.deafen = deafen;
+      this.channel()
+        ?.setDeafened(deafen)
+        .catch(() => {});
+      if (fromMute) {
+        this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
+      }
+      return deafen ? "deafen" : "undeafen";
     });
   }
 
   toggleMute() {
     if (this.#settings.deafen) return this.toggleDeafen(true);
-    return this.#queueMic(async () => {
-      // deafened while this waited in the queue
+    return this.#queueMic(async (room) => {
       if (this.#settings.deafen) return;
-      try {
-        const room = this.room();
-        if (!room) throw "invalid state";
-        await room.localParticipant.setMicrophoneEnabled(!this.#settings.micOn);
-
-        this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
-
-        if (this.#settings.micOn) {
-          this.sound.playSound("unmute");
-        } else {
-          this.sound.playSound("mute");
-        }
-      } catch (e) {
-        this.onErr(e);
-      }
+      const previous = room.localParticipant.isMicrophoneEnabled;
+      await room.localParticipant.setMicrophoneEnabled(!this.#settings.micOn);
+      if (room !== this.room()) return;
+      this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
+      if (previous === this.#settings.micOn) return;
+      return this.#settings.micOn ? "unmute" : "mute";
     });
   }
 
@@ -628,8 +595,6 @@ export class Voice {
       await room.localParticipant.setScreenShareEnabled(false);
 
       this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
-
-      this.sound.playSound("streamEnd");
     } else {
       // Exit fullscreen before starting a screen share (screen picker cannot show in fullscreen)
       if (document.fullscreenElement) document.exitFullscreen();
@@ -732,7 +697,6 @@ export class Voice {
               if (!audio && screenAudioTrack?.track) {
                 room.localParticipant.unpublishTrack(screenAudioTrack.track);
               }
-              this.sound.playSound("streamStart");
             }
           };
 

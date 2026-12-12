@@ -84,6 +84,17 @@ export function NotificationsWorker() {
         break;
     }
 
+    // The sound switch is independent of permission to show desktop popups.
+    sound.playSound("message");
+
+    // Don't continue without notification permissions (iOS only has Notification in home screen apps)
+    if (
+      typeof Notification === "undefined" ||
+      Notification.permission !== "granted" ||
+      state.settings.desktopNotificationsState !== "allowed"
+    )
+      return;
+
     // Find image if applicable
     const image = message.attachments?.find(
       (x) => x.metadata.type === "Image",
@@ -191,16 +202,6 @@ export function NotificationsWorker() {
     } else if (message.attachments?.length) {
       body = t`Sent ${message.attachments!.length} attachments`;
     }
-
-    // Don't continue without notification permissions (iOS only has Notification in home screen apps)
-    if (
-      typeof Notification === "undefined" ||
-      Notification.permission !== "granted" ||
-      state.settings.desktopNotificationsState !== "allowed"
-    )
-      return;
-
-    sound.playSound("message");
 
     const notification = new Notification(title!, {
       icon,
