@@ -1,13 +1,36 @@
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { useClient } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 import { useSmartParams } from "@revolt/routing";
 import { useState } from "@revolt/state";
-import { Slider, Symbol, Text } from "@revolt/ui";
+import { Slider, Text, useActionSheet } from "@revolt/ui";
+import { PresenceAvatar } from "@revolt/ui/components/design/PresenceAvatar";
 import { useNavigate } from "@solidjs/router";
 import type { Channel, Message, ServerMember, User } from "@stoat/lib";
+import {
+  TbAt,
+  TbBan,
+  TbCirclePlus,
+  TbCircleX,
+  TbClockOff,
+  TbClockPause,
+  TbEdit,
+  TbFlag,
+  TbGavel,
+  TbId,
+  TbMessage,
+  TbMicrophoneOff,
+  TbShield,
+  TbShieldCheck,
+  TbSquare,
+  TbSquareCheck,
+  TbUser,
+  TbUserMinus,
+  TbUserPlus,
+  TbX,
+} from "solid-icons/tb";
 import { type JSX, Match, Show, Switch } from "solid-js";
-import { styled } from "styled-system/jsx";
+import styles from "./UserContextMenu.module.css";
 
 import {
   ContextMenu,
@@ -30,6 +53,23 @@ export function UserContextMenu(props: {
 }) {
   // TODO: if we take serverId instead, we could dynamically fetch server member here
   // same for the floating menu I guess?
+  const { t } = useLingui();
+  const sheet = useActionSheet();
+  const name = () => props.member?.displayName ?? props.user.displayName;
+  const presence = () => {
+    switch (props.user.presence) {
+      case "Online":
+        return t`Online`;
+      case "Busy":
+        return t`Do Not Disturb`;
+      case "Idle":
+        return t`Idle`;
+      case "Focus":
+        return t`Focus`;
+      default:
+        return t`Offline`;
+    }
+  };
   const state = useState();
   const client = useClient();
   const navigate = useNavigate();
@@ -340,10 +380,31 @@ export function UserContextMenu(props: {
   }
 
   return (
-    <ContextMenu class="UserContextMenu">
+    <ContextMenu
+      class={sheet ? "UserContextMenu" : `UserContextMenu ${styles.menu}`}
+    >
+      <Show when={!sheet}>
+        <header class={styles.header}>
+          <PresenceAvatar
+            src={props.member?.avatarURL ?? props.user.avatarURL}
+            fallback={name()}
+            size={36}
+            presence={props.user.presence}
+            dot={9}
+            dotBorder={2}
+            dotOffset={-1}
+          />
+          <div class={styles.identity}>
+            <strong title={name()}>{name()}</strong>
+            <span>{presence()}</span>
+          </div>
+        </header>
+        <ContextMenuDivider role="separator" />
+      </Show>
       {/* Voice controls */}
       <Show when={props.inVoice && !props.user.self && !props.isScreenshare}>
         <ContextMenuButton
+          class={sheet ? undefined : styles.volume}
           onpointerdown={(e) => e.stopImmediatePropagation()}
           onClick={(e) => e.stopImmediatePropagation()}
         >
@@ -365,13 +426,7 @@ export function UserContextMenu(props: {
           />
         </ContextMenuButton>
         <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16} fill={state.voice.getUserMuted(props.user.id)}>
-                mic_off
-              </Symbol>
-            </IconSlot>
-          }
+          icon={<TbMicrophoneOff size={18} />}
           onClick={() =>
             state.voice.setUserMuted(
               props.user.id,
@@ -379,22 +434,21 @@ export function UserContextMenu(props: {
             )
           }
           actionIcon={
-            <IconSlot>
-              <Show
-                when={state.voice.getUserMuted(props.user.id)}
-                fallback={<Symbol size={16}>check_box_outline_blank</Symbol>}
-              >
-                <Symbol size={16}>check_box</Symbol>
-              </Show>
-            </IconSlot>
+            <Show
+              when={state.voice.getUserMuted(props.user.id)}
+              fallback={<TbSquare size={18} />}
+            >
+              <TbSquareCheck size={18} />
+            </Show>
           }
         >
           <Trans>Mute</Trans>
         </ContextMenuButton>
-        <ContextMenuDivider />
+        <ContextMenuDivider role="separator" />
       </Show>
       <Show when={props.isScreenshare && !props.user.self}>
         <ContextMenuButton
+          class={sheet ? undefined : styles.volume}
           onpointerdown={(e) => e.stopImmediatePropagation()}
           onClick={(e) => e.stopImmediatePropagation()}
         >
@@ -416,16 +470,7 @@ export function UserContextMenu(props: {
           />
         </ContextMenuButton>
         <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol
-                size={16}
-                fill={state.voice.getScreenShareMuted(props.user.id)}
-              >
-                mic_off
-              </Symbol>
-            </IconSlot>
-          }
+          icon={<TbMicrophoneOff size={18} />}
           onClick={() =>
             state.voice.setScreenShareMuted(
               props.user.id,
@@ -433,69 +478,42 @@ export function UserContextMenu(props: {
             )
           }
           actionIcon={
-            <IconSlot>
-              <Show
-                when={state.voice.getScreenShareMuted(props.user.id)}
-                fallback={<Symbol size={16}>check_box_outline_blank</Symbol>}
-              >
-                <Symbol size={16}>check_box</Symbol>
-              </Show>
-            </IconSlot>
+            <Show
+              when={state.voice.getScreenShareMuted(props.user.id)}
+              fallback={<TbSquare size={18} />}
+            >
+              <TbSquareCheck size={18} />
+            </Show>
           }
         >
           <Trans>Mute Screen Share</Trans>
         </ContextMenuButton>
 
-        <ContextMenuDivider />
+        <ContextMenuDivider role="separator" />
       </Show>
 
       {/* Quick actions: Profile, Message, Mention */}
       <Show when={!isProfileOpen()}>
-        <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>account_circle</Symbol>
-            </IconSlot>
-          }
-          onClick={openProfile}
-        >
+        <ContextMenuButton icon={<TbUser size={18} />} onClick={openProfile}>
           <Trans>Profile</Trans>
         </ContextMenuButton>
       </Show>
       <Show when={props.user.relationship === "Friend" || props.user.bot}>
-        <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>chat</Symbol>
-            </IconSlot>
-          }
-          onClick={openDm}
-        >
+        <ContextMenuButton icon={<TbMessage size={18} />} onClick={openDm}>
           <Trans>Message</Trans>
         </ContextMenuButton>
       </Show>
       <Show when={props.channel?.type === "TextChannel"}>
-        <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>alternate_email</Symbol>
-            </IconSlot>
-          }
-          onClick={mention}
-        >
+        <ContextMenuButton icon={<TbAt size={18} />} onClick={mention}>
           <Trans>Mention</Trans>
         </ContextMenuButton>
       </Show>
 
       {/* DM-specific section */}
       <Show when={props.channel?.type === "DirectMessage"}>
-        <ContextMenuDivider />
+        <ContextMenuDivider role="separator" />
         <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>close</Symbol>
-            </IconSlot>
-          }
+          icon={<TbX size={18} />}
           onClick={closeDm}
           destructive
         >
@@ -506,16 +524,8 @@ export function UserContextMenu(props: {
 
       {/* Server identity and roles */}
       <Show when={canEditIdentity() || canEditRoles()}>
-        <ContextMenuDivider />
         <Show when={canEditIdentity()}>
-          <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>face</Symbol>
-              </IconSlot>
-            }
-            onClick={editIdentity}
-          >
+          <ContextMenuButton icon={<TbEdit size={18} />} onClick={editIdentity}>
             <Switch fallback={<Trans>Edit identity</Trans>}>
               <Match when={props.user.self}>
                 <Trans>Edit your identity</Trans>
@@ -525,11 +535,7 @@ export function UserContextMenu(props: {
         </Show>
         <Show when={canEditRoles()}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>assignment_ind</Symbol>
-              </IconSlot>
-            }
+            icon={<TbShieldCheck size={18} />}
             onClick={editRoles}
           >
             <Trans>Edit roles</Trans>
@@ -547,36 +553,24 @@ export function UserContextMenu(props: {
             props.user.relationship === "Outgoing")
         }
       >
-        <ContextMenuDivider />
+        <ContextMenuDivider role="separator" />
         <Show when={props.user.relationship === "None"}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>person_add_alt</Symbol>
-              </IconSlot>
-            }
+            icon={<TbUserPlus size={18} />}
             onClick={addFriend}
           >
-            <Trans>Add friend</Trans>
+            <Trans>Add Friend</Trans>
           </ContextMenuButton>
         </Show>
         <Show when={props.user.relationship === "Incoming"}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>person_add_alt</Symbol>
-              </IconSlot>
-            }
+            icon={<TbUserPlus size={18} />}
             onClick={addFriend}
           >
             <Trans>Accept friend request</Trans>
           </ContextMenuButton>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>cancel</Symbol>
-              </IconSlot>
-            }
+            icon={<TbCircleX size={18} />}
             onClick={removeFriend}
             destructive
           >
@@ -585,11 +579,7 @@ export function UserContextMenu(props: {
         </Show>
         <Show when={props.user.relationship === "Outgoing"}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>cancel</Symbol>
-              </IconSlot>
-            }
+            icon={<TbCircleX size={18} />}
             onClick={removeFriend}
             destructive
           >
@@ -606,14 +596,10 @@ export function UserContextMenu(props: {
           (props.member && (canTimeout() || canKick() || canBan()))
         }
       >
-        <ContextMenuDivider />
+        <ContextMenuDivider role="separator" />
         <Show when={canRemoveMemberFromGroup()}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>person_remove</Symbol>
-              </IconSlot>
-            }
+            icon={<TbUserMinus size={18} />}
             onClick={removeMember}
             destructive
           >
@@ -622,11 +608,7 @@ export function UserContextMenu(props: {
         </Show>
         <Show when={canTransferGroup()}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>person_add_alt</Symbol>
-              </IconSlot>
-            }
+            icon={<TbUserPlus size={18} />}
             onClick={transferGroup}
             destructive
           >
@@ -635,37 +617,23 @@ export function UserContextMenu(props: {
         </Show>
         <Show when={canTimeout() && !isInTimeout(props.member!)}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>timer</Symbol>
-              </IconSlot>
-            }
+            icon={<TbClockPause size={18} />}
             onClick={timeoutMember}
-            destructive
           >
             <Trans>Timeout Member</Trans>
           </ContextMenuButton>
         </Show>
         <Show when={canTimeout() && isInTimeout(props.member!)}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>timer_off</Symbol>
-              </IconSlot>
-            }
+            icon={<TbClockOff size={18} />}
             onClick={removeTimeout}
-            destructive
           >
             <Trans>Remove Timeout</Trans>
           </ContextMenuButton>
         </Show>
         <Show when={canKick()}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>person_remove</Symbol>
-              </IconSlot>
-            }
+            icon={<TbUserMinus size={18} />}
             onClick={kickMember}
             destructive
           >
@@ -674,11 +642,7 @@ export function UserContextMenu(props: {
         </Show>
         <Show when={canBan()}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>do_not_disturb_on</Symbol>
-              </IconSlot>
-            }
+            icon={<TbGavel size={18} />}
             onClick={banMember}
             destructive
           >
@@ -687,13 +651,9 @@ export function UserContextMenu(props: {
         </Show>
       </Show>
       <Show when={canBanNonMember()}>
-        <ContextMenuDivider />
+        <ContextMenuDivider role="separator" />
         <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>do_not_disturb_on</Symbol>
-            </IconSlot>
-          }
+          icon={<TbGavel size={18} />}
           onClick={banUser}
           destructive
         >
@@ -703,14 +663,10 @@ export function UserContextMenu(props: {
 
       {/* Safety: remove friend, block, report */}
       <Show when={!props.user.self}>
-        <ContextMenuDivider />
+        <ContextMenuDivider role="separator" />
         <Show when={props.user.relationship === "Friend"}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>person_remove</Symbol>
-              </IconSlot>
-            }
+            icon={<TbUserMinus size={18} />}
             onClick={removeFriend}
             destructive
           >
@@ -719,11 +675,7 @@ export function UserContextMenu(props: {
         </Show>
         <Show when={props.user.relationship !== "Blocked"}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>block</Symbol>
-              </IconSlot>
-            }
+            icon={<TbBan size={18} />}
             onClick={blockUser}
             destructive
           >
@@ -732,11 +684,7 @@ export function UserContextMenu(props: {
         </Show>
         <Show when={props.user.relationship === "Blocked"}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>add_circle_outline</Symbol>
-              </IconSlot>
-            }
+            icon={<TbCirclePlus size={18} />}
             onClick={unblockUser}
           >
             <Trans>Unblock user</Trans>
@@ -744,11 +692,7 @@ export function UserContextMenu(props: {
         </Show>
         <Show when={!props.user.privileged}>
           <ContextMenuButton
-            icon={
-              <IconSlot>
-                <Symbol size={16}>report</Symbol>
-              </IconSlot>
-            }
+            icon={<TbFlag size={18} />}
             onClick={reportUser}
             destructive
           >
@@ -764,29 +708,18 @@ export function UserContextMenu(props: {
           state.settings.getValue("advanced:copy_id")
         }
       >
-        <ContextMenuDivider />
+        <ContextMenuDivider role="separator" />
       </Show>
       <Show when={state.settings.getValue("advanced:admin_panel")}>
         <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>admin_panel_settings</Symbol>
-            </IconSlot>
-          }
+          icon={<TbShield size={18} />}
           onClick={openAdminPanel}
         >
           <Trans>Admin Panel</Trans>
         </ContextMenuButton>
       </Show>
       <Show when={state.settings.getValue("advanced:copy_id")}>
-        <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>badge</Symbol>
-            </IconSlot>
-          }
-          onClick={copyId}
-        >
+        <ContextMenuButton icon={<TbId size={18} />} onClick={copyId}>
           <Trans>Copy user ID</Trans>
         </ContextMenuButton>
       </Show>
@@ -841,14 +774,3 @@ export function floatingUserMenusFromMessage(message: Message) {
       )
     : {}; // TODO: webhook menu
 }
-
-const IconSlot = styled("div", {
-  base: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "16px",
-    height: "16px",
-    flexShrink: 0,
-  },
-});

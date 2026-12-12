@@ -1,0 +1,123 @@
+.menu {
+  --avatar-ring: #1f2126;
+  box-sizing: border-box;
+  width: min(286px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 6px;
+  border: 1px solid #393b42;
+  border-radius: 12px;
+  background: var(--avatar-ring);
+  color: #eceef1;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 40%);
+  font-family: "Onest Variable", Onest, system-ui, sans-serif;
+}
+
+.menu > * {
+  flex-shrink: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 9px 9px;
+}
+
+.identity {
+  display: grid;
+  min-width: 0;
+  color: #a7abb5;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.identity strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f5f5f6;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 20px;
+}
+
+.menu > [role="separator"] {
+  height: 1px;
+  margin: 6px 9px;
+  background: #34363d;
+}
+
+.menu > [role="separator"] + [role="separator"],
+.menu > [role="separator"]:last-child {
+  display: none;
+}
+
+.menu > a {
+  box-sizing: border-box;
+  min-height: 35px;
+  padding: 7px 11px;
+  gap: 11px;
+  border-radius: 7px;
+  color: #eceef1;
+  cursor: pointer;
+}
+
+.menu > a > span:not([aria-hidden]) {
+  min-width: 0;
+  margin: 0;
+  font:
+    460 13.5px/19px "Onest Variable",
+    Onest,
+    system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+.menu > a > svg {
+  flex: none;
+  color: #aeb3be;
+}
+
+.menu > a[data-destructive] {
+  color: #ff8383;
+}
+
+.menu > a:not(.volume):is(:hover, :focus-visible, :active) {
+  color: #ffc45c;
+  background: #3e3426;
+}
+
+.menu > a[data-destructive]:is(:hover, :focus-visible, :active) {
+  color: #ff8b89;
+  background: #44292e;
+}
+
+.menu > a:is([data-destructive], :hover, :focus-visible, :active) > svg {
+  color: inherit;
+}
+
+.menu > a:is(:hover, :focus-visible) > span:not([aria-hidden]) {
+  font-weight: 580;
+}
+
+.menu > .volume {
+  cursor: default;
+  background: transparent;
+}
+
+.volume > span {
+  display: grid;
+  gap: 4px;
+}
+
+.volume mdui-slider {
+  --mdui-color-primary: 245, 181, 68;
+  width: calc(100% - 12px);
+  margin-inline: 6px;
+  min-width: 0;
+}

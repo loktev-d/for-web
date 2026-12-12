@@ -128,7 +128,11 @@ export function ContextMenuButton(props: ButtonProps) {
   const [local, remote] = splitProps(props, ["icon", "actionIcon", "children"]);
 
   return (
-    <ContextMenuItem button {...remote}>
+    <ContextMenuItem
+      button
+      data-destructive={props.destructive || undefined}
+      {...remote}
+    >
       {local.icon}
       <Text>{local.children}</Text>
       {local.actionIcon}
