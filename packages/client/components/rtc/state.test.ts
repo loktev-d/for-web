@@ -82,6 +82,7 @@ class FakeRoom {
 
 vi.mock("livekit-client", () => ({
   Room: FakeRoom,
+  LocalVideoTrack: class {},
   Track: {
     Source: {
       Camera: "camera",
@@ -114,7 +115,7 @@ vi.mock("@revolt/instance", () => ({
         livekit: { nodes: [{ name: "node", public_url: "wss://node" }] },
       },
     },
-    limits: () => ({}),
+    limits: () => ({ video_resolution: [0, 0] }),
   }),
 }));
 vi.mock("@revolt/ui/components/features/voice/callCard/VoiceCallCard", () => ({
@@ -167,7 +168,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 /**
  * Voice state with stubbed settings, modals, sounds and device
  */
-const createVoice = (playSound = vi.fn()) =>
+const createVoice = (playSound = vi.fn(), settings = {}, openModal = vi.fn()) =>
   createRoot(
     () =>
       new Voice(
@@ -177,8 +178,9 @@ const createVoice = (playSound = vi.fn()) =>
           noiseSupression: "browser",
           micOn: true,
           deafen: false,
+          ...settings,
         } as never,
-        { openModal: vi.fn() } as never,
+        { openModal } as never,
         { playSound } as never,
         { setWakeLocked: vi.fn(), releaseWakeLock: vi.fn() } as never,
       ),
@@ -230,6 +232,106 @@ describe("Voice: call lifecycle and sounds", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  async function prepareShare(ask = true) {
+    vi.stubGlobal("document", {});
+    vi.stubGlobal("window", {});
+    const openModal = vi.fn();
+    const voice = createVoice(
+      vi.fn(),
+      {
+        screenShareQualityAsk: ask,
+        screenShareQuality: "low60",
+        screenShareAudio: true,
+      },
+      openModal,
+    );
+    const a = channel("a");
+    const joining = join(voice, a);
+    a.finishJoin();
+    await settle();
+    const room = FakeRoom.instances[0];
+    room.completeConnect();
+    await joining;
+    const { LocalVideoTrack } = await import("livekit-client");
+    const video = {
+      __proto__: LocalVideoTrack.prototype,
+      mediaStreamTrack: Object.assign(new EventTarget(), {
+        readyState: "live",
+      }),
+      applyScreenShareConstraints: vi.fn(async () => {}),
+      stop: vi.fn(),
+    };
+    const audio = { source: "screen_share_audio", stop: vi.fn() };
+    const participant = Object.assign(room.localParticipant, {
+      createScreenTracks: vi.fn(async () => [video, audio]),
+      publishTrack: vi.fn(async () => {}),
+      unpublishTrack: vi.fn(),
+    });
+    Object.assign(room, { removeListener: vi.fn() });
+    return { voice, participant, video, audio, openModal };
+  }
+
+  test("desktop waits for the selected resolution before publishing at the selected bitrate", async () => {
+    const { voice, participant, video, audio, openModal } =
+      await prepareShare();
+    vi.stubGlobal("window", {
+      native: {
+        onceScreenPicker: (pick: (sources: never[]) => void) => pick([]),
+        screenPickerCallback: vi.fn(),
+      },
+    });
+    participant.createScreenTracks.mockImplementationOnce(async () => {
+      openModal.mock.calls[0][0].callback(0, "high60", false);
+      return [video, audio];
+    });
+    let finish!: () => void;
+    video.applyScreenShareConstraints.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const starting = voice.toggleScreenshare();
+    await settle();
+    expect(video.applyScreenShareConstraints).toHaveBeenCalledWith({
+      resolution: { width: 1920, height: 1080, frameRate: 60 },
+      contentHint: "motion",
+    });
+    expect(participant.publishTrack).not.toHaveBeenCalled();
+    finish();
+    await starting;
+    expect(participant.publishTrack).toHaveBeenCalledExactlyOnceWith(video, {
+      screenShareEncoding: { maxBitrate: 6000000, maxFramerate: 60 },
+      degradationPreference: "maintain-framerate",
+    });
+    expect(audio.stop).toHaveBeenCalled();
+  });
+
+  test("browser cancellation stops local preview without publishing", async () => {
+    const { voice, participant, video, audio, openModal } =
+      await prepareShare();
+    const starting = voice.toggleScreenshare();
+    await settle();
+    expect(openModal.mock.calls[0][0].preview).toBe(video.mediaStreamTrack);
+    openModal.mock.calls[0][0].onCancel();
+    await starting;
+    expect(participant.publishTrack).not.toHaveBeenCalled();
+    expect(video.stop).toHaveBeenCalled();
+    expect(audio.stop).toHaveBeenCalled();
+  });
+
+  test("saved quality is requested at capture time without a preview", async () => {
+    const { voice, participant, audio, openModal } = await prepareShare(false);
+    await voice.toggleScreenshare();
+    expect(participant.createScreenTracks).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resolution: { width: 1280, height: 720, frameRate: 60 },
+      }),
+    );
+    expect(openModal).not.toHaveBeenCalled();
+    expect(participant.publishTrack).toHaveBeenCalledWith(audio);
   });
 
   test("only local controls play mute and deafen feedback during the call", async () => {

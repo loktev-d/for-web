@@ -1,7 +1,6 @@
 import { createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { VideoTrack } from "solid-livekit-components";
 import { css } from "styled-system/css";
 
 import { useState } from "@revolt/state";
@@ -59,8 +58,13 @@ export function ScreenShareSettingsModal(
       onStart={start}
     >
       <div class={preview}>
-        <VideoTrack
-          trackRef={props.trackReference}
+        <video
+          muted
+          autoplay
+          playsinline
+          ref={(el) => {
+            el.srcObject = new MediaStream([props.preview]);
+          }}
           style={{
             width: "100%",
             height: "100%",

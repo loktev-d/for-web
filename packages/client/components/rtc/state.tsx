@@ -16,7 +16,9 @@ import {
 
 import { Channel } from "@stoat/lib";
 import {
+  LocalTrack,
   LocalTrackPublication,
+  LocalVideoTrack,
   Room,
   ScreenShareCaptureOptions,
   ScreenSharePresets,
@@ -411,6 +413,7 @@ export class Voice {
       const wasConnected = this.state() === "CONNECTED";
       this.#stopWatching?.();
       this.#stopWatching = undefined;
+      this.#cancelPreview?.();
       room.removeAllListeners();
       room.disconnect();
 
@@ -587,23 +590,34 @@ export class Voice {
     return qualities;
   }
 
+  #changingShare = false;
+  #cancelPreview?: () => void;
+
   async toggleScreenshare() {
     const room = this.room();
     if (!room) throw "invalid state";
+    if (this.#changingShare) return;
+    this.#changingShare = true;
+    const participant = room.localParticipant;
+    let screenPickerCancelled = false;
+    let tracks: LocalTrack[] = [];
+    let started = false;
+    try {
+      if (this.screenshare()) {
+        await participant.setScreenShareEnabled(false);
+        return;
+      }
 
-    if (this.screenshare()) {
-      await room.localParticipant.setScreenShareEnabled(false);
-
-      this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
-    } else {
-      // Exit fullscreen before starting a screen share (screen picker cannot show in fullscreen)
       if (document.fullscreenElement) document.exitFullscreen();
       const qualities = this.getEnabledScreenShareQualities();
-      let screenPickerQualityName: ScreenShareQualityName | undefined;
-      let screenPickerAudio: boolean | undefined;
-      // zz: cancelling the picker rejects getDisplayMedia ("Invalid capture
-      // constraints" from Electron) - that is not an error worth a dialog
-      let screenPickerCancelled = false;
+      const choices = Object.values(qualities).map(({ name, fullName }) => ({
+        name,
+        fullName,
+      }));
+      const initial =
+        qualities[this.#settings.screenShareQuality || "low"] ?? qualities.low!;
+      type Selection = { qualityName: ScreenShareQualityName; audio: boolean };
+      let selection: Selection | undefined;
 
       // Register the modal on screen picker handler if it exists
       if (window.native && window.native.onceScreenPicker) {
@@ -619,133 +633,109 @@ export class Voice {
               qualityName: ScreenShareQualityName,
               audio: boolean,
             ) => {
+              selection = { qualityName, audio };
               window.native.screenPickerCallback(idx, audio);
-              screenPickerQualityName = qualityName;
-              screenPickerAudio = audio;
             },
             sources: sources,
-            qualities: Object.keys(qualities).map((k) => {
-              const v = qualities[k as ScreenShareQualityName]!;
-              return { name: k, fullName: v.fullName };
-            }),
+            qualities: choices,
           });
         });
       }
 
-      try {
-        const chosenQuality =
-          this.getEnabledScreenShareQualities()[
-            this.#settings.screenShareQuality || "low"
-          ];
-        const localTrack = await room.localParticipant.setScreenShareEnabled(
-          true,
-          {
-            resolution: chosenQuality?.resolution,
-            audio: {
-              autoGainControl: false,
-              echoCancellation: false,
-              noiseSuppression: false,
-              voiceIsolation: false,
-              restrictOwnAudio: true,
-            },
-          },
-          {
-            screenShareEncoding: chosenQuality?.encoding,
-            // games: keep motion smooth
-            degradationPreference: "maintain-framerate",
-          },
-        );
+      tracks = await participant.createScreenTracks({
+        resolution: initial.resolution,
+        contentHint: initial.contentHint,
+        audio: {
+          autoGainControl: false,
+          echoCancellation: false,
+          noiseSuppression: false,
+          voiceIsolation: false,
+          restrictOwnAudio: true,
+        },
+      });
+      const video = tracks.find(
+        (track): track is LocalVideoTrack => track instanceof LocalVideoTrack,
+      );
+      const audio = tracks.find(
+        (track) => track.source === Track.Source.ScreenShareAudio,
+      );
+      if (!video) throw new Error("Missing screen video");
+      const media = video.mediaStreamTrack;
+      const active = () => this.room() === room && media.readyState === "live";
+      if (!active()) return;
 
-        const screenAudioTrack = room.localParticipant.getTrackPublication(
-          Track.Source.ScreenShareAudio,
-        );
-
-        this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
-
-        if (localTrack) {
-          // This event is only fired if the screen share is ended by closing the window being streamed.
-          // This catches the ending and disables screen sharing on our side. If this weren't here,
-          // livekit would still share stream audio after closing the window being streamed.
-          localTrack.on("ended", () => {
-            this.toggleScreenshare();
-            const oldAudioTrack = room.localParticipant.getTrackPublication(
-              Track.Source.ScreenShareAudio,
-            );
-            if (oldAudioTrack && oldAudioTrack.track) {
-              room.localParticipant.unpublishTrack(oldAudioTrack.track);
-            }
+      if (
+        !selection &&
+        this.#settings.screenShareQualityAsk &&
+        choices.length > 1
+      ) {
+        const cancel = () => this.#cancelPreview?.();
+        media.addEventListener("ended", cancel);
+        room.addListener("disconnected", cancel);
+        try {
+          selection = await new Promise<Selection | undefined>((resolve) => {
+            this.#cancelPreview = () => resolve(undefined);
+            this.openModal({
+              type: "screen_share_settings",
+              preview: media,
+              qualities: choices,
+              audio: !!audio,
+              onCancel: this.#cancelPreview,
+              callback: (qualityName, audio) => resolve({ qualityName, audio }),
+            });
           });
-
-          const callback = async (
-            qualityName: ScreenShareQualityName,
-            audio: boolean,
-          ) => {
-            const quality = qualities[qualityName] || qualities.low!;
-
-            if (localTrack.videoTrack) {
-              await localTrack.videoTrack.applyScreenShareConstraints(
-                {
-                  resolution: {
-                    frameRate: quality.resolution.frameRate,
-                    width: quality.resolution.width,
-                    height: quality.resolution.height,
-                  },
-                  contentHint: quality.contentHint,
-                },
-                quality.encoding,
-              );
-              if (!audio && screenAudioTrack?.track) {
-                room.localParticipant.unpublishTrack(screenAudioTrack.track);
-              }
-            }
-          };
-
-          if (screenPickerQualityName) {
-            callback(
-              screenPickerQualityName || "low",
-              screenPickerAudio || false,
-            );
-          } else if (this.#settings.screenShareQualityAsk) {
-            if (Object.keys(qualities).length > 1) {
-              localTrack.pauseUpstream();
-              screenAudioTrack?.pauseUpstream();
-              this.openModal({
-                onCancel: async () => {
-                  await room.localParticipant.setScreenShareEnabled(false);
-                  this.#setScreenshare(
-                    room.localParticipant.isScreenShareEnabled,
-                  );
-                },
-                type: "screen_share_settings",
-                trackReference: {
-                  participant: room.localParticipant,
-                  publication: localTrack,
-                  source: Track.Source.ScreenShare,
-                },
-                qualities: Object.keys(qualities).map((k) => {
-                  const v = qualities[k as ScreenShareQualityName]!;
-                  return { name: k, fullName: v.fullName };
-                }),
-                audio: !!screenAudioTrack,
-                callback: async (qualityName, audio) => {
-                  callback(qualityName, audio);
-                  localTrack.resumeUpstream();
-                  if (audio) {
-                    screenAudioTrack?.resumeUpstream();
-                  }
-                },
-              });
-            } else {
-              callback(
-                this.#settings.screenShareQuality || "low",
-                this.#settings.screenShareAudio,
-              );
-            }
-          }
+        } finally {
+          this.#cancelPreview = undefined;
+          media.removeEventListener("ended", cancel);
+          room.removeListener("disconnected", cancel);
         }
-      } catch (e) {
-        if (!screenPickerCancelled) this.onErr(e);
+        if (!selection || !active()) return;
       }
+
+      const quality = selection
+        ? (qualities[selection.qualityName] ?? qualities.low!)
+        : initial;
+      const sendAudio = selection?.audio ?? this.#settings.screenShareAudio;
+      if (!sendAudio) audio?.stop();
+      if (quality !== initial) {
+        await video.applyScreenShareConstraints({
+          resolution: quality.resolution,
+          contentHint: quality.contentHint,
+        });
+      }
+      if (!active()) return;
+
+      await participant.publishTrack(video, {
+        screenShareEncoding: quality.encoding,
+        degradationPreference: "maintain-framerate",
+      });
+      if (!active()) return;
+      if (audio && sendAudio) await participant.publishTrack(audio);
+      if (!active()) return;
+      media.addEventListener(
+        "ended",
+        () => {
+          if (this.room() !== room) return;
+          this.#setScreenshare(false);
+          if (audio && sendAudio) void participant.unpublishTrack(audio);
+        },
+        { once: true },
+      );
+      started = true;
+    } catch (e) {
+      if (!screenPickerCancelled) this.onErr(e);
+    } finally {
+      if (!started && tracks.length) {
+        tracks.forEach((track) => track.stop());
+        await Promise.allSettled(
+          tracks
+            .filter((track) => track.sid)
+            .map((track) => participant.unpublishTrack(track)),
+        );
+      }
+      if (this.room() === room)
+        this.#setScreenshare(participant.isScreenShareEnabled);
+      this.#changingShare = false;
     }
   }
 

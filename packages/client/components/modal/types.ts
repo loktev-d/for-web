@@ -19,7 +19,6 @@ import {
   User,
   WebsiteEmbed,
 } from "@stoat/lib";
-import { TrackReference } from "solid-livekit-components";
 
 import type { SettingsConfigurations } from "@revolt/app";
 import { CategoryData } from "@revolt/app/menus/CategoryContextMenu";
@@ -337,7 +336,7 @@ export type Modals =
     }
   | {
       type: "screen_share_settings";
-      trackReference: TrackReference;
+      preview: MediaStreamTrack;
       qualities: { name: string; fullName: string }[];
       audio: boolean;
       callback: (qualityName: ScreenShareQualityName, audio: boolean) => void;
